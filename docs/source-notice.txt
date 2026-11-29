@@ -2,7 +2,7 @@
 
 2D&D is licensed under GNU AGPL version 3 only. See LICENSE.2dnd.txt.
 Corresponding source, dependency lockfile and build instructions:
-https://github.com/mbianchidev/2dnd
+https://github.com/synctune-gaming/2dnd
 
 Use the source commit identified by the distributor's build receipt, not a
 later main branch or a different release. A public distributor must make that

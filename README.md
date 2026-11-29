@@ -1,10 +1,10 @@
 # 2D&D
 
-[![Release](https://img.shields.io/github/v/release/mbianchidev/2dnd)](https://github.com/mbianchidev/2dnd/releases/latest)
-[![Pull request checks](https://github.com/mbianchidev/2dnd/actions/workflows/pr.yml/badge.svg?branch=main)](https://github.com/mbianchidev/2dnd/actions/workflows/pr.yml)
-[![GitHub Pages](https://github.com/mbianchidev/2dnd/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/mbianchidev/2dnd/actions/workflows/deploy.yml)
-[![Desktop release](https://github.com/mbianchidev/2dnd/actions/workflows/release.yml/badge.svg)](https://github.com/mbianchidev/2dnd/actions/workflows/release.yml)
-[![CodeQL](https://github.com/mbianchidev/2dnd/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/mbianchidev/2dnd/actions/workflows/codeql.yml)
+[![Release](https://img.shields.io/github/v/release/synctune-gaming/2dnd)](https://github.com/synctune-gaming/2dnd/releases/latest)
+[![Pull request checks](https://github.com/synctune-gaming/2dnd/actions/workflows/pr.yml/badge.svg?branch=main)](https://github.com/synctune-gaming/2dnd/actions/workflows/pr.yml)
+[![GitHub Pages](https://github.com/synctune-gaming/2dnd/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/synctune-gaming/2dnd/actions/workflows/deploy.yml)
+[![Desktop release](https://github.com/synctune-gaming/2dnd/actions/workflows/release.yml/badge.svg)](https://github.com/synctune-gaming/2dnd/actions/workflows/release.yml)
+[![CodeQL](https://github.com/synctune-gaming/2dnd/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/synctune-gaming/2dnd/actions/workflows/codeql.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 
 **A single-player browser and desktop JRPG with Dragon Quest-style exploration
@@ -15,9 +15,9 @@ the seven-chapter Twelvefold Covenant campaign.
 
 ![A party facing a goblin raiding group in 2D&D](public/screenshots/showcase-battle.png)
 
-**[Visit the showcase](https://mbianchidev.github.io/2dnd/)** |
-**[Play 2D&D now](https://mbianchidev.github.io/2dnd/game.html)** |
-**[Download desktop builds](https://github.com/mbianchidev/2dnd/releases/latest)**
+**[Visit the showcase](https://2dnd.synctune.it/)** |
+**[Play 2D&D now](https://2dnd.synctune.it/game.html)** |
+**[Download desktop builds](https://github.com/synctune-gaming/2dnd/releases/latest)**
 
 Current release: **v1.2.0**
 
@@ -80,12 +80,12 @@ odds, free practice, capped rewards, and reduced-motion controls.
 ## Play in a browser or on desktop
 
 Use a current desktop or mobile browser with JavaScript enabled. The
-[hosted game](https://mbianchidev.github.io/2dnd/game.html) needs no installation,
+[hosted game](https://2dnd.synctune.it/game.html) needs no installation,
 Node.js, or account. Release CI validates Chromium; other current evergreen
 browsers are expected to work but are not part of the automated browser gate.
 
 For the standalone Electron app, choose an asset for your operating system from
-the [official release](https://github.com/mbianchidev/2dnd/releases/latest):
+the [official release](https://github.com/synctune-gaming/2dnd/releases/latest):
 
 | Platform | Release assets |
 | --- | --- |
@@ -102,7 +102,7 @@ installation, diagnostic logs, security, and packaging details.
 ### macOS installation and launch help
 
 Download the macOS **arm64** build for Apple silicon or **x64** for Intel from
-the [official GitHub Releases page](https://github.com/mbianchidev/2dnd/releases/latest).
+the [official GitHub Releases page](https://github.com/synctune-gaming/2dnd/releases/latest).
 Open the DMG or extract the ZIP, then drag `2D-and-D.app` into `/Applications`.
 
 If macOS blocks this unsigned app, only proceed if you **trust the download**
@@ -129,7 +129,7 @@ packaging is documented in the [desktop guide](docs/desktop.md#packaging).
 ### Install and start
 
 ```bash
-git clone https://github.com/mbianchidev/2dnd.git
+git clone https://github.com/synctune-gaming/2dnd.git
 cd 2dnd
 npm ci
 npm run dev
@@ -264,7 +264,7 @@ Bug reports, documentation fixes, and feature proposals are welcome.
 Read [AGENTS.md](AGENTS.md), the
 [development guide](docs/development.md), and the
 [testing guide](docs/testing.md) before changing the game. Open an
-[issue](https://github.com/mbianchidev/2dnd/issues) for bugs or proposals and
+[issue](https://github.com/synctune-gaming/2dnd/issues) for bugs or proposals and
 submit changes through a pull request. Maintainers should follow the
 [release guide](docs/release.md) before publishing Pages or desktop builds.
 

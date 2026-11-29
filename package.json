@@ -30,7 +30,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/mbianchidev/2dnd.git"
+    "url": "git+https://github.com/synctune-gaming/2dnd.git"
   },
   "keywords": [
     "game",
@@ -41,9 +41,9 @@
   "author": "",
   "license": "AGPL-3.0-only",
   "bugs": {
-    "url": "https://github.com/mbianchidev/2dnd/issues"
+    "url": "https://github.com/synctune-gaming/2dnd/issues"
   },
-  "homepage": "https://github.com/mbianchidev/2dnd#readme",
+  "homepage": "https://github.com/synctune-gaming/2dnd#readme",
   "devDependencies": {
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.6",

@@ -18,14 +18,23 @@ describe("Electron security policy", () => {
   });
 
   it("allows only repository-owned HTTPS destinations externally", () => {
-    expect(isAllowedExternalUrl("https://github.com/mbianchidev/2dnd")).toBe(true);
+    expect(isAllowedExternalUrl("https://github.com/synctune-gaming/2dnd")).toBe(true);
     expect(
-      isAllowedExternalUrl("https://github.com/mbianchidev/2dnd/issues/162"),
+      isAllowedExternalUrl("https://github.com/synctune-gaming/2dnd/issues/162"),
     ).toBe(true);
+    expect(isAllowedExternalUrl("https://2dnd.synctune.it/")).toBe(true);
+    expect(isAllowedExternalUrl("https://2dnd.synctune.it/game.html")).toBe(true);
+    expect(isAllowedExternalUrl("http://github.com/synctune-gaming/2dnd")).toBe(false);
+    expect(isAllowedExternalUrl("http://2dnd.synctune.it/")).toBe(false);
     expect(
-      isAllowedExternalUrl("https://mbianchidev.github.io/2dnd/"),
-    ).toBe(true);
-    expect(isAllowedExternalUrl("http://github.com/mbianchidev/2dnd")).toBe(false);
+      isAllowedExternalUrl("https://user:secret@2dnd.synctune.it/"),
+    ).toBe(false);
+    expect(isAllowedExternalUrl("https://2dnd.synctune.it.example.com/")).toBe(false);
+    expect(
+      isAllowedExternalUrl("https://github.com/synctune-gaming/2dnd-other"),
+    ).toBe(false);
+    expect(isAllowedExternalUrl("https://github.com/mbianchidev/2dnd")).toBe(false);
+    expect(isAllowedExternalUrl("https://mbianchidev.github.io/2dnd/")).toBe(false);
     expect(isAllowedExternalUrl("https://github.com/other/repository")).toBe(false);
     expect(isAllowedExternalUrl("https://example.com/")).toBe(false);
     expect(isAllowedExternalUrl("not a URL")).toBe(false);

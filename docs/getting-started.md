@@ -7,11 +7,11 @@
 
 The current public showcase is hosted at:
 
-<https://mbianchidev.github.io/2dnd/>
+<https://2dnd.synctune.it/>
 
 Its **Play in browser** action opens
-<https://mbianchidev.github.io/2dnd/game.html>. GitHub Pages serves both pages
-from the `/2dnd/` base path. No account is required.
+<https://2dnd.synctune.it/game.html>. GitHub Pages serves both pages
+from the custom domain's root `/` base path. No account is required.
 
 ## Local prerequisites
 
@@ -28,7 +28,7 @@ Node.js independently.
 ## Install and run
 
 ```bash
-git clone https://github.com/mbianchidev/2dnd.git
+git clone https://github.com/synctune-gaming/2dnd.git
 cd 2dnd
 npm ci
 npm run dev
@@ -75,7 +75,9 @@ npm run test:browser
 ```
 
 The wrapper in `hacks/run-browser-tests.mjs` allocates a fresh strict local port
-and the Playwright configuration defaults to the deployed `/2dnd/` base path.
+and the Playwright configuration defaults to the `/2dnd/` project-site base
+path, which also covers non-root hosting; set `PLAYWRIGHT_BASE_PATH=/` for the
+custom-domain root.
 The landing-page flow starts at that root; game flows open `game.html`. See
 [Testing](testing.md) for the complete browser-test contract.
 
@@ -91,7 +93,7 @@ The landing-page flow starts at that root; game flows open `game.html`. See
 | `2dnd_preferences` | Versioned audio, accessibility, and control presentation settings |
 | `2dnd_inventory_prefs` | Inventory sort, filter, and search preferences |
 
-`http://localhost:3000` and `https://mbianchidev.github.io` are different
+`http://localhost:3000` and `https://2dnd.synctune.it` are different
 origins, and packaged desktop builds use `app://2dnd`, so none silently share
 saves. Clearing site data, using private browsing, deleting Electron user data,
 or switching profiles can remove or hide local saves. Use **Load / Manage
@@ -111,7 +113,8 @@ validated campaign slot. There is no cloud sync.
 - **Packaging cannot sign an artifact:** local and CI artifacts are intentionally
   unsigned; see [Release](release.md) for signing prerequisites.
 - **The deployed route loads locally but fails under Pages:** run the browser
-  suite, which exercises the `/2dnd/` base path, and check `vite.config.ts`.
+  suite, which exercises the `/2dnd/` base path, rerun it with
+  `PLAYWRIGHT_BASE_PATH=/` for the custom-domain root, and check `vite.config.ts`.
 - **Old dependencies or inexplicable type errors:** remove only the local
   dependency installation if appropriate, then rerun `npm ci`; do not edit the
   lockfile unless dependencies are changing.

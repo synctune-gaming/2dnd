@@ -11,7 +11,7 @@ unsigned artifacts for review.
 
 ## Install and open on macOS
 
-Use the [official GitHub Releases page](https://github.com/mbianchidev/2dnd/releases/latest)
+Use the [official GitHub Releases page](https://github.com/synctune-gaming/2dnd/releases/latest)
 to download the macOS **arm64** build for Apple silicon or **x64** for Intel.
 Open the DMG or extract the ZIP, then drag `2D-and-D.app` into `/Applications`
 before launching. The bundle name comes from `build.executableName` in
@@ -57,8 +57,9 @@ fullscreen, report bounded renderer failures, and request application quit.
   unexpected navigation, popups, and production developer tools are disabled.
 - Production renderer requests cannot reach HTTP, HTTPS, WebSocket, or other
   remote origins.
-- External navigation is denied in-app. Only repository-owned HTTPS pages are
-  eligible to open in the operating-system browser.
+- External navigation is denied in-app. Only repository-owned HTTPS pages,
+  `https://github.com/synctune-gaming/2dnd` and `https://2dnd.synctune.it/`,
+  are eligible to open in the operating-system browser.
 - The custom protocol resolves files only inside packaged `dist/`, with
   traversal rejection and a restrictive Content Security Policy.
 - IPC handlers reject arguments and untrusted renderer senders.

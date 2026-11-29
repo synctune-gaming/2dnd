@@ -16,7 +16,7 @@ authoritative in [`.github/copilot-instructions.md`](.github/copilot-instruction
 | Build/test | Vite 8.3.6, Electron 45.2.3, electron-builder 26.18.0, Vitest 5.1.0, Playwright 1.65.0 |
 | DOM tests | happy-dom 21.0.4 |
 | Save schema | 28 |
-| Deployment | Pages showcase at `/2dnd/`, game at `game.html`; tagged unsigned desktop releases |
+| Deployment | `synctune-gaming/2dnd` Pages showcase at `https://2dnd.synctune.it/`, game at `game.html`; tagged unsigned desktop releases |
 | Assets | Procedural graphics and Web Audio only |
 
 Only current `main` is shipped behavior. Treat issues and open pull requests as
