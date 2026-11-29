@@ -15,7 +15,7 @@ test("showcase leads players to browser and desktop builds", async ({ page }) =>
   await expect(page.getByText("Coming soon on Steam")).toBeVisible();
   await expect(page.locator("#download-desktop")).toHaveAttribute(
     "href",
-    "https://github.com/mbianchidev/2dnd/releases/latest",
+    "https://github.com/synctune-gaming/2dnd/releases/latest",
   );
 
   const macosHelp = page.locator("#macos-launch-help");
@@ -26,7 +26,7 @@ test("showcase leads players to browser and desktop builds", async ({ page }) =>
   await page.keyboard.press("Enter");
   await expect(macosHelp).toHaveJSProperty("open", true);
   await expect(macosHelp.getByRole("link", { name: "official GitHub Releases page" }))
-    .toHaveAttribute("href", "https://github.com/mbianchidev/2dnd/releases/latest");
+    .toHaveAttribute("href", "https://github.com/synctune-gaming/2dnd/releases/latest");
   await expect(macosHelp).toContainText("trust the download");
   await expect(macosHelp).toContainText("Applications");
   await expect(macosCommand).toHaveText(

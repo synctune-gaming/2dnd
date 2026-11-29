@@ -340,7 +340,7 @@ Do not publish until the human publisher approves every field.
 | Controller/accessibility | Built-in gamepad navigation/cursor/text keyboard, adjustable text, high contrast, reduced motion and audio; full controller/Deck claims remain pending client/device/OS file-dialog QA |
 | Requirements | Exact supported OS floors, GPU/CPU/RAM minimums and recommended specs are **pending measured minimum-spec tests**; CI runner specs are not minimum requirements |
 | Storage | Derive installed bytes and update headroom from the inspected platform manifest; do not quote compressed download size as installed disk use |
-| Support | <https://github.com/mbianchidev/2dnd/issues>; review/redact any voluntarily supplied saves/logs before posting |
+| Support | <https://github.com/synctune-gaming/2dnd/issues>; review/redact any voluntarily supplied saves/logs before posting |
 | Legal/privacy | AGPL-3.0-only plus included dependency notices; publisher legal entity, privacy contact, terms, effective date and jurisdiction-specific review are human prerequisites |
 
 Privacy disclosure draft: campaign names/progress and preferences remain on the
@@ -408,7 +408,7 @@ request or expose their private details in repository work.
 | Device-ready | Real supported-OS and Deck/client checklist, published controller layout and measured requirements |
 | Publicly released | Explicit human Steamworks promotion/release approval; never inferred from upload or CI |
 
-Issue [#183](https://github.com/mbianchidev/2dnd/issues/183) remains incomplete
+Issue [#183](https://github.com/synctune-gaming/2dnd/issues/183) remains incomplete
 while required client/hardware/partner/signing/human evidence is missing.
 
 References: [SteamPipe](https://partner.steamgames.com/doc/sdk/uploading),

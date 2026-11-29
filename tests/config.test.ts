@@ -11,6 +11,11 @@ describe("isLocalDev", () => {
     expect(isLocalDev()).toBe(false);
   });
 
+  it("returns false on the production custom domain", () => {
+    vi.stubGlobal("location", { hostname: "2dnd.synctune.it" });
+    expect(isLocalDev()).toBe(false);
+  });
+
   it("returns true on localhost", () => {
     vi.stubGlobal("location", { hostname: "localhost" });
     expect(isLocalDev()).toBe(true);

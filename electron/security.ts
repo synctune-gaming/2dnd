@@ -8,16 +8,27 @@ export const DESKTOP_APP_HOST = "2dnd";
 export const DESKTOP_APP_SCHEME = "app";
 export const DESKTOP_APP_URL = `${DESKTOP_APP_SCHEME}://${DESKTOP_APP_HOST}/game.html`;
 
-const ALLOWED_EXTERNAL_DESTINATIONS = Object.freeze([
+interface ExternalDestination {
+  readonly origin: string;
+  /** Repository path scope; omit only for an origin dedicated to 2D&D. */
+  readonly pathPrefix?: string;
+}
+
+const ALLOWED_EXTERNAL_DESTINATIONS: readonly ExternalDestination[] = Object.freeze([
   {
     origin: "https://github.com",
-    pathPrefix: "/mbianchidev/2dnd",
+    pathPrefix: "/synctune-gaming/2dnd",
   },
   {
-    origin: "https://mbianchidev.github.io",
-    pathPrefix: "/2dnd",
+    origin: "https://2dnd.synctune.it",
   },
 ]);
+
+function matchesPathPrefix(pathname: string, pathPrefix?: string): boolean {
+  return pathPrefix === undefined
+    || pathname === pathPrefix
+    || pathname.startsWith(`${pathPrefix}/`);
+}
 
 function parseUrl(value: string): URL | null {
   try {
@@ -38,10 +49,7 @@ export function isAllowedExternalUrl(value: string): boolean {
   }
   return ALLOWED_EXTERNAL_DESTINATIONS.some(
     ({ origin, pathPrefix }) => url.origin === origin
-      && (
-        url.pathname === pathPrefix
-        || url.pathname.startsWith(`${pathPrefix}/`)
-      ),
+      && matchesPathPrefix(url.pathname, pathPrefix),
   );
 }
 

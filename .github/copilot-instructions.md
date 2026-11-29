@@ -1489,8 +1489,8 @@ npm run benchmark:baseline
   pagination/scroll ranges, safe areas, focus/hit-area alignment, and overlap
   detection. Browser coverage should assert registered groups remain clean at
   100%/125%/150% text and representative desktop/mobile viewports.
-- The browser suites use a fresh strict port, default to the deployed `/2dnd/`
-  base path, test the showcase at its root, open Phaser flows through
+- The browser suites use a fresh strict port, default to the `/2dnd/`
+  project-site base path, test the showcase at its root, open Phaser flows through
   `game.html`, and assert opening recovery, boss cutscenes, Chronicle replay
   immutability, tutorial completion, direct and menu Tips access, interrupted and
   legacy ending recovery, durable post-game reload, corrupt-save fallback,

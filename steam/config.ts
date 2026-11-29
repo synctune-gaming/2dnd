@@ -46,7 +46,7 @@ export function formatSteamSourceNotice(
   provenance: SourceProvenance,
 ): string {
   return `${template}\nSource commit: ${provenance.commit}\n`
-    + `https://github.com/mbianchidev/2dnd/tree/${provenance.commit}\n`
+    + `https://github.com/synctune-gaming/2dnd/tree/${provenance.commit}\n`
     + `Working-tree diff hash: ${provenance.diffHash ?? "none"}\n`
     + (provenance.dirty
       ? "\nMODIFIED WORKTREE PREVIEW: not a releasable corresponding-source receipt.\n"

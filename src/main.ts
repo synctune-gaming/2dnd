@@ -151,7 +151,7 @@ const panel = document.getElementById("debug-panel") as HTMLElement | null;
 const debugCheatsSection = document.getElementById("debug-cheats") as HTMLElement | null;
 
 if (!isLocalDev()) {
-  // Hide all debug UI on production (github.io)
+  // Hide all debug UI outside loopback development (Pages and custom domain)
   if (debugToggle) debugToggle.style.display = "none";
   if (panel) panel.style.display = "none";
 } else {

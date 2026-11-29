@@ -5,13 +5,14 @@
 
 ## Current distribution
 
-2D&D is released as a static showcase and browser game through GitHub Pages:
+2D&D is released as a static showcase and browser game through GitHub Pages
+from the `synctune-gaming/2dnd` repository:
 
-<https://mbianchidev.github.io/2dnd/>
+<https://2dnd.synctune.it/>
 
-The custom-domain target is <https://2dnd.mbianchi.dev/>. Keep public links on
-the current GitHub Pages URL until the custom domain, certificate, and root-path
-deployment have been verified.
+The custom domain serves the build from the root `/` base path. The former
+`https://mbianchidev.github.io/2dnd/` and `https://2dnd.mbianchi.dev/`
+addresses no longer serve the game and are not redirected.
 
 The root URL presents the showcase; **Play in browser** opens `game.html`. The
 repository also builds an Electron desktop target for macOS, Windows, and Linux.
@@ -41,25 +42,26 @@ build or publication when a newer commit arrives.
 
 Outside Pages deployment, `vite.config.ts` keeps `/` for normal local
 development. Playwright checks the `/2dnd/` showcase and opens
-`/2dnd/game.html` for Phaser flows. Electron builds use Vite's `desktop` mode,
+`/2dnd/game.html` for Phaser flows; `PLAYWRIGHT_BASE_PATH=/` reproduces the
+custom-domain root. Electron builds use Vite's `desktop` mode,
 keep the relative `./` base, and open `dist/game.html` directly regardless of
 `VITE_BASE_PATH`.
 
-### Custom-domain rollout
+### Custom domain
 
-After the workflow change is merged:
+The Pages site uses the `2dnd.synctune.it` custom domain:
 
-1. A maintainer sets the Pages custom domain to `2dnd.mbianchi.dev`.
-2. A maintainer adds the DNS record `CNAME 2dnd -> mbianchidev.github.io`.
-3. Rerun the Pages workflow so `actions/configure-pages` reports an empty base
-   path and Vite rebuilds with `/`.
-4. Wait for GitHub Pages to issue the certificate, then enable **Enforce HTTPS**.
-5. Verify HTTPS, root-relative asset paths, gameplay startup, and save behavior.
+1. The Pages custom domain is set to `2dnd.synctune.it`.
+2. DNS publishes `CNAME 2dnd -> synctune-gaming.github.io`.
+3. `actions/configure-pages` reports an empty base path, so Vite builds with `/`.
+4. GitHub Pages issued the certificate and **Enforce HTTPS** is enabled.
 
-Browser `localStorage` is scoped to an origin. Moving from
-`https://mbianchidev.github.io/2dnd/` to `https://2dnd.mbianchi.dev/` changes the
-origin, so existing campaign saves and preferences do not transfer
-automatically to the custom domain.
+After changing the domain or DNS, rerun the Pages workflow and verify HTTPS,
+root-relative asset paths, gameplay startup, and save behavior.
+
+Browser `localStorage` is scoped to an origin. Campaign saves and preferences
+created on `https://mbianchidev.github.io/2dnd/` do not transfer to
+`https://2dnd.synctune.it/`; there is no redirect from the old origin.
 
 ## Desktop artifacts
 
