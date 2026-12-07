@@ -35,6 +35,9 @@ describe("Electron packaging configuration", () => {
         "brace-expansion": "5.0.12",
       },
       "tar@>=7.5.22 <8.0.0": "8.0.5",
+      temp: {
+        rimraf: "6.1.4",
+      },
     });
     expect(manifest.allowScripts).toEqual({
       "electron-winstaller@5.4.0": true,
