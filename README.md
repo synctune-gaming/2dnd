@@ -1,7 +1,7 @@
 # 2D&D
 
 [![Release](https://img.shields.io/github/v/release/synctune-gaming/2dnd)](https://github.com/synctune-gaming/2dnd/releases/latest)
-[![Pull request checks](https://github.com/synctune-gaming/2dnd/actions/workflows/pr.yml/badge.svg?branch=main)](https://github.com/synctune-gaming/2dnd/actions/workflows/pr.yml)
+[![Pull request checks](https://github.com/synctune-gaming/2dnd/actions/workflows/pr.yml/badge.svg)](https://github.com/synctune-gaming/2dnd/actions/workflows/pr.yml)
 [![GitHub Pages](https://github.com/synctune-gaming/2dnd/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/synctune-gaming/2dnd/actions/workflows/deploy.yml)
 [![Desktop release](https://github.com/synctune-gaming/2dnd/actions/workflows/release.yml/badge.svg)](https://github.com/synctune-gaming/2dnd/actions/workflows/release.yml)
 [![CodeQL](https://github.com/synctune-gaming/2dnd/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/synctune-gaming/2dnd/actions/workflows/codeql.yml)
