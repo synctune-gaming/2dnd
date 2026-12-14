@@ -4,9 +4,10 @@ import type { LayoutRect } from "../systems/layout";
 import type { PlayerState } from "../systems/player";
 import { getAccessibilityPreferences } from "../systems/accessibility";
 import {
-  createPartyCardRows, getPartyCardBounds, getPartyCardFooterTop, getPartyCardRowTop,
-  isTileUnderRect, type PartyCardMember, type PartyCardRow,
+  createPartyCardRows, isTileUnderRect, layoutPartyCard, PARTY_CARD_BAR_HEIGHT,
+  type PartyCardMember, type PartyCardRow, type PartyCardTextSize,
 } from "../systems/partyCard";
+import { getScaledBounds } from "../managers/layout";
 import { createOverlayContainer } from "../utils/ui";
 
 const TONE_COLORS: Record<PartyCardRow["tone"], number> = {
@@ -33,6 +34,17 @@ function getMembers(player: PlayerState): PartyCardMember[] {
   }));
 }
 
+function measure(text: Phaser.GameObjects.Text): PartyCardTextSize {
+  const bounds = getScaledBounds(text);
+  return { width: bounds.width, height: bounds.height };
+}
+
+/** Moves a text so its scaled bounds start at the given point, whatever its origin or scale. */
+function placeText(text: Phaser.GameObjects.Text, x: number, y: number): void {
+  const bounds = getScaledBounds(text);
+  text.setPosition(text.x + x - bounds.x, text.y + y - bounds.y);
+}
+
 /** Compact always-on party vitals for exploration, laid out opposite the minimap. */
 export class PartyCardRenderer {
   private group: Phaser.GameObjects.Container | null = null;
@@ -56,7 +68,7 @@ export class PartyCardRenderer {
     this.gold = this.scene.add.text(0, 0, "", { ...TEXT_STYLE, fontSize: "9px", color: "#f1d49a" })
       .setData("layoutId", "party-card-gold");
     this.time = this.scene.add.text(0, 0, "", { ...TEXT_STYLE, fontSize: "9px", color: "#c9d4dc" })
-      .setOrigin(1, 0).setData("layoutId", "party-card-time");
+      .setData("layoutId", "party-card-time");
     this.group.add([this.panel, this.gold, this.time]);
     this.summary = document.createElement("div");
     this.summary.id = "exploration-party-summary";
@@ -79,36 +91,46 @@ export class PartyCardRenderer {
     if (!this.group || !this.panel || !this.gold || !this.time) return;
     const { width, height } = this.scene.cameras.main;
     const rows = createPartyCardRows(getMembers(state.player));
-    const bounds = getPartyCardBounds({ x: 0, y: 0, width, height }, state.minimap, rows.length);
+    this.syncTextPool(rows.length);
+    rows.forEach((row, index) => {
+      this.labels[index]!.setText(row.label).setColor(row.tone === "down" ? "#9a9a9a" : "#e7d7af");
+      this.vitals[index]!.setText(row.vitals);
+    });
+    this.gold.setText(`◆ ${state.player.gold}g`);
+    this.time.setText(state.timeLabel);
+    const layout = layoutPartyCard({ x: 0, y: 0, width, height }, state.minimap, {
+      rows: rows.map((_, index) => ({ name: measure(this.labels[index]!), hp: measure(this.vitals[index]!) })),
+      gold: measure(this.gold),
+      time: measure(this.time),
+    });
+    const { bounds } = layout;
     const contrast = getAccessibilityPreferences().highContrast;
     const position = state.player.position;
     this.setObscured(isTileUnderRect(position.x, position.y, TILE_SIZE, bounds));
-    const key = JSON.stringify([rows, bounds, contrast, state.player.gold, state.timeLabel]);
+    const key = JSON.stringify([rows, layout, contrast]);
     if (key === this.lastKey) return;
     this.lastKey = key;
-    this.syncTextPool(rows.length);
     const ids = [...this.labels, ...this.vitals, this.gold, this.time].map((text) => String(text.getData("layoutId")));
     this.panel.setData("layoutBounds", bounds).setData("layoutAllowOverlapWith", ids);
     const panel = this.panel.clear();
     panel.fillStyle(contrast ? 0x000000 : 0x25353d, 0.92).fillRoundedRect(bounds.x, bounds.y, bounds.width, bounds.height, 6);
     panel.lineStyle(1, contrast ? 0xffffff : 0xc4ad7c).strokeRoundedRect(bounds.x, bounds.y, bounds.width, bounds.height, 6);
     const inner = bounds.width - PAD * 2;
+    const right = bounds.x + bounds.width - PAD;
     rows.forEach((row, index) => {
-      const top = getPartyCardRowTop(bounds, index);
-      this.labels[index]!.setText(row.label).setPosition(bounds.x + PAD, top + 1)
-        .setColor(row.tone === "down" ? "#9a9a9a" : "#e7d7af");
-      this.vitals[index]!.setText(row.vitals).setPosition(bounds.x + bounds.width - PAD, top + 2);
+      const { textY, barY } = layout.rows[index]!;
+      placeText(this.labels[index]!, bounds.x + PAD, textY);
+      placeText(this.vitals[index]!, right - measure(this.vitals[index]!).width, textY);
       const hpWidth = row.mpRatio === null ? inner : Math.round(inner * 0.68);
-      this.drawBar(bounds.x + PAD, top + 15, hpWidth, row.hpRatio, TONE_COLORS[row.tone], contrast);
+      this.drawBar(bounds.x + PAD, barY, hpWidth, row.hpRatio, TONE_COLORS[row.tone], contrast);
       if (row.mpRatio !== null) {
-        this.drawBar(bounds.x + PAD + hpWidth + 4, top + 15, inner - hpWidth - 4, row.mpRatio, MP_COLOR, contrast);
+        this.drawBar(bounds.x + PAD + hpWidth + 4, barY, inner - hpWidth - 4, row.mpRatio, MP_COLOR, contrast);
       }
     });
-    const footer = getPartyCardFooterTop(bounds);
     panel.lineStyle(1, contrast ? 0xffffff : 0x4b5d66, 0.8)
-      .lineBetween(bounds.x + PAD, footer, bounds.x + bounds.width - PAD, footer);
-    this.gold.setText(`◆ ${state.player.gold}g`).setPosition(bounds.x + PAD, footer + 3);
-    this.time.setText(state.timeLabel).setPosition(bounds.x + bounds.width - PAD, footer + 3);
+      .lineBetween(bounds.x + PAD, layout.footerY - 1, right, layout.footerY - 1);
+    placeText(this.gold, bounds.x + PAD, layout.footerY);
+    placeText(this.time, right - measure(this.time).width, layout.footerY);
     if (this.summary) {
       const members = rows.map((row) => `${row.label}, HP ${row.vitals}${row.tone === "down" ? ", knocked out" : ""}`);
       this.summary.setAttribute("aria-label", `Party: ${members.join("; ")}. Gold ${state.player.gold}. ${state.timeLabel}.`);
@@ -136,10 +158,11 @@ export class PartyCardRenderer {
 
   private drawBar(x: number, y: number, width: number, ratio: number, color: number, contrast: boolean): void {
     if (!this.panel || width <= 0) return;
-    this.panel.fillStyle(0x10171b, 1).fillRect(x, y, width, 5);
-    if (ratio > 0) this.panel.fillStyle(color, 1).fillRect(x, y, Math.max(1, Math.round(width * ratio)), 5);
+    const barHeight = PARTY_CARD_BAR_HEIGHT;
+    this.panel.fillStyle(0x10171b, 1).fillRect(x, y, width, barHeight);
+    if (ratio > 0) this.panel.fillStyle(color, 1).fillRect(x, y, Math.max(1, Math.round(width * ratio)), barHeight);
     this.panel.fillStyle(0xffffff, 0.18).fillRect(x, y, width, 1);
-    if (contrast) this.panel.lineStyle(1, 0xffffff).strokeRect(x, y, width, 5);
+    if (contrast) this.panel.lineStyle(1, 0xffffff).strokeRect(x, y, width, barHeight);
   }
 
   private syncTextPool(count: number): void {
@@ -149,7 +172,7 @@ export class PartyCardRenderer {
       const label = this.scene.add.text(0, 0, "", { ...TEXT_STYLE, fontSize: "10px", fontStyle: "bold" })
         .setData("layoutId", `party-card-name-${index}`);
       const vital = this.scene.add.text(0, 0, "", { ...TEXT_STYLE, fontSize: "9px", color: "#c9d4dc" })
-        .setOrigin(1, 0).setData("layoutId", `party-card-hp-${index}`);
+        .setData("layoutId", `party-card-hp-${index}`);
       this.labels.push(label);
       this.vitals.push(vital);
       this.group.add([label, vital]);

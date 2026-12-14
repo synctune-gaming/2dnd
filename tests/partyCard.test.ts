@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  createPartyCardRows, getPartyCardBounds, getVitalRatio, isTileUnderRect, PARTY_CARD_WIDTH,
+  createPartyCardRows, getVitalRatio, isTileUnderRect, layoutPartyCard, PARTY_CARD_WIDTH,
 } from "../src/systems/partyCard";
 
 const viewport = { x: 0, y: 0, width: 640, height: 528 };
@@ -27,15 +27,34 @@ describe("exploration party card", () => {
     expect(rows[1]!.vitals).toBe("4/30");
   });
 
+  const size = (width: number, height = 12) => ({ width, height });
+  const metrics = (rows: number, nameWidth = 60, height = 12) => ({
+    rows: Array.from({ length: rows }, () => ({ name: size(nameWidth, height), hp: size(38, height) })),
+    gold: size(40, height), time: size(40, height),
+  });
+
   it("takes the top corner the minimap leaves free", () => {
     const right = { x: 512, y: 8, width: 120, height: 124 };
     const left = { x: 8, y: 8, width: 120, height: 124 };
-    expect(getPartyCardBounds(viewport, right, 1).x).toBe(8);
-    const moved = getPartyCardBounds(viewport, left, 4);
+    expect(layoutPartyCard(viewport, right, metrics(1)).bounds.x).toBe(8);
+    const moved = layoutPartyCard(viewport, left, metrics(4)).bounds;
     expect(moved.x).toBe(640 - PARTY_CARD_WIDTH - 8);
     expect(moved.x).toBeGreaterThan(left.x + left.width);
-    expect(moved.height).toBeGreaterThan(getPartyCardBounds(viewport, left, 1).height);
-    expect(() => getPartyCardBounds(viewport, left, 0)).toThrow(RangeError);
+    expect(moved.height).toBeGreaterThan(layoutPartyCard(viewport, left, metrics(1)).bounds.height);
+    expect(() => layoutPartyCard(viewport, left, metrics(0))).toThrow(RangeError);
+  });
+
+  it("grows with measured text so large text scales never collide", () => {
+    const right = { x: 512, y: 8, width: 120, height: 124 };
+    const small = layoutPartyCard(viewport, right, metrics(2));
+    const large = layoutPartyCard(viewport, right, metrics(2, 105, 18));
+    expect(large.bounds.width).toBeGreaterThanOrEqual(105 + 38 + 8 + 16);
+    expect(large.bounds.width).toBeGreaterThan(small.bounds.width);
+    expect(large.rows[1]!.textY).toBeGreaterThanOrEqual(large.rows[0]!.barY + 5);
+    expect(large.rows[0]!.barY).toBeGreaterThanOrEqual(large.rows[0]!.textY + 18);
+    expect(large.footerY).toBeGreaterThan(large.rows[1]!.barY + 5);
+    expect(large.footerY + 18).toBeLessThanOrEqual(large.bounds.y + large.bounds.height);
+    expect(large.bounds.x + large.bounds.width).toBeLessThan(right.x);
   });
 
   it("detects the hero tile under the card", () => {

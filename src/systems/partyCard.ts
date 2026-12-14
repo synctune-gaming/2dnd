@@ -21,9 +21,15 @@ export interface PartyCardRow {
 
 export const PARTY_CARD_WIDTH = 150;
 const NAME_LIMIT = 9;
-const ROW_HEIGHT = 25;
-const HEADER_HEIGHT = 6;
-const FOOTER_HEIGHT = 16;
+export const PARTY_CARD_BAR_HEIGHT = 5;
+const BAR_HEIGHT = PARTY_CARD_BAR_HEIGHT;
+const HEADER_HEIGHT = 5;
+const BAR_GAP = 1;
+const ROW_GAP = 4;
+const FOOTER_GAP = 2;
+const FOOTER_PAD = 3;
+const COLUMN_GAP = 8;
+const PAD = 8;
 const MARGIN = 8;
 
 export function getVitalRatio(value: number, max: number): number {
@@ -53,21 +59,45 @@ export function createPartyCardRows(members: readonly PartyCardMember[]): PartyC
   });
 }
 
-/** Sits in the top corner the minimap does not use so both panels stay readable. */
-export function getPartyCardBounds(viewport: LayoutRect, minimap: LayoutRect, rowCount: number): LayoutRect {
-  if (!Number.isInteger(rowCount) || rowCount < 1) throw new RangeError(`[partyCard] Invalid row count: ${rowCount}`);
-  const height = HEADER_HEIGHT + rowCount * ROW_HEIGHT + FOOTER_HEIGHT;
+export interface PartyCardTextSize {
+  width: number;
+  height: number;
+}
+
+export interface PartyCardMetrics {
+  rows: readonly { name: PartyCardTextSize; hp: PartyCardTextSize }[];
+  gold: PartyCardTextSize;
+  time: PartyCardTextSize;
+}
+
+export interface PartyCardLayout {
+  bounds: LayoutRect;
+  rows: readonly { textY: number; barY: number }[];
+  footerY: number;
+}
+
+/**
+ * Sizes the card from measured text so supported text scales never collide, and
+ * sits in the top corner the minimap does not use so both panels stay readable.
+ */
+export function layoutPartyCard(viewport: LayoutRect, minimap: LayoutRect, metrics: PartyCardMetrics): PartyCardLayout {
+  if (metrics.rows.length < 1) throw new RangeError("[partyCard] The party card needs at least one member.");
+  const rowWidth = Math.max(...metrics.rows.map(({ name, hp }) => name.width + hp.width + COLUMN_GAP));
+  const footerWidth = metrics.gold.width + metrics.time.width + COLUMN_GAP;
+  const maxWidth = Math.max(PARTY_CARD_WIDTH, viewport.width - minimap.width - MARGIN * 3);
+  const width = Math.min(maxWidth, Math.ceil(Math.max(PARTY_CARD_WIDTH, rowWidth + PAD * 2, footerWidth + PAD * 2)));
+  let y = viewport.y + MARGIN + HEADER_HEIGHT;
+  const rows = metrics.rows.map(({ name, hp }) => {
+    const textHeight = Math.max(name.height, hp.height);
+    const row = { textY: y, barY: y + textHeight + BAR_GAP };
+    y = row.barY + BAR_HEIGHT + ROW_GAP;
+    return row;
+  });
+  const footerY = y + FOOTER_GAP;
+  const height = Math.ceil(footerY + Math.max(metrics.gold.height, metrics.time.height) + FOOTER_PAD - viewport.y - MARGIN);
   const minimapOnRight = minimap.x + minimap.width / 2 > viewport.x + viewport.width / 2;
-  const x = minimapOnRight ? viewport.x + MARGIN : viewport.x + viewport.width - PARTY_CARD_WIDTH - MARGIN;
-  return { x, y: viewport.y + MARGIN, width: PARTY_CARD_WIDTH, height };
-}
-
-export function getPartyCardRowTop(bounds: LayoutRect, index: number): number {
-  return bounds.y + HEADER_HEIGHT + index * ROW_HEIGHT;
-}
-
-export function getPartyCardFooterTop(bounds: LayoutRect): number {
-  return bounds.y + bounds.height - FOOTER_HEIGHT;
+  const x = minimapOnRight ? viewport.x + MARGIN : viewport.x + viewport.width - width - MARGIN;
+  return { bounds: { x, y: viewport.y + MARGIN, width, height }, rows, footerY };
 }
 
 /** The card fades out of the way when the hero walks underneath it. */
