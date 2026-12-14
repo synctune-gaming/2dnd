@@ -241,6 +241,8 @@ headless mode; native release gates belong on isolated CI/virtual displays.
 - Shared discrete pulses release after Phaser poststep, with owned tokens and
   listeners cleaned on blur/visibility/disconnect/context/scene/destruction.
   A pulse never releases another held owner or reaches a replacement scene.
+  Held touch directions release the same way, never on a timer, and a new
+  press settles a pending release of its key before sending its keydown.
 - Steam SDK, Steam achievements, Cloud and native Steam Input API are disabled.
   Stage native Linux x64, Windows x64 and inspected macOS universal payloads;
   bind format-v2 receipts to current versions/notices and platform-qualified

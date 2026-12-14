@@ -473,6 +473,8 @@ PLAYWRIGHT_BASE_PATH=/ npm run test:browser
 - Discrete touch pulses remain pressed through Phaser poststep. Deterministic
   input tests cover once-only press/keyup delivery, successive pulses,
   held-source survival and pending-release cleanup before the next frame.
+  Held touch directions are covered for release without timers and for a new
+  press arriving before the previous release settles.
   Fishing asserts persisted wait ticks and bite/tension transitions rather
   than hiding a lost confirm behind timing retries.
 - Optional real-game motion recording uses
