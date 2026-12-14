@@ -244,6 +244,35 @@ discovery. Inns, banks, stables, opening hours and Tidehaven shipwright services
 continue through their original owners. The city map lists street districts
 and the current building, without adding shortcuts into unvisited rooms.
 
+## City streets and ambience
+
+`systems/cityArt.ts` turns each city's biome into repeated building rules.
+Temperate towns use cobbles, timber-framed plaster and brick courtyards; woodland
+towns use mossy flagstones and log walls; desert towns use sandstone, adobe and
+terracotta; frost towns use frosted flagstones, stone walls and snow-capped
+slate; marsh and ash towns use dark boardwalks and basalt. Streets get a raised
+curb only where they meet open ground. Walk-through yards around buildings draw
+as courtyards or porches (`context: "street"` in the terrain art key), while
+room floors keep their wooden planks. Roofs, doors and window flowers vary by
+the building's stable ID, so a district never repeats one house. Enterable
+buildings show a door lantern; chimneys smoke.
+
+Market blocks, shrines and windmills render as one landmark sprite above bare
+ground (`renderCityLandmarks`), never as miniature world-map houses. Their
+blocked tiles are unchanged. City wall tiles facing the street show battlements.
+Building facades and roofs are baked into tinted sprites, so they darken with the
+day/night tint; lit windows and lanterns sit on an untinted layer and glow at
+Dusk and Night.
+
+`renderers/ambience.ts` owns every ambient object and tween: chimney smoke,
+windmill sails, footstep puffs (dust, snow or water by terrain) and biome life
+planned by `systems/ambientLife.ts`. Life is deterministic per location, period
+and weather, capped at 14 objects, placed only on explored tiles and never
+blocks, saves or consumes gameplay RNG: butterflies, leaves, dust and water
+glints by day, fireflies at dusk and night, snow motes and embers in their
+biomes, and an occasional bird shadow. Rain or storms clear the sky. Reduced
+motion removes animated life immediately and nothing respawns until it is off.
+
 ## Exploration HUD and trade menus
 
 The exploration HUD includes a north-up, circular local minimap. It follows the

@@ -172,6 +172,13 @@ headless mode; native release gates belong on isolated CI/virtual displays.
   `getBattlePartyPlacement`; never hand-place actors. Hit cues come from
   `describeBattleCue` after resolution; flashes and shakes respect reduced
   motion and high contrast.
+- City street art comes from `systems/cityArt.ts` keyed by biome and stable
+  building ID; landmarks (fountain, market pavilion, shrine, windmill) keep
+  their blocked tiles. Ambient life, smoke and footsteps live only in
+  `renderers/ambience.ts`, are planned by `systems/ambientLife.ts` without
+  gameplay RNG, and vanish under reduced motion.
+- Region cards, charting fees and signposts derive from fog keys and map data
+  (`systems/regions.ts`); they add no save fields and never name secret places.
 - Reveal dialogue through `TypewriterText`; the first confirm completes the
   line and reduced motion shows it whole. All city/quest/special talk goes
   through the shared `openTalkBox` in `managers/dialogue.ts`.

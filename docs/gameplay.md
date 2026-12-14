@@ -226,6 +226,12 @@ features:
   modifiers
 - monster and world-lore Codex entries, achievements, cosmetic titles, and the
   Chronicle
+- region title cards with the landscape and how much of the region you have
+  charted; revealing 90% of a region pays a one-time cartographer's fee
+  (25 gold, scaled by difficulty), derived from fog of war with no extra save data
+- signposts at road junctions: stand on one to read the two nearest towns with
+  a compass direction and a rough distance (secret places are never named)
+- ambient life and footsteps that change with biome, weather and time of day
 
 ## Gathering, crafting, and sailing
 

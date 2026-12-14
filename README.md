@@ -46,7 +46,9 @@ is required.
   multi-level dungeons, fog of war, seeded traps, weather, day/night changes,
   non-combat skill checks, and World Events. Dialogue types in at a natural
   pace with speaker portraits, and an exploration party card keeps HP, MP,
-  gold and the time of day in view.
+  gold and the time of day in view. Each city has its own paving, roofs and
+  market pavilions, windows glow at night, regions announce themselves with a
+  charting percentage, and junction signposts point toward the nearest towns.
 - **Build a hero and party:** choose from 12 classes, use 27-point buy or
   4d6-drop-lowest stats, customize hair, eyes, build, clothing and accessories,
   and collect equipment, talents,
