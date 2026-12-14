@@ -23,7 +23,7 @@ describe("Electron packaging configuration", () => {
       manifest.build.portable.artifactName,
     );
     expect("dependencies" in manifest).toBe(false);
-    expect(manifest.devDependencies.phaser).toBe("^4.2.1");
+    expect(manifest.devDependencies.phaser).toBe("^4.3.0");
     expect(manifest.devDependencies["electron-builder"]).toBe("26.18.0");
     expect(manifest.overrides).toEqual({
       "@electron/asar": "4.2.1",

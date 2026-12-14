@@ -8,13 +8,13 @@
 | Component | Current version or contract |
 | --- | --- |
 | Development/CI Node.js | 26.12.1, pinned in `.nvmrc` |
-| Phaser | 4.2.1 |
+| Phaser | 4.3.0 |
 | TypeScript | 7.0.2, strict, ES2020 target |
-| Vite | 8.3.6 |
-| Vitest | 5.1.0 |
-| Playwright | 1.65.0 |
+| Vite | 8.4.2 |
+| Vitest | 5.1.2 |
+| Playwright | 1.66.0 |
 | happy-dom | 21.0.4 |
-| Electron | 45.2.3 |
+| Electron | 45.7.0 |
 | electron-builder | 26.18.0 |
 | Campaign save schema | 28 |
 
