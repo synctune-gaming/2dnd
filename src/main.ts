@@ -31,6 +31,7 @@ const config: Phaser.Types.Core.GameConfig = {
   width: GAME_WIDTH,
   height: GAME_HEIGHT,
   pixelArt: true,
+  sdfShapes: false,
   backgroundColor: "#111111",
   audio: { noAudio: true },
   scale: {

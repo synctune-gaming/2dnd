@@ -11,9 +11,9 @@ authoritative in [`.github/copilot-instructions.md`](.github/copilot-instruction
 | --- | --- |
 | Product | Browser/Electron JRPG, release v1.2.0 |
 | Development/CI Node | 26.12.1, pinned in `.nvmrc`; embedded Node remains Electron-owned |
-| Runtime | Phaser 4.2.1 |
+| Runtime | Phaser 4.3.0 |
 | Language | TypeScript 7.0.2, strict, ES2020 |
-| Build/test | Vite 8.3.6, Electron 45.2.3, electron-builder 26.18.0, Vitest 5.1.0, Playwright 1.65.0 |
+| Build/test | Vite 8.4.2, Electron 45.7.0, electron-builder 26.18.0, Vitest 5.1.2, Playwright 1.66.0 |
 | DOM tests | happy-dom 21.0.4 |
 | Save schema | 28 |
 | Deployment | `synctune-gaming/2dnd` Pages showcase at `https://2dnd.synctune.it/`, game at `game.html`; tagged unsigned desktop releases |
