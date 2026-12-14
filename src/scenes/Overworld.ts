@@ -236,7 +236,7 @@ import {
 import {
   acknowledgeFeatureReveal,
   featureAvailability,
-  getFeatureRevealMessage,
+  getFeatureRevealSummary,
   getAvailableFeatureIds,
   isFeatureAvailable,
   reconcileFeatureDiscovery,
@@ -1372,7 +1372,10 @@ export class OverworldScene extends Phaser.Scene {
   }
 
   private updateHUD(): void {
-    this.hudRenderer.updateHUD(this.player, (x, y) => this.fogOfWar.isExplored(x, y, this.player), this.defeatedBosses);
+    const period = this.player.position.inDungeon ? TimePeriod.Dungeon : getTimePeriod(this.timeStep);
+    this.hudRenderer.updateHUD(
+      this.player, (x, y) => this.fogOfWar.isExplored(x, y, this.player), this.defeatedBosses, PERIOD_LABEL[period],
+    );
   }
 
   private updateLocationText(): void {
@@ -3729,7 +3732,7 @@ export class OverworldScene extends Phaser.Scene {
       acknowledgeFeatureReveal(this.player, featureId);
     }
     this.showMessage(
-      featureIds.map(getFeatureRevealMessage).join(" "),
+      getFeatureRevealSummary(featureIds),
       "#83d8ff",
     );
     saveGame(
@@ -3759,6 +3762,7 @@ export class OverworldScene extends Phaser.Scene {
       this.applyDayNightTint();
       if (weatherChanged) this.mapRenderer.updateWeatherParticles(this.weatherState);
       this.updateAudio();
+      this.updateHUD();
     }
   }
 
