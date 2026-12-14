@@ -20,7 +20,6 @@ import {
 } from "../data/npcs";
 import { MAP_WIDTH, MAP_HEIGHT, isWalkable, type WorldChunk } from "../data/map";
 import { CYCLE_LENGTH } from "../systems/daynight";
-import { audioEngine } from "../systems/audio";
 import {
   getMotionDuration,
   isReducedMotionEnabled,
@@ -28,6 +27,9 @@ import {
 import { debugPanelLog, TILE_SIZE } from "../config";
 import type { CityRenderer } from "../renderers/city";
 import type { DialogueSystem } from "./dialogue";
+
+/** Long enough for the merchant's greeting to finish typing before the shop opens. */
+const MERCHANT_GREETING_MS = 1400;
 
 /** Callbacks the caller (OverworldScene) provides so the manager can trigger auto-saves and shop transitions. */
 export interface SpecialNpcCallbacks {
@@ -175,14 +177,12 @@ export class SpecialNpcManager {
     entry.interactions++;
     if (grantsGuidance) callbacks.grantTrapGuidance();
 
-    if (audioEngine.initialized) audioEngine.playDialogueBlips(line);
-
     // If this is the farewell line, show it then despawn after a short delay.
     if (isFarewell) {
       // Wandering merchant still opens shop on farewell, but despawns after.
       if (entry.def.kind === "wanderingMerchant") {
         dialogueSystem.showSpecialDialogue(entry.def.label, line);
-        this.scene.time.delayedCall(800, () => {
+        this.scene.time.delayedCall(MERCHANT_GREETING_MS, () => {
           dialogueSystem.dismissDialogue();
           callbacks.autoSave();
           callbacks.startShopScene({
@@ -196,7 +196,7 @@ export class SpecialNpcManager {
       }
 
       dialogueSystem.showSpecialDialogue(entry.def.label, line);
-      this.scene.time.delayedCall(1500, () => {
+      this.scene.time.delayedCall(2200, () => {
         dialogueSystem.dismissDialogue();
         const spr = this.specialNpcSprites[index];
         if (spr && spr.active) {
@@ -214,7 +214,7 @@ export class SpecialNpcManager {
     // Wandering merchant — show dialogue then open shop (preserving special NPCs)
     if (entry.def.kind === "wanderingMerchant") {
       dialogueSystem.showSpecialDialogue(entry.def.label, line);
-      this.scene.time.delayedCall(800, () => {
+      this.scene.time.delayedCall(MERCHANT_GREETING_MS, () => {
         dialogueSystem.dismissDialogue();
         callbacks.autoSave();
         callbacks.startShopScene({

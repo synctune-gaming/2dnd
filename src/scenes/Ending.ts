@@ -116,7 +116,8 @@ export class EndingScene extends Phaser.Scene {
       D: Phaser.Input.Keyboard.KeyCodes.D,
     }) as EndingKeys;
     this.endingRenderer.createAdvanceZone().on("pointerdown", () => {
-      if (this.time.now >= this.inputReadyAt && !this.endingRenderer.isSummaryOpen()) {
+      if (this.time.now >= this.inputReadyAt && !this.endingRenderer.isSummaryOpen()
+        && !this.endingRenderer.completeDialogueReveal()) {
         this.advanceCutscene(summary);
       }
     });
@@ -155,6 +156,7 @@ export class EndingScene extends Phaser.Scene {
       Phaser.Input.Keyboard.JustDown(this.keys.SPACE)
       || Phaser.Input.Keyboard.JustDown(this.keys.ENTER)
     ) {
+      if (this.endingRenderer.completeDialogueReveal()) return;
       if (this.endingRenderer.confirmSummary()) return;
       const summary = buildCampaignEndingSummary(
         this.sceneData.player,

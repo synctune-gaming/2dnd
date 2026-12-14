@@ -162,6 +162,10 @@ export class CutsceneScene extends Phaser.Scene {
     ) {
       return;
     }
+    if (this.cutsceneRenderer.completeDialogueReveal()) {
+      this.inputReadyAt = this.time.now + 100;
+      return;
+    }
     this.clearAutomaticAdvance();
     this.director.advance();
     this.inputReadyAt = this.time.now + 100;

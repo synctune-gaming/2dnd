@@ -506,6 +506,11 @@ export class ResultRenderer {
     return this.summaryRenderer !== null;
   }
 
+  /** Finish typing ending dialogue; true when the press was consumed. */
+  completeDialogueReveal(): boolean {
+    return this.dialogue?.completeReveal() ?? false;
+  }
+
   confirmSummary(): boolean {
     if (!this.summaryRenderer) return false;
     this.summaryRenderer.confirm();

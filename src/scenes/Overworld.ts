@@ -2185,7 +2185,11 @@ export class OverworldScene extends Phaser.Scene {
     if (this.sceneTransitions.isPending) return;
     if (this.isMoving) return;
     if (this.isOverlayOpen()) return;
-    if (this.dialogueSystem.isDialogueOpen()) return;
+    if (this.dialogueSystem.isDialogueOpen()) {
+      const walking = this.keys.W.isDown || this.keys.A.isDown || this.keys.S.isDown || this.keys.D.isDown;
+      if (!walking || !this.dialogueSystem.isAmbientDialogueOpen()) return;
+      this.dialogueSystem.dismissDialogue();
+    }
     if (time - this.lastMoveTime < this.getEffectiveMoveDelay()) return;
 
     let dx = 0;
@@ -2839,10 +2843,12 @@ export class OverworldScene extends Phaser.Scene {
                   this.startNextPendingCutscene();
                 }
               },
+              this.cityRenderer.cityNpcSprites[npcIndex]?.texture.key,
             );
           } else {
             const idle = getQuestNpcIdleDialogue(npcDef.questNpcId);
-            this.dialogueSystem.showSpecialDialogue(idle.speaker, idle.line);
+            this.dialogueSystem.showSpecialDialogue(idle.speaker, idle.line,
+              this.cityRenderer.cityNpcSprites[npcIndex]?.texture.key);
             this.showCodexUnlocks(unlockCodexFromSignal(this.codex, {
               type: "npcDialogue",
               npcId: npcDef.questNpcId,
@@ -2872,7 +2878,8 @@ export class OverworldScene extends Phaser.Scene {
             return;
           }
         }
-        this.dialogueSystem.showNpcDialogue(this.player, npcDef, npcIndex, city, this.timeStep);
+        this.dialogueSystem.showNpcDialogue(this.player, npcDef, npcIndex, city, this.timeStep,
+          this.cityRenderer.cityNpcSprites[npcIndex]?.texture.key);
         return;
       }
 

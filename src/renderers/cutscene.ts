@@ -115,6 +115,11 @@ export class CutsceneRenderer implements CutscenePresentationAdapter {
       .map(([id, actor]) => `${id}=${actor.textureKey}`).join(",")}`;
   }
 
+  /** Finish typing the current line; true when the press was consumed. */
+  completeDialogueReveal(): boolean {
+    return !this.disposed && this.dialogue.completeReveal();
+  }
+
   get heroInspectionReport(): string {
     return this.heroInspection;
   }
