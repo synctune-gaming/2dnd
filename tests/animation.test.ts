@@ -46,9 +46,9 @@ describe("animation contracts", () => {
   it("resolves deterministic timing and makes reduced motion immediate", () => {
     expect(resolveAnimationTiming("attack", false)).toEqual({
       delayMs: 0,
-      durationMs: 260,
-      holdMs: 80,
-      totalMs: 340,
+      durationMs: 420,
+      holdMs: 60,
+      totalMs: 480,
       immediate: false,
       reducedMotion: false,
     });

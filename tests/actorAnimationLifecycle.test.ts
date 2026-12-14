@@ -115,9 +115,11 @@ describe("actor presentation ownership", () => {
       id: "hero", role: "monster", target: sprite, grounded: true, groundShadow: shadow,
       textureFamily: { id: "monster", role: "monster", fallbackTextureKey: "hero-front", frames: {} },
     });
-    director.play("hero", "attack");
-    sprite.x = 50;
-    scene.createdTweens[scene.createdTweens.length - 1]!.options.onUpdate!();
+    director.play("hero", "attack", { reach: 34 });
+    const lunge = scene.createdTweens[scene.createdTweens.length - 1]!.options;
+    (lunge.targets as { progress: number }).progress = 0.5;
+    lunge.onUpdate!();
+    expect(sprite.x).toBe(50);
     expect({ x: shadow.x, y: shadow.y }).toEqual({ x: 50, y: 16 });
     director.play("hero", "defend");
     expect({ x: shadow.x, y: shadow.y }).toEqual({ x: 16, y: 16 });

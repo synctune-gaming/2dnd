@@ -2,9 +2,8 @@ import * as Phaser from "phaser";
 import type { BattleActionSource } from "../systems/battleActions";
 import type { PartyCombatant } from "../systems/groupCombat";
 import { getActiveEffectNames } from "../systems/statusEffects";
-import { BATTLE_DEPTH } from "./battleDepth";
+import { BATTLE_DEPTH, getBattleBackdropLayout, getBattlePartyPlacement, type BattlePartySlot } from "./battleDepth";
 import { createOverlayContainer } from "../utils/ui";
-import { BATTLE_SIDEBAR_WIDTH } from "../systems/layout";
 import { getHeroVisualTextureKey, resolveHeroVisualDescriptor } from "../systems/heroVisuals";
 import { acquireHeroTexture, type HeroTextureLease } from "./heroTextures";
 
@@ -40,12 +39,13 @@ export class BattlePartyRenderer {
       if (!source) throw new Error(`[battle-party] Missing visual source ${combatant.id}.`);
       const lease = acquireHeroTexture(this.scene, resolveHeroVisualDescriptor(source.state));
       this.leases.set(combatant.id, lease);
-      const x = (width - BATTLE_SIDEBAR_WIDTH) * (0.08 + index * 0.13);
-      const y = height * 0.65;
-      const sprite = this.scene.add.sprite(x, y, lease.key)
-        .setScale(1.35)
-        .setDepth(BATTLE_DEPTH.frontActors);
-      const label = this.scene.add.text(x, y + 22, "", {
+      const placement = getBattlePartyPlacement(getBattleBackdropLayout(width, height), `companion-${index % 3}` as BattlePartySlot);
+      const x = placement.x;
+      const sprite = this.scene.add.sprite(x, placement.footY, lease.key)
+        .setOrigin(0.5, 1)
+        .setScale(placement.scale)
+        .setDepth(BATTLE_DEPTH.frontActors + (placement.footY > height * 0.68 ? 2 : 0));
+      const label = this.scene.add.text(x, placement.footY + 2, "", {
         fontSize: "9px",
         fontFamily: "monospace",
         color: "#b8ddff",

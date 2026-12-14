@@ -1,6 +1,8 @@
 import * as Phaser from "phaser";
 import { audioEngine } from "../systems/audio";
 import {
+  MELEE_CONTACT_FRACTION,
+  resolveAnimationTiming,
   selectActorAnimationState,
   type ActorAnimationRole,
   type ActorTextureFamily,
@@ -20,7 +22,8 @@ import {
 } from "./actorAnimation";
 import { BATTLE_DEPTH } from "../renderers/battleDepth";
 import { BattleImpactRenderer } from "../renderers/battleEffects";
-import type { BattleImpactKind } from "../systems/battleEffects";
+import { describeBattleCue, type BattleCue, type BattleCueTone, type BattleImpactKind } from "../systems/battleEffects";
+import type { DamageInteraction } from "../data/damageTypes";
 import type { Element } from "../data/elements";
 import { getActionEffectColor } from "../systems/battleChoreography";
 import { BattleChoreographyRenderer } from "../renderers/battleChoreography";
@@ -31,7 +34,22 @@ export interface BattlePresentationTarget {
   readonly hit: boolean;
   readonly damage: number;
   readonly healing: number;
+  readonly elementalLabel?: DamageInteraction;
+  readonly physicalLabel?: DamageInteraction;
 }
+
+const CUE_COLORS: Readonly<Record<BattleCueTone, number>> = {
+  damage: 0xffffff,
+  critical: 0xffd84a,
+  heal: 0x8ff0a4,
+  miss: 0xc9ced8,
+  effect: 0xc6b2ff,
+  guard: 0x8fd0ff,
+  escape: 0x9be38c,
+  blocked: 0xffc26b,
+  faint: 0xd7d7d7,
+};
+const MAX_STACKED_CUES = 3;
 
 export interface BattleActionPresentation {
   readonly actorId: BattleCombatantId;
@@ -49,6 +67,8 @@ export interface BattleActorPresentationBinding {
   readonly sprite: Phaser.GameObjects.Sprite;
   readonly textureFamily: ActorTextureFamily;
   readonly groundShadow?: Phaser.GameObjects.Ellipse;
+  /** Monsters are always grounded; party actors opt in when they own a contact shadow. */
+  readonly grounded?: boolean;
 }
 
 export class BattlePresentationDirector {
@@ -64,6 +84,8 @@ export class BattlePresentationDirector {
   private readonly transientTweens = new Set<Phaser.Tweens.Tween>();
   private readonly transientTimers = new Set<Phaser.Time.TimerEvent>();
   private readonly faintedActors = new Set<BattleCombatantId>();
+  private readonly activeCues = new Map<BattleCombatantId, number>();
+  private readonly flashTimers = new Map<BattleCombatantId, Phaser.Time.TimerEvent>();
   private readonly eventHistory: string[] = [];
   private lastEvent = "idle";
   private lastGrounding = "";
@@ -80,7 +102,7 @@ export class BattlePresentationDirector {
       role: binding.role,
       target: binding.sprite,
       textureFamily: binding.textureFamily,
-      grounded: binding.role === "monster" || binding.role === "boss",
+      grounded: binding.grounded === true || binding.role === "monster" || binding.role === "boss",
       groundShadow: binding.groundShadow,
     };
     this.roles.set(binding.id, binding.role);
@@ -126,23 +148,23 @@ export class BattlePresentationDirector {
       + (isReducedMotionEnabled() ? ":immediate" : ""),
     );
     this.playActionAudio(presentation);
+    const melee = presentation.kind === "attack" && presentation.ranged !== true;
     this.actors.play(presentation.actorId, actorState, {
       direction,
+      reach: melee ? this.getMeleeReach(presentation) : 12,
       persistent: presentation.kind === "flee"
         && presentation.successful === true,
     });
 
     if (presentation.kind === "defend") {
-      this.spawnCue(presentation.actorId, "[DEFEND]", 0x80c8ff);
+      this.spawnCue(presentation.actorId, { value: "GUARD", caption: "", tone: "guard", label: "defending" });
       this.spawnImpact(presentation.actorId, "guard", direction, false);
       return;
     }
     if (presentation.kind === "flee") {
-      this.spawnCue(
-        presentation.actorId,
-        presentation.successful ? "[ESCAPED]" : "[BLOCKED]",
-        presentation.successful ? 0x9be38c : 0xffc26b,
-      );
+      this.spawnCue(presentation.actorId, presentation.successful
+        ? { value: "ESCAPED", caption: "", tone: "escape", label: "escaped" }
+        : { value: "BLOCKED", caption: "", tone: "blocked", label: "escape blocked" });
       return;
     }
 
@@ -163,7 +185,10 @@ export class BattlePresentationDirector {
     const react = (): void => this.presentReactions(presentation, direction);
     if (isReducedMotionEnabled()) react();
     else {
-      const timer = this.scene.time.delayedCall(presentation.kind === "spell" ? 140 : 105, () => {
+      const contactDelay = melee
+        ? Math.round(resolveAnimationTiming("attack", false).durationMs * MELEE_CONTACT_FRACTION)
+        : presentation.kind === "spell" ? 140 : 105;
+      const timer = this.scene.time.delayedCall(contactDelay, () => {
         this.transientTimers.delete(timer);
         react();
       });
@@ -172,34 +197,55 @@ export class BattlePresentationDirector {
   }
 
   private presentReactions(presentation: BattleActionPresentation, direction: -1 | 1): void {
+    let heavyHit = false;
     for (const target of presentation.targets) {
+      const critical = presentation.critical === true && target.damage > 0;
       if (target.damage > 0 && target.hit) {
         this.actors.play(target.targetId, "damage", {
           direction: direction === 1 ? -1 : 1,
         });
-        this.spawnCue(
-          target.targetId,
-          presentation.critical
-            ? `[CRIT -${target.damage}]`
-            : `[HIT -${target.damage}]`,
-          presentation.critical ? 0xffdf5d : 0xff8a80,
-        );
-      } else if (target.healing > 0) {
-        this.spawnCue(target.targetId, `[HEAL +${target.healing}]`, 0x8ff0a4);
-      } else if (!target.hit) {
-        this.spawnCue(target.targetId, "[MISS]", 0xffffff);
-      } else {
-        this.spawnCue(target.targetId, "[EFFECT]", 0xb69cff);
+        this.flashActor(target.targetId);
+        heavyHit ||= critical || (!this.isEnemy(target.targetId) && target.damage >= 10);
       }
+      this.spawnCue(target.targetId, describeBattleCue(target, critical));
       if (target.hit || target.healing > 0) {
         const kind: BattleImpactKind = target.healing > 0 || presentation.kind === "item" ? "heal"
           : presentation.kind === "attack" ? "strike"
             : presentation.kind === "ability" ? "ability" : "spell";
-        this.spawnImpact(
-          target.targetId, kind, direction, presentation.critical === true && target.damage > 0,
-        );
+        this.spawnImpact(target.targetId, kind, direction, critical);
       }
     }
+    if (heavyHit && !isReducedMotionEnabled()) {
+      this.scene.cameras.main.shake(presentation.critical ? 160 : 110, presentation.critical ? 0.007 : 0.004);
+    }
+  }
+
+  /** Melee attackers travel to just short of their primary target's visible body. */
+  private getMeleeReach(presentation: BattleActionPresentation): number {
+    const actor = this.getActorSprite(presentation.actorId);
+    const primary = presentation.targets.find((target) => target.targetId !== presentation.actorId);
+    const target = primary ? this.getActorSprite(primary.targetId) : undefined;
+    if (!actor || !target) return 30;
+    const actorBounds = actor.getBounds();
+    const targetBounds = target.getBounds();
+    const gap = Math.abs(targetBounds.centerX - actorBounds.centerX)
+      - (actorBounds.width + targetBounds.width) * 0.3;
+    return Math.round(Math.max(24, Math.min(320, gap)));
+  }
+
+  /** One short white flash per struck actor; reduced motion keeps the sprite steady. */
+  private flashActor(actorId: BattleCombatantId): void {
+    const sprite = this.getActorSprite(actorId);
+    if (!sprite || isReducedMotionEnabled() || getAccessibilityPreferences().highContrast) return;
+    this.flashTimers.get(actorId)?.remove(false);
+    sprite.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+    const timer = this.scene.time.delayedCall(70, () => {
+      this.transientTimers.delete(timer);
+      if (this.flashTimers.get(actorId) === timer) this.flashTimers.delete(actorId);
+      if (sprite.active) sprite.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
+    });
+    this.flashTimers.set(actorId, timer);
+    this.transientTimers.add(timer);
   }
 
   public presentFaint(actorId: BattleCombatantId, delayMs = 100): void {
@@ -217,7 +263,7 @@ export class BattlePresentationDirector {
           direction: this.isEnemy(actorId) ? 1 : -1,
           persistent: true,
         });
-        this.spawnCue(actorId, "[FAINT]", 0xd7d7d7);
+        this.spawnCue(actorId, { value: "DOWN", caption: "", tone: "faint", label: "knocked out" });
         if (audioEngine.initialized) audioEngine.playFaintSFX();
       },
     );
@@ -252,6 +298,13 @@ export class BattlePresentationDirector {
     if (this.lastEvent === "clean") return;
     this.choreography.destroy();
     this.impacts.destroy();
+    for (const [actorId, timer] of this.flashTimers) {
+      timer.remove(false);
+      const sprite = this.sprites.get(actorId);
+      if (sprite?.active) sprite.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
+    }
+    this.flashTimers.clear();
+    this.activeCues.clear();
     for (const timer of this.transientTimers) timer.remove(false);
     for (const tween of this.transientTweens) {
       tween.stop();
@@ -272,45 +325,80 @@ export class BattlePresentationDirector {
     this.lastEvent = "clean";
   }
 
-  private spawnCue(
-    actorId: BattleCombatantId,
-    label: string,
-    color: number,
-  ): void {
+  private spawnCue(actorId: BattleCombatantId, cue: BattleCue): void {
     const sprite = this.getActorSprite(actorId);
     if (!sprite) return;
     const preferences = getAccessibilityPreferences();
     const bounds = sprite.getBounds();
-    const text = this.scene.add.text(bounds.centerX, bounds.centerY - 34, label, {
-      fontSize: "10px",
+    const stack = this.activeCues.get(actorId) ?? 0;
+    this.activeCues.set(actorId, stack + 1);
+    const color = preferences.highContrast ? "#ffffff" : `#${CUE_COLORS[cue.tone].toString(16).padStart(6, "0")}`;
+    const numeric = /^[+]?\d+$/.test(cue.value);
+    const emphasis = cue.tone === "critical";
+    const text = this.scene.add.text(0, 0, cue.value, {
+      fontSize: emphasis ? "22px" : numeric ? "17px" : "12px",
       fontFamily: "monospace",
       fontStyle: "bold",
-      color: preferences.highContrast ? "#ffffff" : `#${color.toString(16).padStart(6, "0")}`,
-      backgroundColor: preferences.highContrast ? "#000000" : "#080a10cc",
-      padding: { x: 4, y: 2 },
-    }).setOrigin(0.5).setDepth(BATTLE_DEPTH.actionParticles);
-    this.transientObjects.add(text);
+      color,
+      stroke: "#0b0d14",
+      strokeThickness: emphasis ? 5 : 4,
+      ...(preferences.highContrast ? { backgroundColor: "#000000", padding: { x: 3, y: 1 } } : {}),
+    }).setOrigin(0.5, 1);
+    const parts: Phaser.GameObjects.Text[] = [text];
+    if (cue.caption) {
+      parts.push(this.scene.add.text(0, -text.displayHeight + 2, cue.caption, {
+        fontSize: "9px", fontFamily: "monospace", fontStyle: "bold",
+        color: preferences.highContrast ? "#ffffff" : cue.tone === "critical" ? "#ffd84a" : "#ffe7b3",
+        stroke: "#0b0d14", strokeThickness: 3,
+      }).setOrigin(0.5, 1));
+    }
+    const offset = Math.min(stack, MAX_STACKED_CUES - 1) * 16;
+    const cueObject = this.scene.add.container(bounds.centerX, bounds.top + 6 - offset, parts)
+      .setDepth(BATTLE_DEPTH.actionParticles + 1)
+      .setData("battleCue", cue.label);
+    this.transientObjects.add(cueObject);
+    const release = (): void => {
+      this.transientObjects.delete(cueObject);
+      cueObject.destroy();
+      const remaining = (this.activeCues.get(actorId) ?? 1) - 1;
+      if (remaining > 0) this.activeCues.set(actorId, remaining);
+      else this.activeCues.delete(actorId);
+    };
     if (isReducedMotionEnabled()) {
-      const timer = this.scene.time.delayedCall(260, () => {
+      const timer = this.scene.time.delayedCall(700, () => {
         this.transientTimers.delete(timer);
-        this.transientObjects.delete(text);
-        text.destroy();
+        release();
       });
       this.transientTimers.add(timer);
       return;
     }
-    const tween = this.scene.tweens.add({
-      targets: text,
-      y: text.y - 18,
-      alpha: 0,
-      duration: 520,
+    cueObject.setScale(0.4);
+    const drift = (stack % 2 === 0 ? 1 : -1) * 6;
+    const pop = this.scene.tweens.add({
+      targets: cueObject,
+      scale: emphasis ? 1.35 : 1.15,
+      duration: 110,
+      ease: "Back.Out",
       onComplete: () => {
-        this.transientTweens.delete(tween);
-        this.transientObjects.delete(text);
-        text.destroy();
+        this.transientTweens.delete(pop);
+        const rise = this.scene.tweens.add({
+          targets: cueObject,
+          scale: 1,
+          x: cueObject.x + drift,
+          y: cueObject.y - 22,
+          alpha: { from: 1, to: 0 },
+          delay: emphasis ? 320 : 220,
+          duration: 520,
+          ease: "Quad.Out",
+          onComplete: () => {
+            this.transientTweens.delete(rise);
+            release();
+          },
+        });
+        this.transientTweens.add(rise);
       },
     });
-    this.transientTweens.add(tween);
+    this.transientTweens.add(pop);
   }
 
   private spawnImpact(

@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import {
+  getMeleeAttackOffset,
   OncePresentation,
   resolveActorTextureFrame,
   resolveAnimationTiming,
@@ -63,6 +64,8 @@ export interface ActorAnimationOptions {
   readonly persistent?: boolean;
   readonly frameIndex?: number;
   readonly restorePosition?: boolean;
+  /** Horizontal distance an attack travels toward its target before returning. */
+  readonly reach?: number;
   readonly onComplete?: () => void;
 }
 
@@ -242,6 +245,7 @@ export class ActorAnimationDirector {
       timing.durationMs,
       options.direction ?? 1,
       persistent,
+      options.reach ?? 30,
       () => {
         if (this.disposed || record.active !== active || active.lifecycle.status !== "pending") return;
         if (timing.holdMs > 0) {
@@ -302,6 +306,7 @@ export class ActorAnimationDirector {
     durationMs: number,
     direction: -1 | 1,
     persistent: boolean,
+    reach: number,
     onComplete: () => void,
   ): Phaser.Tweens.Tween | null {
     const target = record.target;
@@ -326,15 +331,26 @@ export class ActorAnimationDirector {
           duration: halfDuration,
           yoyo: true,
         });
-      case "attack":
+      case "attack": {
+        const motion = { progress: 0 };
+        const distance = Math.max(0, reach);
         return this.scene.tweens.add({
-          ...common,
-          x: record.snapshot.x + 34 * direction,
-          y: record.snapshot.y - 3 * verticalMotion,
-          angle: -5 * tilt,
-          duration: halfDuration,
-          yoyo: true,
+          targets: motion,
+          progress: 1,
+          duration: durationMs,
+          ease: "Linear",
+          onUpdate: () => {
+            if (!target.active) return;
+            const offset = getMeleeAttackOffset(motion.progress, distance);
+            const lean = Math.sin(motion.progress * Math.PI);
+            target.setPosition(record.snapshot.x + offset * direction, record.snapshot.y - 3 * verticalMotion * lean);
+            target.setAngle(-6 * tilt * lean);
+            target.setScale(record.snapshot.scaleX * (1 + 0.05 * lean), record.snapshot.scaleY * (1 - 0.03 * lean));
+            if (record.grounded) this.syncGroundShadow(record);
+          },
+          onComplete,
         });
+      }
       case "cast":
         return this.scene.tweens.add({
           ...common,
