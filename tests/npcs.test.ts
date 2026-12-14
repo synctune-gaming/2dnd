@@ -7,6 +7,7 @@ import {
   getNpcDialogue,
   getShopkeeperDialogue,
   VILLAGER_DIALOGUES,
+  CITY_LOCAL_DIALOGUES,
   VILLAGER_NIGHT_DIALOGUES,
   CHILD_DIALOGUES,
   SHOPKEEPER_DIALOGUES,
@@ -140,6 +141,15 @@ describe("NPC system", () => {
 
       const adultLine = getNpcDialogue("test_city", 1, "male");
       expect(VILLAGER_DIALOGUES).toContain(adultLine);
+    });
+
+    it("getNpcDialogue mixes city-local colour into adult daytime chatter", () => {
+      const local = CITY_LOCAL_DIALOGUES["willowdale_city"]!;
+      const lines = Array.from({ length: 40 }, (_, index) => getNpcDialogue("willowdale_city", index, "female"));
+      expect(lines.some((line) => local.includes(line))).toBe(true);
+      expect(lines.every((line) => local.includes(line) || VILLAGER_DIALOGUES.includes(line))).toBe(true);
+      expect(local).not.toContain(getNpcDialogue("willowdale_city", 3, "female", undefined, true));
+      for (const cityId of Object.keys(CITY_LOCAL_DIALOGUES)) expect(CITY_NPCS[cityId]).toBeDefined();
     });
 
     it("getNpcDialogue is deterministic", () => {
