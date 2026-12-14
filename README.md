@@ -44,7 +44,9 @@ is required.
   mainland cities, three keystone dungeons, boss encounters, story cutscenes,
   an epilogue, and post-game continuation. Explore connected city districts,
   multi-level dungeons, fog of war, seeded traps, weather, day/night changes,
-  non-combat skill checks, and World Events.
+  non-combat skill checks, and World Events. Dialogue types in at a natural
+  pace with speaker portraits, and an exploration party card keeps HP, MP,
+  gold and the time of day in view.
 - **Build a hero and party:** choose from 12 classes, use 27-point buy or
   4d6-drop-lowest stats, customize hair, eyes, build, clothing and accessories,
   and collect equipment, talents,
@@ -57,6 +59,8 @@ is required.
   Match weapons and armor to physical damage types or aim at eligible monster
   parts with accuracy tradeoffs and shared HP. Pixel-art dice show the actual
   resolved rolls without revealing hidden enemy stats or delaying combat.
+  Monsters stand at their real size, melee attacks close the distance, and
+  hits pop with critical, weakness and resistance cues.
   Decisions are unlimited by default; optional
   [timed decisions](docs/battle-timing.md) pause for interruptions and use a
   validated Defend timeout.
