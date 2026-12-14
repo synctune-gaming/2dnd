@@ -265,6 +265,13 @@ animation or game clock is accelerated. Use `domcontentloaded` plus the
 authoritative title/scene assertion for game navigation, not an unrelated
 500-ms network-idle interval. Keep explicit waits that test real timed behavior.
 
+`minigames.spec.ts` keeps a bounded page-side log of window focus, visibility,
+touch-control pointer and key events. A failed test attaches it as
+`minigame-input-log` with the focus state, so a lost press can be traced to the
+browser (no `pointerdown`), the semantic input layer (no synthetic `keydown`) or
+the minigame (key delivered, state unchanged, for example after a `blur`).
+Passing tests attach nothing.
+
 `e2e/runtime-performance.spec.ts` records 120-frame work samples before asserting
 that settled title/exploration/reflowed scenes perform no redundant canvas,
 debug-state or layout-report writes. It checks live preferences, clean layout

@@ -8,11 +8,13 @@ import {
 import {
   MINIGAME_TEST_WEATHER,
   aimMinigamePointer,
+  attachMinigameInputLog,
   continueMinigameFixture,
   crownFixtureSeed,
   finishArcheryFixture,
   finishRegattaFixture,
   installMinigameGamepad,
+  installMinigameInputLog,
   minigameBrowserErrors,
   minigameCancel,
   minigameConfirm,
@@ -27,6 +29,8 @@ import {
 import type { MinigameTestSource } from "./helpers/minigames";
 
 test.use({ hasTouch: true });
+test.beforeEach(async ({ page }) => installMinigameInputLog(page));
+test.afterEach(async ({ page }, testInfo) => attachMinigameInputLog(page, testInfo));
 
 for (const source of ["keyboard", "touch", "gamepad"] as const satisfies readonly MinigameTestSource[]) {
   test(`Crown & Bones banks and recovers exact paid results with ${source}`, async ({ page }) => {
