@@ -34,9 +34,11 @@ function horn(art: PixelSurface, x: number, y: number, direction: number): void 
   art.line(x + 1, y, x + direction * 3 + 1, y - 5, 0xd9c695, 2);
 }
 
-function humanoid(painter: CreaturePainter, skeletal: boolean, massive: boolean, blink: boolean): void {
+function humanoid(
+  painter: CreaturePainter, skeletal: boolean, massive: boolean, blink: boolean, wiry = false,
+): void {
   const { art, palette: p, x, y, attacking } = painter;
-  const spread = massive ? 10 : 6;
+  const spread = massive ? 10 : wiry ? 5 : 6;
   const body = skeletal ? 0xaaa28b : p.primary;
   const armY = attacking ? y - 21 : y - 12;
   for (const direction of [-1, 1]) {
@@ -45,10 +47,29 @@ function humanoid(painter: CreaturePainter, skeletal: boolean, massive: boolean,
     art.volume(x + direction * (spread + 5), armY, massive ? 5 : 3, massive ? 8 : 6, body, p.outline);
     art.volume(x + direction * (spread + 6), armY + 6, 3, 3, p.secondary, p.outline);
   }
-  art.volume(x, y - 15, massive ? 12 : 8, massive ? 12 : 10, body, p.outline);
+  art.volume(x, y - 15, massive ? 12 : wiry ? 6 : 8, massive ? 12 : wiry ? 9 : 10, body, p.outline);
   art.rect(x - spread, y - 8, spread * 2, 3, p.secondary);
   art.rect(x - 1, y - 8, 3, 3, p.detail);
-  art.volume(x, y - 29, massive ? 8 : 7, 7, body, p.outline);
+  art.volume(x, y - 29, massive ? 8 : wiry ? 9 : 7, wiry ? 8 : 7, body, p.outline);
+  if (!skeletal && wiry) {
+    for (const direction of [-1, 1]) {
+      art.polygon([
+        { x: x + direction * 7, y: y - 33 }, { x: x + direction * 19, y: y - 38 },
+        { x: x + direction * 8, y: y - 27 },
+      ], p.outline);
+      art.polygon([
+        { x: x + direction * 8, y: y - 32 }, { x: x + direction * 16, y: y - 36 },
+        { x: x + direction * 9, y: y - 29 },
+      ], shade(body, 14));
+    }
+    eyes(painter, x, y - 31, blink, 4);
+    art.line(x - 4, y - 24, x + 4, y - 24, p.outline);
+    art.rect(x - 2, y - 24, 2, 2, 0xe6d7ae);
+    art.line(x - 4, y - 19, x + 4, y - 12, 0x67513d, 2);
+    art.line(x + spread + 8, armY + 6, x + spread + 14, armY - 5, 0xc9cdd2, 2);
+    art.rect(x + spread + 6, armY + 5, 4, 2, 0x5a4634);
+    return;
+  }
   if (!skeletal) {
     horn(art, x - 6, y - 32, -1);
     horn(art, x + 6, y - 32, 1);
@@ -214,7 +235,7 @@ export function createMonsterArt(monster: Monster, pose: MonsterArtPose = "idle"
   const blink = pose === "blink" || pose === "hurt" || pose === "fallen";
   const p = palette;
   switch (monster.family) {
-    case "raider": humanoid(painter, false, false, blink); break;
+    case "raider": humanoid(painter, false, false, blink, monster.size === "small" || monster.size === "tiny"); break;
     case "skeletal": humanoid(painter, true, false, blink); break;
     case "colossus": humanoid(painter, false, true, blink); break;
     case "lupine": wolf(painter, blink); break;
