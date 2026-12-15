@@ -1,4 +1,5 @@
-import { expect, type Page } from "@playwright/test";
+import { writeFile } from "node:fs/promises";
+import { expect, type Page, type TestInfo } from "@playwright/test";
 import { createCurrentSaveData } from "../../src/systems/save";
 import { createCodex } from "../../src/systems/codex";
 import { createMinigameChallenge } from "../../src/systems/minigameRules";
@@ -304,6 +305,70 @@ export function minigameBrowserErrors(page: Page): string[] {
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
   return errors;
+}
+
+const MINIGAME_INPUT_LOG_LIMIT = 240;
+
+interface MinigameInputLogEntry {
+  readonly at: number;
+  readonly event: string;
+}
+
+type MinigameInputLogWindow = Window & { __minigameInputLog?: MinigameInputLogEntry[] };
+
+export async function installMinigameInputLog(page: Page): Promise<void> {
+  await page.addInitScript((limit) => {
+    const entries: MinigameInputLogEntry[] = [];
+    (window as MinigameInputLogWindow).__minigameInputLog = entries;
+    const record = (event: string): void => {
+      entries.push({ at: Math.round(performance.now()), event });
+      if (entries.length > limit) entries.shift();
+    };
+    for (const type of ["blur", "focus"] as const) {
+      window.addEventListener(type, (event) => {
+        if (event.target === window) record(`window:${type}:trusted=${event.isTrusted}`);
+      }, true);
+    }
+    document.addEventListener("visibilitychange", () => record(`visibility:${document.visibilityState}`));
+    for (const type of ["pointerdown", "pointerup", "pointercancel", "lostpointercapture"] as const) {
+      window.addEventListener(type, (event) => {
+        const control = event.target instanceof Element ? event.target.closest("[data-action]") : null;
+        const action = control instanceof HTMLElement ? control.dataset.action : undefined;
+        record(`${type}:${event.pointerType}#${event.pointerId}:${action ?? "no-control"}:trusted=${event.isTrusted}`);
+      }, true);
+    }
+    for (const type of ["keydown", "keyup"] as const) {
+      window.addEventListener(type, (event) => {
+        record(`${type}:${event.code}:trusted=${event.isTrusted}:repeat=${event.repeat}`);
+      }, true);
+    }
+  }, MINIGAME_INPUT_LOG_LIMIT);
+}
+
+export async function attachMinigameInputLog(page: Page, testInfo: TestInfo): Promise<void> {
+  if (testInfo.status === testInfo.expectedStatus) return;
+  let body: string;
+  try {
+    body = JSON.stringify(await page.evaluate(() => {
+      const canvas = document.querySelector<HTMLCanvasElement>("#game-container canvas");
+      return {
+        capturedAt: Math.round(performance.now()),
+        hasFocus: document.hasFocus(),
+        visibility: document.visibilityState,
+        activeElement: document.activeElement?.tagName ?? null,
+        maxTouchPoints: navigator.maxTouchPoints,
+        inputSource: document.documentElement.dataset.inputSource ?? null,
+        visibleAim: canvas?.dataset.minigameVisibleAim ?? null,
+        debugState: document.getElementById("debug-state")?.textContent ?? null,
+        entries: (window as MinigameInputLogWindow).__minigameInputLog ?? [],
+      };
+    }), null, 2);
+  } catch (error) {
+    body = JSON.stringify({ unavailable: error instanceof Error ? error.message : String(error) });
+  }
+  const path = testInfo.outputPath("minigame-input-log.json");
+  await writeFile(path, body);
+  await testInfo.attach("minigame-input-log", { path, contentType: "application/json" });
 }
 
 export const MINIGAME_TEST_WEATHER = WeatherType.Storm;
