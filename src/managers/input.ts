@@ -153,7 +153,7 @@ export class SemanticInputRuntime {
   private readonly syntheticEvents = new WeakSet<Event>();
   private readonly heldSyntheticKeys = new Map<string, KeyDescriptor>();
   private readonly syntheticKeyOwnership = new InputKeyOwnership();
-  private readonly pulseReleases = new Map<string, () => void>();
+  private readonly pendingReleases = new Map<string, () => void>();
   private pulseSequence = 0;
   private sceneEvents: InputRuntimeScene["events"] | null = null;
   private animationFrame = 0;
@@ -301,7 +301,7 @@ export class SemanticInputRuntime {
   };
 
   private readonly handleGamepadConnection = (event: Event): void => {
-    if (event.type === "gamepaddisconnected") this.cancelPulseReleases();
+    if (event.type === "gamepaddisconnected") this.flushPendingReleases();
     const previouslyConnected = this.gamepadConnected;
     const pads = navigator.getGamepads();
     this.gamepadConnected = pads.some(Boolean);
@@ -362,7 +362,7 @@ export class SemanticInputRuntime {
   private releaseDisconnectedGamepads(connectedIndices: ReadonlySet<number>): void {
     for (const index of this.gamepadSnapshots.keys()) {
       if (connectedIndices.has(index)) continue;
-      this.cancelPulseReleases();
+      this.flushPendingReleases();
       this.gamepadSnapshots.delete(index);
       const released = this.state.releaseMatching(`gamepad:${index}:`);
       for (const entry of released) this.releaseSyntheticToken(entry.token);
@@ -521,16 +521,26 @@ export class SemanticInputRuntime {
     } else {
       this.watchSceneLifecycle();
       const token = `pulse:${++this.pulseSequence}`;
-      const release = (): void => {
-        this.game.events.off("poststep", release);
-        this.pulseReleases.delete(token);
-        this.releaseSyntheticToken(token);
-      };
-      this.pulseReleases.set(token, release);
-      // Phaser polls JustDown during its step; a zero-delay keyup can erase it first.
-      this.game.events.once("poststep", release);
+      this.releaseAfterStep(token);
       this.pressSyntheticToken(token, descriptor, event.repeated);
     }
+  }
+
+  private releaseAfterStep(token: string): void {
+    if (this.pendingReleases.has(token)) return;
+    const release = (): void => {
+      this.game.events.off("poststep", release);
+      this.pendingReleases.delete(token);
+      this.releaseSyntheticToken(token);
+    };
+    this.pendingReleases.set(token, release);
+    // Phaser polls JustDown during its step; a zero-delay keyup can erase it first.
+    this.game.events.once("poststep", release);
+  }
+
+  private releaseHeldTouch(token: string): void {
+    this.state.release(token);
+    if (this.heldSyntheticKeys.has(token)) this.releaseAfterStep(token);
   }
 
   private pressSyntheticToken(
@@ -545,6 +555,8 @@ export class SemanticInputRuntime {
       return;
     }
     if (existing) return;
+    // A key still waiting for its step release would swallow this press as a shared owner.
+    if (dispatchInitial) this.flushPendingReleases(descriptor.code);
     this.heldSyntheticKeys.set(token, descriptor);
     const firstOwner = this.syntheticKeyOwnership.acquire(
       token,
@@ -673,7 +685,7 @@ export class SemanticInputRuntime {
   }
 
   private releaseAllSyntheticKeys(): void {
-    this.cancelPulseReleases();
+    this.flushPendingReleases();
     const descriptors = new Map<string, KeyDescriptor>();
     for (const descriptor of this.heldSyntheticKeys.values()) {
       descriptors.set(descriptor.code, descriptor);
@@ -685,12 +697,10 @@ export class SemanticInputRuntime {
     }
   }
 
-  private cancelPulseReleases(): void {
-    for (const [token, release] of this.pulseReleases) {
-      this.game.events.off("poststep", release);
-      this.releaseSyntheticToken(token);
+  private flushPendingReleases(code?: string): void {
+    for (const [token, release] of [...this.pendingReleases]) {
+      if (code === undefined || this.heldSyntheticKeys.get(token)?.code === code) release();
     }
-    this.pulseReleases.clear();
   }
 
   private watchSceneLifecycle(): void {
@@ -803,9 +813,7 @@ export class SemanticInputRuntime {
         }
       });
       const releaseHeld = (event: PointerEvent): void => {
-        const token = `touch:${event.pointerId}:${definition.action}`;
-        this.state.release(token);
-        window.setTimeout(() => this.releaseSyntheticToken(token), 40);
+        this.releaseHeldTouch(`touch:${event.pointerId}:${definition.action}`);
         if (button.hasPointerCapture(event.pointerId)) {
           button.releasePointerCapture(event.pointerId);
         }
@@ -822,9 +830,7 @@ export class SemanticInputRuntime {
         if (HELD_TOUCH_ACTIONS.has(definition.action)) releaseHeld(event);
       });
       button.addEventListener("lostpointercapture", (event) => {
-        const token = `touch:${event.pointerId}:${definition.action}`;
-        this.state.release(token);
-        window.setTimeout(() => this.releaseSyntheticToken(token), 40);
+        this.releaseHeldTouch(`touch:${event.pointerId}:${definition.action}`);
       });
       button.addEventListener("click", (event) => {
         if (HELD_TOUCH_ACTIONS.has(definition.action)) return;

@@ -233,6 +233,10 @@ zero-delay timer that can erase `JustDown` before scene polling. The shared
 adapter owns pulse tokens and scene listeners, preserves other held owners,
 and clears pending releases on blur, visibility, disconnect, context/scene
 change and destruction.
+Held touch directions release the same way once the finger lifts, so a
+throttled or starved browser timer cannot keep a key down. A new press on a
+key whose release is still pending settles that release first and then sends
+its own keydown, instead of joining the old owner silently.
 
 Feature visibility and action gating live in
 `src/data/featureDiscovery.ts` and `src/systems/featureDiscovery.ts`. Hidden

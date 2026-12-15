@@ -406,6 +406,62 @@ describe("semantic runtime focus and modal ownership", () => {
     )).toEqual(["keydown", "keyup", "keydown", "keyup"]);
   });
 
+  function directionEvents(dispatch: { mock: { calls: ReadonlyArray<readonly [Event]> } }): string[] {
+    return dispatch.mock.calls.flatMap(([event]) =>
+      event instanceof KeyboardEvent && event.code === "KeyW"
+        ? [event.repeat ? `${event.type}:repeat` : event.type]
+        : []
+    );
+  }
+
+  function touchDirection(type: "pointerdown" | "pointerup", pointerId: number, timestamp: number): void {
+    const up = document.querySelector<HTMLButtonElement>('#touch-controls [data-action="navigateUp"]');
+    if (!up) throw new Error("Missing touch direction");
+    vi.spyOn(performance, "now").mockReturnValue(timestamp);
+    up.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId, pointerType: "touch" }));
+  }
+
+  it("releases a held touch direction after one Phaser poll even when timers never run", () => {
+    advance(100);
+    vi.useFakeTimers();
+    const dispatch = vi.spyOn(window, "dispatchEvent");
+    touchDirection("pointerdown", 4, 200);
+    touchDirection("pointerup", 4, 260);
+    expect(directionEvents(dispatch)).toEqual(["keydown"]);
+    for (const listener of [...postStepListeners]) listener();
+    expect(directionEvents(dispatch)).toEqual(["keydown", "keyup"]);
+    expect(postStepListeners.size).toBe(0);
+    vi.runAllTimers();
+    expect(directionEvents(dispatch)).toEqual(["keydown", "keyup"]);
+  });
+
+  it("delivers a new touch press on a direction whose previous release has not settled", () => {
+    advance(100);
+    vi.useFakeTimers();
+    const dispatch = vi.spyOn(window, "dispatchEvent");
+    touchDirection("pointerdown", 4, 200);
+    touchDirection("pointerup", 4, 560);
+    touchDirection("pointerdown", 5, 1400);
+    expect(directionEvents(dispatch)).toEqual(["keydown", "keyup", "keydown"]);
+    touchDirection("pointerup", 5, 1700);
+    for (const listener of [...postStepListeners]) listener();
+    expect(directionEvents(dispatch)).toEqual(["keydown", "keyup", "keydown", "keyup"]);
+    expect(postStepListeners.size).toBe(0);
+  });
+
+  it("releases a pending touch direction once when the window blurs", () => {
+    advance(100);
+    const dispatch = vi.spyOn(window, "dispatchEvent");
+    touchDirection("pointerdown", 4, 200);
+    touchDirection("pointerup", 4, 260);
+    const stale = [...postStepListeners];
+    window.dispatchEvent(new Event("blur"));
+    expect(directionEvents(dispatch)).toEqual(["keydown", "keyup"]);
+    expect(postStepListeners.size).toBe(0);
+    for (const listener of stale) listener();
+    expect(directionEvents(dispatch)).toEqual(["keydown", "keyup"]);
+  });
+
   it("never delivers an aborted pulse into a replacement scene or settles its new pulse", () => {
     advance(100);
     const dispatch = vi.spyOn(window, "dispatchEvent");
