@@ -123,6 +123,24 @@ decision without confirming an action. Reading history pauses a timed budget;
 ordinary action notices do not. Handoff, blur and shutdown clear transient
 feedback, and no history survives the battle.
 
+## Battle staging and hit feedback
+
+`getBattleFormation` in `renderers/battleDepth.ts` places monsters on the
+ground band by their `MonsterSize` (tiny 0.85x up to gargantuan 1.8x; bosses at
+least 1.6x). Rows shrink together rather than overlap, back rows sit higher with
+a small perspective scale, and the stage keeps clear of the companion vitals
+stack. `getBattlePartyPlacement` stands the hero and up to three companions on
+the left side of the same ground band with foot-anchored origins and contact
+shadows.
+
+Melee attacks dash toward the target: `getMeleeAttackOffset` winds up, closes
+the measured gap between sprite bounds, holds at contact and returns. Reactions
+start at contact. `describeBattleCue` turns a resolved outcome into a pop-up
+number with an optional caption (CRITICAL!, WEAK!, RESIST, IMMUNE). Cues stack
+per actor, a brief white hit flash marks damage, and crits or heavy hits on the
+party shake the camera. Reduced motion shows cues statically and skips flash and
+shake; high contrast skips the flash.
+
 ## Dialogue portraits
 
 Every dialogue step names a staged `speakerActorId`. Portraits resolve that
@@ -139,6 +157,14 @@ at its supported size, and the panel grows from measured copy and captions.
 Stage actors move above that measured panel. Reset, replay, step replacement
 and shutdown release the previous portraits without changing quests, rewards,
 seen/pending IDs or character ownership.
+
+Dialogue text types in through `managers/typewriterText.ts`, paced by
+`systems/typewriter.ts` with short pauses after sentences, clauses and line
+breaks. The first confirm press completes the line; the next advances. Reduced
+motion shows the whole line at once. City NPC, quest and special-NPC lines share
+one talk box in `managers/dialogue.ts` with a nameplate, the speaker's live
+sprite as a portrait and a blinking advance marker. Ambient lines close after a
+reading time based on word count, and walking away dismisses them.
 
 ## Buildings and rewards
 
@@ -218,6 +244,35 @@ discovery. Inns, banks, stables, opening hours and Tidehaven shipwright services
 continue through their original owners. The city map lists street districts
 and the current building, without adding shortcuts into unvisited rooms.
 
+## City streets and ambience
+
+`systems/cityArt.ts` turns each city's biome into repeated building rules.
+Temperate towns use cobbles, timber-framed plaster and brick courtyards; woodland
+towns use mossy flagstones and log walls; desert towns use sandstone, adobe and
+terracotta; frost towns use frosted flagstones, stone walls and snow-capped
+slate; marsh and ash towns use dark boardwalks and basalt. Streets get a raised
+curb only where they meet open ground. Walk-through yards around buildings draw
+as courtyards or porches (`context: "street"` in the terrain art key), while
+room floors keep their wooden planks. Roofs, doors and window flowers vary by
+the building's stable ID, so a district never repeats one house. Enterable
+buildings show a door lantern; chimneys smoke.
+
+Market blocks, shrines and windmills render as one landmark sprite above bare
+ground (`renderCityLandmarks`), never as miniature world-map houses. Their
+blocked tiles are unchanged. City wall tiles facing the street show battlements.
+Building facades and roofs are baked into tinted sprites, so they darken with the
+day/night tint; lit windows and lanterns sit on an untinted layer and glow at
+Dusk and Night.
+
+`renderers/ambience.ts` owns every ambient object and tween: chimney smoke,
+windmill sails, footstep puffs (dust, snow or water by terrain) and biome life
+planned by `systems/ambientLife.ts`. Life is deterministic per location, period
+and weather, capped at 14 objects, placed only on explored tiles and never
+blocks, saves or consumes gameplay RNG: butterflies, leaves, dust and water
+glints by day, fireflies at dusk and night, snow motes and embers in their
+biomes, and an occasional bird shadow. Rain or storms clear the sky. Reduced
+motion removes animated life immediately and nothing respawns until it is off.
+
 ## Exploration HUD and trade menus
 
 The exploration HUD includes a north-up, circular local minimap. It follows the
@@ -225,6 +280,13 @@ hero, moves away from the upper-right map edge when needed, and marks known
 doors, stairs and landmarks, not ordinary loot or optional books. Fogged terrain
 and markers are absent from its output. Its accessible description exposes the same known information
 without announcing every movement step. Menus and dialogue hide the minimap.
+
+A party card takes the top corner the minimap leaves free. It lists the hero and
+active companions with level, HP (green, amber when wounded, red when critical)
+and MP bars, plus gold and the time of day. It fades when the hero walks under
+it, follows the same visibility rule as the minimap, and exposes a matching
+accessible summary. Several feature unlocks at once collapse into one short
+"New features" list.
 
 Trade menus measure their title, balance, controls, equipment summary and
 feedback. Item lists render only whole visible rows without geometry masks.

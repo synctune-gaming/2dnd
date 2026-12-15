@@ -168,6 +168,20 @@ headless mode; native release gates belong on isolated CI/virtual displays.
 - The small portrait timeline is a read-only stable-ID initiative/surprise projection.
   Remove inactive actors immediately without splicing or advancing scheduling;
   never expose initiative arithmetic or persist presentation state.
+- Size battle monsters with `getBattleFormation` and place the party with
+  `getBattlePartyPlacement`; never hand-place actors. Hit cues come from
+  `describeBattleCue` after resolution; flashes and shakes respect reduced
+  motion and high contrast.
+- City street art comes from `systems/cityArt.ts` keyed by biome and stable
+  building ID; landmarks (fountain, market pavilion, shrine, windmill) keep
+  their blocked tiles. Ambient life, smoke and footsteps live only in
+  `renderers/ambience.ts`, are planned by `systems/ambientLife.ts` without
+  gameplay RNG, and vanish under reduced motion.
+- Region cards, charting fees and signposts derive from fog keys and map data
+  (`systems/regions.ts`); they add no save fields and never name secret places.
+- Reveal dialogue through `TypewriterText`; the first confirm completes the
+  line and reduced motion shows it whole. All city/quest/special talk goes
+  through the shared `openTalkBox` in `managers/dialogue.ts`.
 - Dialogue portraits use explicit staged `speakerActorId` references and the
   same live hero/NPC/boss art as the scene. Cutscene/Ending share measured copy,
   Speaking/Listening labels, reflow and cleanup-safe portrait texture leases.

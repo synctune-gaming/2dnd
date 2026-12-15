@@ -119,6 +119,7 @@ import type { SavedSpecialNpc } from "../data/npcs";
 import { FogOfWar } from "../managers/fogOfWar";
 import { EncounterSystem } from "../managers/encounter";
 import { HUDRenderer } from "../renderers/hud";
+import { RegionDiscoveryManager } from "../managers/regionDiscovery";
 import {
   tryGridMove,
   useCityConnection,
@@ -236,7 +237,7 @@ import {
 import {
   acknowledgeFeatureReveal,
   featureAvailability,
-  getFeatureRevealMessage,
+  getFeatureRevealSummary,
   getAvailableFeatureIds,
   isFeatureAvailable,
   reconcileFeatureDiscovery,
@@ -344,6 +345,9 @@ export class OverworldScene extends Phaser.Scene {
   private fogOfWar!: FogOfWar;
   private encounterSystem!: EncounterSystem;
   private hudRenderer!: HUDRenderer;
+  private regionDiscovery!: RegionDiscoveryManager;
+  /** Survives scene restarts (battles, chunk changes) so a card only appears on a real region change. */
+  private lastRegionKey: string | null = null;
   private mapRenderer!: MapRenderer;
   private cityRenderer!: CityRenderer;
   private playerRenderer!: PlayerRenderer;
@@ -386,6 +390,10 @@ export class OverworldScene extends Phaser.Scene {
     this.encounterSystem = new EncounterSystem();
     this.encounterSystem.setEncountersEnabled(encountersEnabled);
     this.hudRenderer = new HUDRenderer(this);
+    this.regionDiscovery = new RegionDiscoveryManager(this, {
+      showMessage: (text, color) => this.showMessage(text, color),
+      autoSave: () => this.autoSave(),
+    });
     this.mapRenderer = new MapRenderer(this, (id) => this.interactInterior(id));
     this.cityRenderer = new CityRenderer(this);
     this.playerRenderer = new PlayerRenderer(this);
@@ -659,6 +667,7 @@ export class OverworldScene extends Phaser.Scene {
     }
 
     const currentCity = this.player.position.inCity ? getCity(this.player.position.cityId) : undefined;
+    this.regionDiscovery.captureBeforeReveal(this.player);
     if (currentCity) this.fogOfWar.revealCity(currentCity);
     else this.fogOfWar.revealAround(this.player.position.x, this.player.position.y, 2, this.player);
     this.player.progression.exploredTiles = this.fogOfWar.getExploredTiles();
@@ -669,6 +678,7 @@ export class OverworldScene extends Phaser.Scene {
     this.applyDayNightTint();
     this.createPlayerSprite();
     this.refreshPartyActors();
+    this.lastRegionKey = this.regionDiscovery.announce(this.player, this.lastRegionKey);
     this.setupInput();
     this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.updateNotifications, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -1372,7 +1382,10 @@ export class OverworldScene extends Phaser.Scene {
   }
 
   private updateHUD(): void {
-    this.hudRenderer.updateHUD(this.player, (x, y) => this.fogOfWar.isExplored(x, y, this.player), this.defeatedBosses);
+    const period = this.player.position.inDungeon ? TimePeriod.Dungeon : getTimePeriod(this.timeStep);
+    this.hudRenderer.updateHUD(
+      this.player, (x, y) => this.fogOfWar.isExplored(x, y, this.player), this.defeatedBosses, PERIOD_LABEL[period],
+    );
   }
 
   private updateLocationText(): void {
@@ -1579,6 +1592,7 @@ export class OverworldScene extends Phaser.Scene {
       const gatheringPrompt = this.gatheringManager.getPrompt(this.player);
       if (gatheringPrompt) locStr = `${locStr}  ${gatheringPrompt}`;
     }
+    if (!locStr.includes("[SPACE]")) locStr = this.regionDiscovery.getSignpostText(this.player) ?? locStr;
 
     return locStr;
   }
@@ -2185,7 +2199,11 @@ export class OverworldScene extends Phaser.Scene {
     if (this.sceneTransitions.isPending) return;
     if (this.isMoving) return;
     if (this.isOverlayOpen()) return;
-    if (this.dialogueSystem.isDialogueOpen()) return;
+    if (this.dialogueSystem.isDialogueOpen()) {
+      const walking = this.keys.W.isDown || this.keys.A.isDown || this.keys.S.isDown || this.keys.D.isDown;
+      if (!walking || !this.dialogueSystem.isAmbientDialogueOpen()) return;
+      this.dialogueSystem.dismissDialogue();
+    }
     if (time - this.lastMoveTime < this.getEffectiveMoveDelay()) return;
 
     let dx = 0;
@@ -2296,6 +2314,7 @@ export class OverworldScene extends Phaser.Scene {
       this.player.position.y = newY;
       this.companionFollowerManager.followStep(previousTile, 120, dx);
       if (audioEngine.initialized) audioEngine.playFootstepSFX(targetTerrain);
+      this.mapRenderer.footstep(previousTile.x, previousTile.y, cityMap[previousTile.y]?.[previousTile.x]);
 
       this.tweenPlayerTo(newX, newY, 120, () => {
         this.isMoving = false;
@@ -2328,6 +2347,10 @@ export class OverworldScene extends Phaser.Scene {
     }
 
     this.companionFollowerManager.followStep(previousTile, 120, dx);
+    if (!this.player.progression.nautical.sailing) {
+      this.mapRenderer.footstep(previousTile.x, previousTile.y,
+        getTerrainAt(this.player.position.chunkX, this.player.position.chunkY, previousTile.x, previousTile.y));
+    }
 
     if (audioEngine.initialized && result.newTerrain !== undefined) {
       if (this.player.progression.nautical.sailing) {
@@ -2839,10 +2862,12 @@ export class OverworldScene extends Phaser.Scene {
                   this.startNextPendingCutscene();
                 }
               },
+              this.cityRenderer.cityNpcSprites[npcIndex]?.texture.key,
             );
           } else {
             const idle = getQuestNpcIdleDialogue(npcDef.questNpcId);
-            this.dialogueSystem.showSpecialDialogue(idle.speaker, idle.line);
+            this.dialogueSystem.showSpecialDialogue(idle.speaker, idle.line,
+              this.cityRenderer.cityNpcSprites[npcIndex]?.texture.key);
             this.showCodexUnlocks(unlockCodexFromSignal(this.codex, {
               type: "npcDialogue",
               npcId: npcDef.questNpcId,
@@ -2872,7 +2897,8 @@ export class OverworldScene extends Phaser.Scene {
             return;
           }
         }
-        this.dialogueSystem.showNpcDialogue(this.player, npcDef, npcIndex, city, this.timeStep);
+        this.dialogueSystem.showNpcDialogue(this.player, npcDef, npcIndex, city, this.timeStep,
+          this.cityRenderer.cityNpcSprites[npcIndex]?.texture.key);
         return;
       }
 
@@ -3304,6 +3330,7 @@ export class OverworldScene extends Phaser.Scene {
       if (chunk) this.spawnSpecialNpcs(chunk);
     }
     this.questFlow?.refreshMarkers();
+    this.applyDayNightTint();
   }
 
   private spawnSpecialNpcs(chunk: WorldChunk): void {
@@ -3412,8 +3439,10 @@ export class OverworldScene extends Phaser.Scene {
   }
 
   private revealAround(radius = 2): void {
+    const before = this.regionDiscovery.getProgress(this.player);
     this.fogOfWar.revealAround(this.player.position.x, this.player.position.y, radius, this.player);
     this.player.progression.exploredTiles = this.fogOfWar.getExploredTiles();
+    this.regionDiscovery.settleReveal(this.player, before);
   }
 
   private revealTileSprites(): void {
@@ -3722,7 +3751,7 @@ export class OverworldScene extends Phaser.Scene {
       acknowledgeFeatureReveal(this.player, featureId);
     }
     this.showMessage(
-      featureIds.map(getFeatureRevealMessage).join(" "),
+      getFeatureRevealSummary(featureIds),
       "#83d8ff",
     );
     saveGame(
@@ -3752,6 +3781,7 @@ export class OverworldScene extends Phaser.Scene {
       this.applyDayNightTint();
       if (weatherChanged) this.mapRenderer.updateWeatherParticles(this.weatherState);
       this.updateAudio();
+      this.updateHUD();
     }
   }
 

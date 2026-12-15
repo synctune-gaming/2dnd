@@ -94,7 +94,9 @@ import {
   applyBattleActorTint,
   BattleBackdropRenderer,
 } from "../renderers/battleBackdrop";
-import { BATTLE_DEPTH, getBattleBackdropLayout, getBattleMonsterPosition } from "../renderers/battleDepth";
+import {
+  BATTLE_DEPTH, DEFAULT_BATTLE_STAGE, getBattleBackdropLayout, getBattleFormation, getBattlePartyPlacement,
+} from "../renderers/battleDepth";
 import { resolveHeroVisualDescriptor } from "../systems/heroVisuals";
 import {
   acquireHeroTexture,
@@ -291,6 +293,7 @@ export class BattleScene extends Phaser.Scene {
   private targetHint!: Phaser.GameObjects.Text;
   private bodyAimButton!: Phaser.GameObjects.Text;
   private playerSprite!: Phaser.GameObjects.Sprite;
+  private heroShadow: Phaser.GameObjects.Ellipse | undefined;
   private heroTextureLease: HeroTextureLease | null = null;
   private readonly partyPresentationKeys = new Map<string, string>();
   private actionDefinitions: BattleCommand[] = [];
@@ -671,6 +674,7 @@ export class BattleScene extends Phaser.Scene {
       this.battleBackdrop?.destroy();
       this.codexDiscovery.clear();
       this.playerSprite?.destroy();
+      this.heroShadow = undefined;
       this.heroTextureLease?.release();
       this.heroTextureLease = null;
       delete this.game.canvas.dataset.battleCommandsVisible;
@@ -724,25 +728,20 @@ export class BattleScene extends Phaser.Scene {
     // --- Monsters in front/back formation ---
     this.monsterSprites = [];
     this.monsterShadows = [];
-    const battlefield = getBattleBackdropLayout(w - BATTLE_SIDEBAR_WIDTH, h);
-    const frontIndices = this.combatants.flatMap((combatant, index) =>
-      combatant.position === "front" ? [index] : []
-    );
-    const backIndices = this.combatants.flatMap((combatant, index) =>
-      combatant.position === "back" ? [index] : []
-    );
+    const battlefield = getBattleBackdropLayout(w, h);
+    const hasCompanions = this.partyCombatants.some((combatant) => combatant.actorKind === "companion");
+    const formation = getBattleFormation(battlefield, this.combatants.map((combatant) => ({
+      position: combatant.position, size: combatant.monster.size, isBoss: combatant.monster.isBoss,
+    })), {
+      left: DEFAULT_BATTLE_STAGE.left,
+      right: hasCompanions ? (w - BATTLE_SIDEBAR_WIDTH + 24) / w : DEFAULT_BATTLE_STAGE.right,
+    });
 
     for (const [index, combatant] of this.combatants.entries()) {
-      const row = combatant.position === "front" ? frontIndices : backIndices;
-      const rowIndex = row.indexOf(index);
-      const { x, y } = getBattleMonsterPosition(battlefield, combatant.position, rowIndex, row.length);
+      const { x, y, scale } = formation[index]!;
       const textureKey = getMonsterTextureKey(combatant.monster);
       const sprite = this.add.sprite(x, y, textureKey).setOrigin(0.5, 1);
-      sprite.setScale(
-        combatant.monster.isBoss
-          ? 1.7
-          : combatant.position === "front" ? 1.55 : 1.25,
-      );
+      sprite.setScale(scale);
       sprite.setDepth(
         combatant.position === "front"
           ? BATTLE_DEPTH.frontActors
@@ -766,8 +765,8 @@ export class BattleScene extends Phaser.Scene {
         combatant.id,
         x,
         y,
-        combatant.monster.isBoss ? 28 : 20,
-        combatant.monster.isBoss ? 8 : 6,
+        Math.round(18 * scale),
+        Math.round(5 * scale),
       ));
 
     }
@@ -810,20 +809,18 @@ export class BattleScene extends Phaser.Scene {
       this,
       resolveHeroVisualDescriptor(this.player),
     );
-    this.playerSprite = this.add.sprite(
-      (w - BATTLE_SIDEBAR_WIDTH) * 0.22,
-      h * 0.50,
-      this.heroTextureLease.key,
-    );
-    this.playerSprite.setScale(2.0);
-    this.playerSprite.setFlipX(false);
-    this.playerSprite.setDepth(BATTLE_DEPTH.frontActors);
-    this.battleBackdrop.addActorShadow(
+    const heroPlacement = getBattlePartyPlacement(battlefield, "hero");
+    this.playerSprite = this.add.sprite(heroPlacement.x, heroPlacement.footY, this.heroTextureLease.key)
+      .setOrigin(0.5, 1)
+      .setScale(heroPlacement.scale)
+      .setFlipX(false)
+      .setDepth(BATTLE_DEPTH.frontActors + 1);
+    this.heroShadow = this.battleBackdrop.addActorShadow(
       this.heroCombatant.id,
       this.playerSprite.x,
-      this.playerSprite.y + 30,
-      22,
-      7,
+      heroPlacement.footY,
+      Math.round(heroPlacement.scale * 10),
+      Math.round(heroPlacement.scale * 3),
     );
 
     this.updatePlayerStats();
@@ -2349,6 +2346,8 @@ export class BattleScene extends Phaser.Scene {
           hit: result.hit,
           damage: result.damage,
           healing: 0,
+          elementalLabel: result.elementalLabel,
+          physicalLabel: result.physicalLabel,
         }],
       });
 
@@ -2420,6 +2419,8 @@ export class BattleScene extends Phaser.Scene {
             hit: offResult.hit,
             damage: offResult.damage,
             healing: 0,
+            elementalLabel: offResult.elementalLabel,
+            physicalLabel: offResult.physicalLabel,
           }],
         });
       }
@@ -2638,6 +2639,8 @@ export class BattleScene extends Phaser.Scene {
                   hit: targetResult.hit,
                   damage: targetResult.damage,
                   healing: 0,
+                  elementalLabel: targetResult.elementalLabel,
+                  physicalLabel: targetResult.physicalLabel,
                 }]
               : [];
           }),
@@ -2977,6 +2980,7 @@ export class BattleScene extends Phaser.Scene {
           hit: result.hit,
           damage: result.damage,
           healing: 0,
+          physicalLabel: result.physicalLabel,
         }],
       });
       if (!isCombatantActive(partyTarget)) {
@@ -3664,6 +3668,7 @@ export class BattleScene extends Phaser.Scene {
     sprite.setData("presentationActorId", combatant.id);
     this.battlePresentation.registerActor({
       id: combatant.id, role: hero ? "hero" : "companion", sprite,
+      ...(hero && this.heroShadow ? { grounded: true, groundShadow: this.heroShadow } : {}),
       textureFamily: createActorTextureFamily({
         id: `${combatant.actorKind}.${combatant.sourceId}`, role: hero ? "hero" : "companion",
         fallbackTextureKey: key, framePrefix: key,

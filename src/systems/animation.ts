@@ -80,7 +80,7 @@ export interface AnimationTiming extends AnimationTimingDefinition {
 const ACTOR_ANIMATION_TIMINGS = {
   idle: { delayMs: 0, durationMs: 600, holdMs: 0 },
   walk: { delayMs: 0, durationMs: 180, holdMs: 0 },
-  attack: { delayMs: 0, durationMs: 260, holdMs: 80 },
+  attack: { delayMs: 0, durationMs: 420, holdMs: 60 },
   cast: { delayMs: 0, durationMs: 360, holdMs: 100 },
   ability: { delayMs: 0, durationMs: 320, holdMs: 100 },
   item: { delayMs: 0, durationMs: 240, holdMs: 80 },
@@ -189,6 +189,29 @@ export function selectActorAnimationState(
   if (facts.defending) return "defend";
   if (facts.moving) return "walk";
   return "idle";
+}
+
+/** Fraction of an attack where a melee lunge reaches its target. */
+export const MELEE_CONTACT_FRACTION = 0.5;
+
+/**
+ * Horizontal offset of a melee attack at normalized progress: a short
+ * wind-up away from the target, a dash to contact, a brief hold, then return.
+ */
+export function getMeleeAttackOffset(progress: number, reach: number): number {
+  if (!Number.isFinite(progress) || !Number.isFinite(reach)) {
+    throw new RangeError("Melee attack progress and reach must be finite.");
+  }
+  const t = Math.max(0, Math.min(1, progress));
+  const windup = Math.min(10, Math.max(4, reach * 0.06));
+  if (t < 0.18) return -windup * Math.sin((t / 0.18) * Math.PI / 2);
+  if (t < MELEE_CONTACT_FRACTION) {
+    const dash = (t - 0.18) / (MELEE_CONTACT_FRACTION - 0.18);
+    return -windup + (reach + windup) * dash * dash;
+  }
+  if (t < 0.64) return reach;
+  const back = (t - 0.64) / 0.36;
+  return reach * (1 - (1 - (1 - back) ** 2));
 }
 
 export function resolveAnimationTiming(

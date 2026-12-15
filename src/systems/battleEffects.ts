@@ -1,3 +1,5 @@
+import type { DamageInteraction } from "../data/damageTypes";
+
 export type BattleImpactKind = "strike" | "spell" | "ability" | "heal" | "guard";
 
 export interface BattleImpactOptions {
@@ -78,4 +80,56 @@ export function getBattleImpactFrame(
     }
   }
   return { pixels, strokes };
+}
+
+export type BattleCueTone = "damage" | "critical" | "heal" | "miss" | "effect" | "guard" | "escape" | "blocked" | "faint";
+
+export interface BattleCueOutcome {
+  readonly hit: boolean;
+  readonly damage: number;
+  readonly healing: number;
+  readonly elementalLabel?: DamageInteraction;
+  readonly physicalLabel?: DamageInteraction;
+}
+
+export interface BattleCue {
+  /** Large readable value, such as a damage number or MISS. */
+  readonly value: string;
+  /** Optional emphasis above the value, such as CRITICAL or WEAK. */
+  readonly caption: string;
+  readonly tone: BattleCueTone;
+  /** Screen-reader and log friendly text that never depends on color. */
+  readonly label: string;
+}
+
+const AFFINITY_CAPTIONS: Readonly<Record<Exclude<DamageInteraction, "">, string>> = {
+  weak: "WEAK!",
+  resistant: "RESIST",
+  immune: "IMMUNE",
+};
+
+/** The strongest affinity wins: immunity, then weakness, then resistance. */
+export function getBattleAffinity(outcome: Pick<BattleCueOutcome, "elementalLabel" | "physicalLabel">): DamageInteraction {
+  const labels = [outcome.elementalLabel ?? "", outcome.physicalLabel ?? ""];
+  for (const label of ["immune", "weak", "resistant"] as const) if (labels.includes(label)) return label;
+  return "";
+}
+
+/** Describe one resolved target outcome; presentation only, never authority. */
+export function describeBattleCue(outcome: BattleCueOutcome, critical: boolean): BattleCue {
+  const affinity = getBattleAffinity(outcome);
+  const affinityCaption = affinity ? AFFINITY_CAPTIONS[affinity] : "";
+  if (outcome.hit && outcome.damage > 0) {
+    const caption = critical ? (affinityCaption ? `CRITICAL ${affinityCaption}` : "CRITICAL!") : affinityCaption;
+    return {
+      value: String(outcome.damage), caption, tone: critical ? "critical" : "damage",
+      label: `${caption ? `${caption.toLowerCase()} ` : ""}${outcome.damage} damage`,
+    };
+  }
+  if (outcome.healing > 0) {
+    return { value: `+${outcome.healing}`, caption: "", tone: "heal", label: `healed ${outcome.healing}` };
+  }
+  if (!outcome.hit) return { value: "MISS", caption: "", tone: "miss", label: "missed" };
+  if (affinity === "immune") return { value: "0", caption: "IMMUNE", tone: "effect", label: "immune" };
+  return { value: "EFFECT", caption: "", tone: "effect", label: "effect applied" };
 }

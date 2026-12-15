@@ -74,6 +74,8 @@ function npc(
   };
 }
 
+const ELOWEN = npc("elowen", "Archivist Elowen", "willowdaleArchivist");
+
 function presentation(
   backdrop: CutsceneBackdrop,
   effect: CutsceneEffect,
@@ -496,6 +498,34 @@ const OPENING: CutsceneDefinition<CampaignCutsceneId> = {
       text: "An archivist waits beneath silent bells. Beyond her, twelve cities and three buried keystones hold the shape of the world to come.",
       presentation: presentation("city", "runes", [HERO], "opening", "center"),
     },
+    {
+      type: "dialogue",
+      speaker: "Archivist Elowen",
+      speakerActorId: "elowen",
+      text: "You came. Good. I was starting to think the bells had scared off everyone with any sense.",
+      presentation: presentation("city", "runes", [HERO, ELOWEN], "opening", "right"),
+    },
+    {
+      type: "dialogue",
+      speaker: "{hero}",
+      speakerActorId: "hero",
+      text: "Your message said the bells stopped ringing. What does a quiet bell have to do with me?",
+      presentation: presentation("city", "runes", [HERO, ELOWEN], "opening", "left"),
+    },
+    {
+      type: "dialogue",
+      speaker: "Archivist Elowen",
+      speakerActorId: "elowen",
+      text: "Each bell answers a promise the twelve cities once made to each other. One by one, they're forgetting. Monsters notice when a road stops being kept.",
+      presentation: presentation("city", "runes", [HERO, ELOWEN], "opening", "right"),
+    },
+    {
+      type: "dialogue",
+      speaker: "Archivist Elowen",
+      speakerActorId: "elowen",
+      text: "I can't ask them to remember. But someone who walks the road and listens might. Start close to home, and come back to me when you've heard a city's answer.",
+      presentation: presentation("city", "runes", [HERO, ELOWEN], "opening", "right"),
+    },
   ],
 };
 
@@ -624,7 +654,7 @@ const FINAL_RETURN: CutsceneDefinition<CampaignCutsceneId> = {
       presentation: presentation(
         "city",
         "runes",
-        [HERO, npc("elowen", "Archivist Elowen", "willowdaleArchivist")],
+        [HERO, ELOWEN],
         "finale",
         "right",
       ),

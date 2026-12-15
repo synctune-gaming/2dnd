@@ -9,6 +9,7 @@ import { getScaledBounds, subscribeOverlayReflow } from "../managers/layout";
 import { createOverlayContainer, createPanelGraphics, createStatusAnnouncer, setOverlayViewport } from "../utils/ui";
 import type { HeroTextureLease } from "./heroTextures";
 import { acquirePortraitTexture } from "./portraitTextures";
+import { TypewriterText } from "../managers/typewriterText";
 
 const portraitReportOwners = new WeakMap<HTMLCanvasElement, CutsceneDialogueRenderer>();
 
@@ -19,6 +20,8 @@ export class CutsceneDialogueRenderer {
   private readonly unsubscribe: () => void;
   private readonly leases: HeroTextureLease[] = [];
   private step: CutsceneStep | null = null;
+  private bodyText: Phaser.GameObjects.Text | null = null;
+  private typewriter: TypewriterText | null = null;
   panelTop = GAME_HEIGHT;
 
   constructor(
@@ -39,8 +42,16 @@ export class CutsceneDialogueRenderer {
   present(step: CutsceneStep): void {
     this.step = step;
     this.draw(step);
+    if ((step.type === "dialogue" || step.type === "narration") && this.bodyText) {
+      this.typewriter = new TypewriterText(this.scene, this.bodyText);
+    }
     const speaker = this.speaker(step);
     this.announcer.textContent = `${speaker ? `${speaker}: ` : ""}${this.body(step)}`;
+  }
+
+  /** Finish a line that is still typing; returns true when that consumed the press. */
+  completeReveal(): boolean {
+    return this.typewriter?.complete() ?? false;
   }
 
   clear(): void {
@@ -62,6 +73,9 @@ export class CutsceneDialogueRenderer {
   }
 
   private clearObjects(): void {
+    this.typewriter?.destroy();
+    this.typewriter = null;
+    this.bodyText = null;
     this.container.removeAll(true);
     for (const lease of this.leases.splice(0)) lease.release();
   }
@@ -93,6 +107,7 @@ export class CutsceneDialogueRenderer {
     const body = this.scene.add.text(bodyX, 0, this.body(step), {
       fontSize: "14px", color: "#f4f1e8", wordWrap: { width: bodyWidth, useAdvancedWrap: true }, lineSpacing: 4,
     }).setData("layoutId", "cutscene-copy");
+    this.bodyText = body;
     const hint = this.scene.add.text(GAME_WIDTH - 34, 0,
       preferences.advanceMode === "automatic" ? "Automatic  |  Esc skip" : "Space / Enter / click  |  Esc skip",
       { fontSize: "10px", color: preferences.highContrast ? "#ffffff" : "#b7c8c3" },

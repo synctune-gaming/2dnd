@@ -85,10 +85,14 @@ async function readSave(page: Page): Promise<BrowserSave> {
   }, SAVE_KEY);
 }
 
+/** Typewriter pages take one press to finish the line and one to advance. */
 async function advanceQuestDialogue(page: Page): Promise<void> {
-  await holdKey(page, "Space");
-  await holdKey(page, "Space");
-  await holdKey(page, "Space");
+  const state = page.locator("#debug-state");
+  for (let press = 0; press < 8; press += 1) {
+    if ((await state.textContent())?.startsWith("CUTSCENE")) return;
+    await holdKey(page, "Space");
+    await page.waitForTimeout(150);
+  }
 }
 
 async function enterCurrentTown(
@@ -163,7 +167,7 @@ test("campaign golden path reaches and recovers the post-game ending", async ({
     await waitForState(page, "BOOT | Screen: appearance");
     await clickLayoutItem(page, "appearance-randomize");
     await clickLayoutItem(page, "appearance-start");
-    await waitForState(page, "CUTSCENE | campaign.opening | Step 1/2");
+    await waitForState(page, "CUTSCENE | campaign.opening | Step 1/6");
     const interruptedSave = await readSave(page);
     expect(interruptedSave.player.progression.pendingCutsceneIds).toEqual([
       "campaign.opening",
@@ -174,7 +178,7 @@ test("campaign golden path reaches and recovers the post-game ending", async ({
     await page.reload({ waitUntil: "domcontentloaded" });
     await waitForState(page, "BOOT | Screen: title");
     await clickLayoutItem(page, "title-continue");
-    await waitForState(page, "CUTSCENE | campaign.opening | Step 1/2");
+    await waitForState(page, "CUTSCENE | campaign.opening | Step 1/6");
     await drainGenericCutscenesUntil(page, "OVERWORLD");
     await waitForState(page, "[TUTORIAL]");
     await clickLayoutItem(page, "tutorial-next");

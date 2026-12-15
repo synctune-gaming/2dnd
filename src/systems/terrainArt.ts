@@ -1,5 +1,6 @@
 import { Terrain } from "../data/mapTypes";
 import { artNoise, PixelSurface, shadePixelColor as shade } from "./pixelArt";
+import { decorateGround, drawCityPath, drawStreetDeck, getCityPathMaterial } from "./cityArt";
 
 export const WORLD_ART_COLORS: Readonly<Record<Terrain, number>> = {
   [Terrain.Grass]: 0x6d964e, [Terrain.Forest]: 0x507d40, [Terrain.DeepForest]: 0x395d3e,
@@ -29,6 +30,8 @@ export interface TerrainArtSpec {
   /** Exposed north/east/south/west edges, not collision or navigation state. */
   readonly edges: number;
   readonly ground: Terrain;
+  /** City street surfaces (paving, porches) render differently from rooms and the world map. */
+  readonly context?: "street";
 }
 
 function groundFor(terrain: Terrain): Terrain {
@@ -59,7 +62,7 @@ export function getTerrainArtSpec(map: readonly (readonly Terrain[])[], x: numbe
 }
 
 export function getTerrainArtKey(spec: TerrainArtSpec): string {
-  return `terrain-${spec.terrain}-${spec.ground}-${spec.edges}-${spec.variant}`;
+  return `terrain-${spec.terrain}-${spec.ground}-${spec.edges}-${spec.variant}${spec.context ? `-${spec.context}` : ""}`;
 }
 
 function paintGround(art: PixelSurface, terrain: Terrain, variant: number, overrideColor?: number): void {
@@ -72,6 +75,7 @@ function paintGround(art: PixelSurface, terrain: Terrain, variant: number, overr
       if (noise % 47 === 0) art.rect(x, y, 2, 1, shade(color, 18));
     }
   }
+  if (overrideColor === undefined) decorateGround(art, terrain, variant, color);
   if (terrain === Terrain.ShopFloor) {
     for (let x = 0; x < 32; x += 8) {
       const end = (x * 7 + variant * 9) % 32;
@@ -171,6 +175,15 @@ function drawWall(art: PixelSurface, spec: TerrainArtSpec): void {
   }
   if (spec.edges & 2) art.rect(28, 0, 4, 32, shade(color, -35));
   if (spec.edges & 8) art.rect(0, 0, 2, 32, shade(color, 19));
+  if (!dungeon && spec.edges & 4) {
+    art.rect(0, 5, 32, 2, shade(color, -40));
+    for (let x = 1; x < 32; x += 8) {
+      art.rect(x, 0, 5, 6, shade(color, 12));
+      art.rect(x, 0, 5, 1, spec.ground === Terrain.Tundra ? 0xf2f6f7 : shade(color, 32));
+      art.rect(x + 4, 1, 1, 5, shade(color, -28));
+    }
+    art.rect(15, 12, 2, 7, 0x2b2924);
+  }
   if (dungeon) {
     for (let i = 0; i < 8; i++) art.rect((i * 7 + spec.variant) % 32, (i * 11) % 27, 3, 2, 0x546c49);
   }
@@ -288,7 +301,9 @@ export function createTerrainArt(spec: TerrainArtSpec): PixelSurface {
   else if (terrain === Terrain.Forest || terrain === Terrain.DeepForest) drawTree(art, spec.variant, terrain === Terrain.DeepForest);
   else if (terrain === Terrain.Mountain) drawMountain(art, spec.variant, spec.ground === Terrain.Tundra);
   else if (terrain === Terrain.CityWall || terrain === Terrain.DungeonWall) drawWall(art, spec);
-  else if (terrain === Terrain.Path || terrain === Terrain.CityPath || terrain === Terrain.DungeonFloor) {
+  else if (terrain === Terrain.CityPath) drawCityPath(art, getCityPathMaterial(spec.ground), spec.variant, spec.edges);
+  else if (terrain === Terrain.ShopFloor && spec.context === "street") drawStreetDeck(art, spec.ground, spec.variant, spec.edges);
+  else if (terrain === Terrain.Path || terrain === Terrain.DungeonFloor) {
     drawPath(art, floorColor ?? WORLD_ART_COLORS[terrain], spec.variant);
     if (terrain === Terrain.DungeonFloor && spec.ground === Terrain.Tundra) {
       art.line(4, 3, 13, 9, 0xb4ced1);
@@ -352,7 +367,7 @@ export function createTerrainArt(spec: TerrainArtSpec): PixelSurface {
     art.line(6, 15, 4, 8, 0xb1a770);
     art.line(9, 15, 10, 9, 0xb1a770);
   } else drawProp(art, terrain, spec.variant);
-  if (terrain === Terrain.Path || terrain === Terrain.CityPath) {
+  if (terrain === Terrain.Path) {
     const border = WORLD_ART_COLORS[spec.ground];
     for (let y = 0; y < 32; y++) {
       for (let x = 0; x < 32; x++) {

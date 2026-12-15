@@ -109,78 +109,73 @@ export const NPC_DRESS_COLORS: number[] = [
 
 /** Generic phrases for regular villager NPCs. */
 export const VILLAGER_DIALOGUES: string[] = [
-  "Lovely day, isn't it?",
-  "Watch out for monsters at night!",
-  "I heard there's treasure in the north.",
-  "This town has the best inn around.",
-  "Have you visited the shops?",
-  "Be careful in the dungeons!",
-  "The blacksmith makes fine blades.",
-  "I've lived here my whole life.",
-  "Did you hear that howling last night?",
-  "Welcome, traveller!",
-  "Stay safe on the road.",
-  "The merchant has rare goods today.",
-  "My grandmother told tales of dragons.",
-  "A hero! How exciting!",
-  "The fields need rain soon.",
-  "I wonder what's beyond the mountains.",
-  "Try the local stew, it's delicious!",
-  "Monsters have been restless lately.",
-  "They say a great evil stirs in the east.",
-  "I wish I could go on an adventure too.",
-  "The guards keep us safe... usually.",
-  "That last storm was something fierce.",
-  "Good luck on your quest!",
-  "Don't forget to rest at the inn.",
-  "The well water here is crisp and clear.",
-];
+  "Morning! Or is it afternoon already? The bells used to tell us.",
+  "If you're heading out past the walls, go before dusk. Things get bolder in the dark.",
+  "My cousin swears there's a chest in the northern ruins. He also swears he can talk to geese.",
+  "The inn does a stew that'll put you back on your feet. Tell them I sent you. They won't care, but still.",
+  "Shops close their shutters when the weather turns. Stock up while the sun's out.",
+  "Dungeons aren't caves, friend. Caves don't fight back. Bring potions.",
+  "The smith's been busy lately. Everyone wants a blade they can trust.",
+  "Born here, raised here, probably buried here. Not a bad place for any of it.",
+  "Heard howling again last night. Closer than the night before.",
+  "Oh, a new face! We don't get many travellers who look like they mean it.",
+  "Mind the roads. The old waystones used to keep the worst away. Now? Who knows.",
+  "My grandmother said the cities once made promises to each other. Nobody remembers the words.",
+  "You've got that look. Like you're about to walk somewhere dangerous on purpose.",
+  "We could use rain. The fields are cracking and so is my patience.",
+  "Ever wonder what's past the mountains? I do. Then I make supper and stop wondering.",
+  "Monsters are restless. Even the goblins seem nervous, and that's saying something.",
+  "Rest when you can. Heroes who skip sleep end up as cautionary tales.",
+  "Draw from the well if you're thirsty. Best water for three valleys.",
+  "Folks say a quiet bell is a bad omen. Ours hasn't rung in years.",
+  "Careful with that sword. I just swept here.",
+]
 
 /** Dialogue lines for shopkeeper NPCs, keyed by shop type. */
 export const SHOPKEEPER_DIALOGUES: Record<string, string[]> = {
   weapon: [
-    "Looking for a new blade?",
-    "Only the finest steel here!",
-    "These weapons are battle-tested.",
-    "Need something sharp? You've come to the right place.",
+    "Need an edge? Pick it up, feel the balance. Steel tells you if it likes you.",
+    "Every blade here has been tested. Some of them on my brother-in-law, by accident.",
+    "Swords, axes, bows. Tell me what you're fighting and I'll tell you what you need.",
+    "Don't buy the shiny one because it's shiny. Buy the one that won't break.",
   ],
   armor: [
-    "Protection is key to survival!",
-    "Try on some armour—fit matters.",
-    "A good shield can save your life.",
-    "Nothing but the sturdiest gear here.",
+    "Armour's only good if it fits. Come here, let's take a look at you.",
+    "A shield's the friend who always shows up. Treat it well.",
+    "Plate's heavy, leather's quiet. Choose what kind of hero you want to be.",
+    "I've patched more dents from goblin clubs this month than in all of last year.",
   ],
   magic: [
-    "Potions and elixirs—come browse!",
-    "Magical remedies for weary travellers.",
-    "My potions never fail... mostly.",
-    "Ether keeps your spells flowing.",
+    "Potions on the left, ethers on the right. The bubbling one is not for sale.",
+    "Feeling drained? An ether will set your mind right.",
+    "My remedies work. Mostly. Every time I've tried them, anyway.",
+    "Mind the shelves. Some of these bottles are older than the town.",
   ],
   general: [
-    "Supplies for every adventurer!",
-    "Stock up before you head out.",
-    "We've got everything you need.",
-    "A well-prepared hero is a living hero.",
+    "Rope, rations, potions. The boring things that keep you alive.",
+    "Heading out? Let's make sure you're not coming back on a stretcher.",
+    "If I don't have it, you probably don't need it. Probably.",
+    "Smart heroes shop before the dungeon, not after.",
   ],
   inn: [
-    "Rest your weary bones? (10g)",
-    "A warm bed and a hot meal await!",
-    "You look exhausted—stay the night?",
-    "Our rooms are the cosiest in town.",
+    "Rough road? There's a warm bed upstairs and soup on the fire.",
+    "You look like you've been carrying the world. Put it down for a night.",
+    "Rooms are clean, the blankets are thick, and the ghost is mostly polite.",
+    "Sleep here and you'll wake up feeling like yourself again.",
   ],
   bank: [
-    "Your gold is safe with us.",
-    "Need to check your balance?",
-    "We offer the best rates around.",
-    "Deposits and withdrawals—at your service.",
+    "Your gold's safe with us. Safer than in your boots, anyway.",
+    "Deposit, withdraw, or just admire the vault. All welcome.",
+    "Interest builds while you're out saving the world. Fair trade, I think.",
+    "Counting coins is quiet work. I like quiet work.",
   ],
   stable: [
-    "Looking for a trusty steed?",
-    "A good mount makes all the difference.",
-    "These are the finest beasts around!",
-    "Hop on and ride—your journey awaits.",
+    "Looking for a mount? This one bites, that one doesn't. Choose wisely.",
+    "A good horse gets you there before the trouble does.",
+    "Feed them, talk to them, and they'll carry you anywhere.",
+    "Saddle up. The road's long and your legs aren't getting younger.",
   ],
-};
+}
 
 /** Dialogue for animal NPCs — simple sounds. */
 /** Dialogue sounds for city animals, keyed by sprite name. */
@@ -198,57 +193,117 @@ export const ANIMAL_DIALOGUES: Record<string, string[]> = {
 
 /** Dialogue for child NPCs. */
 export const CHILD_DIALOGUES: string[] = [
-  "Wow, are you a real hero?",
-  "Tag! You're it!",
-  "I wanna be an adventurer someday!",
-  "Mommy says monsters are scary.",
-  "Can I see your sword?",
-  "I found a cool rock today!",
-  "Race ya to the fountain!",
-  "I'm not scared of the dark... much.",
-];
+  "Are you a REAL hero? Do you have a cape? You should get a cape.",
+  "Tag! You're it! ...Hey, you have to chase me, that's the rule!",
+  "When I grow up I'm gonna fight a dragon. Or pet one. Haven't decided.",
+  "Mum says monsters only come out at night. I stay up to check anyway.",
+  "Can I hold your sword? Just for a second? I'll be careful. Mostly.",
+  "I found a rock that looks like a frog! Wanna see? ...It's in my pocket.",
+  "Race you to the fountain! Ready, set... I already started!",
+  "I'm not scared of the dark. The dark is scared of me.",
+]
 
 /** Guard NPC dialogue pool. */
 export const GUARD_DIALOGUES: string[] = [
-  "Move along, citizen.",
-  "Stay out of trouble.",
-  "The city is under our protection.",
-  "No funny business on my watch.",
-  "Keep your weapons sheathed in town.",
-  "Report any suspicious activity.",
-  "Halt! ...oh, you're just an adventurer. Carry on.",
-  "The roads outside are dangerous. Be careful.",
-  "I've been on duty since dawn. Ugh.",
-  "We don't tolerate troublemakers here.",
-];
+  "Keep moving, traveller. Nothing to see but cobblestones.",
+  "Weapons stay sheathed inside the walls. House rules.",
+  "If you spot trouble, shout. We'll come running. Eventually.",
+  "Not on my watch, whatever it is you're thinking.",
+  "Halt! ...Oh. Adventurer. Carry on, then.",
+  "Roads outside are rough this season. Travel in daylight if you can.",
+  "Been standing here since dawn. My feet have opinions.",
+  "Pickpockets love a crowd. Keep your purse close.",
+  "The captain says the monsters are testing the walls. I say let them try.",
+  "You look capable. If you're heading out, thin a few of them for us.",
+]
+
+/** Local colour mixed into adult daytime chatter so each city sounds like itself. */
+export const CITY_LOCAL_DIALOGUES: Record<string, readonly string[]> = {
+  willowdale_city: [
+    "Archivist Elowen's been up in the bell tower again. Lamp burning all night.",
+    "The willows by the river were planted by the founders. Don't carve your name in them.",
+  ],
+  ironhold_city: [
+    "Hear that? Hammers. Ironhold never sleeps, it just cools down a bit.",
+    "Foundry smoke gets in everything. You'll be coughing soot for a week. Welcome!",
+  ],
+  sandport_city: [
+    "Ships in, ships out. If it's for sale anywhere, it passes through Sandport first.",
+    "Haggle at the bazaar. Paying the first price is practically an insult.",
+  ],
+  frostheim_city: [
+    "Keep moving or the cold gets in your bones. Then it never leaves.",
+    "Hot cider at the inn. Trust me, you want the cider.",
+  ],
+  deeproot_city: [
+    "The roots under the town are older than any map. We just live on top of them.",
+    "Mind the moss. It's slippery and the herbalists get upset if you squash it.",
+  ],
+  canyonwatch_city: [
+    "From the lookout you can see three days of road. Mostly dust, but still.",
+    "Wind through the canyon sounds like singing. Or screaming. Depends on the day.",
+  ],
+  bogtown_city: [
+    "Boots off before you come inside. The bog follows you everywhere otherwise.",
+    "Frogs are loud tonight. Means rain. Or a heron. Usually rain.",
+  ],
+  thornvale_city: [
+    "The hedges keep the beasts out and the gossip in.",
+    "Watch your sleeves. Thornvale roses bite back.",
+  ],
+  ashfall_city: [
+    "Ash on the windowsills again. The mountain's grumbling.",
+    "We build with black stone here. Doesn't burn, doesn't care.",
+  ],
+  dunerest_city: [
+    "Drink water before you're thirsty. The desert doesn't give second chances.",
+    "Our ancestors rested here between dunes. We just never left.",
+  ],
+  ridgewatch_city: [
+    "Up here the air's thin and the beacons are tall. One lit fire warns the whole ridge.",
+    "Sparks on the forge road at night. Pretty, until one lands on your hat.",
+  ],
+  shadowfen_city: [
+    "Lanterns stay lit all day here. The fog doesn't care what time it is.",
+    "If someone in the fen whispers your name, keep walking.",
+  ],
+  tidehaven_city: [
+    "Tide's coming in. Everything here runs on the tide, including tempers.",
+    "Fresh catch at the docks. The gulls will try to rob you, so hold on tight.",
+  ],
+  starfall_atoll: [
+    "Starfall gets its name honestly. Stay up tonight and count them.",
+    "Not many folk make it out to the atoll. You must really want to be here.",
+  ],
+};
 
 // ── Night-specific dialogue pools ──
 
 /** Villager phrases used during night hours. */
 export const VILLAGER_NIGHT_DIALOGUES: string[] = [
-  "Can't sleep... too many strange noises.",
-  "What are you doing out so late?",
-  "The monsters are worse after dark.",
-  "I should be in bed...",
-  "The stars are beautiful tonight.",
-  "Keep your voice down, people are sleeping!",
-  "I heard something howling earlier...",
-  "Be careful, the streets aren't safe at night.",
-  "The inn's still open if you need rest.",
-  "Quiet night... almost too quiet.",
-];
+  "Can't sleep. Too many noises out past the fence.",
+  "Out this late? Either brave or lost. Which one?",
+  "Things that hunt at night are meaner. Stay near the lamps.",
+  "I really should be in bed. So should you, honestly.",
+  "Look at those stars. Makes the world feel smaller, doesn't it?",
+  "Shh, keep it down. Half the street is asleep.",
+  "Heard something howling earlier. Didn't sound like any dog I know.",
+  "The streets aren't safe after dark. Walk where the light is.",
+  "Inn's still open if you need a bed. Kitchen's closed, though.",
+  "Quiet night. The kind that makes you listen too hard.",
+]
 
 /** Guard NPC dialogue during night hours. */
 export const GUARD_NIGHT_DIALOGUES: string[] = [
-  "Night patrol. Stay vigilant.",
-  "The gates are closed until dawn.",
-  "Keep off the streets after dark.",
-  "I heard something by the walls...",
-  "Another long night shift...",
-  "No trouble tonight, I hope.",
-  "The torches are burning low.",
-  "Watch your step in the dark.",
-];
+  "Night watch. Eyes open, mouth shut. You too.",
+  "Gates are barred till dawn. Nothing in or out.",
+  "Get indoors if you've got no business out here.",
+  "Heard scratching by the east wall. Probably nothing. Probably.",
+  "Long night. Longer if you cause trouble.",
+  "Torches are burning low. Mind your step.",
+  "If you see eyes in the dark, don't stare back. Just walk.",
+  "Quiet so far. I'd like to keep it that way.",
+]
 
 // ── Per-city NPC placement ──
 
@@ -482,27 +537,27 @@ export const SPECIAL_NPC_DEFS: Record<SpecialNpcKind, SpecialNpcDef> = {
 
 /** Dialogue pool for the friendly but clueless Traveler. */
 export const TRAVELER_DIALOGUES: string[] = [
-  "Oh hello! I'm just passing through.",
-  "Is this the road to... anywhere?",
-  "I've been walking for days! Lovely scenery though.",
-  "Do you know where the nearest inn is? I forgot.",
-  "I thought I saw a dragon! ...It was a cloud.",
-  "Traveling is so exciting! And confusing.",
-  "I'm sure this map is upside down.",
-  "The stars are beautiful out here. No idea which way is north, though!",
-];
+  "Oh, hello! Just passing through. Well, I think I am. Where is this?",
+  "Is this the road to... anywhere? Any road will do, honestly.",
+  "Been walking for days! Blisters on my blisters, but what a view.",
+  "Do you know where the nearest inn is? I had a map. I had a lot of things.",
+  "I thought I saw a dragon this morning! ...It was a cloud. A very convincing cloud.",
+  "Travel is wonderful. Confusing, but wonderful.",
+  "Pretty sure this map is upside down. Or I am.",
+  "Gorgeous stars out here. No idea which one's north, mind you.",
+]
 
 /** Dialogue pool for the grumpy but wise Adventurer. */
 export const ADVENTURER_DIALOGUES: string[] = [
-  "Traps kill rookies. Watch for seams, wires, vents, and loose stone.",
-  "Save before a boss fight. Trust me.",
-  "Don't waste gold on weak gear. Save for plate armour.",
-  "Night monsters are tougher. Travel during the day if you're weak.",
-  "Always keep potions stocked. You'll thank me later.",
-  "The dungeons get harder the further east you go.",
-  "Grumble... I've cleared more dungeons than you've had hot meals.",
-  "Check the bestiary. Knowing your enemy's AC helps you plan.",
-];
+  "Traps kill rookies. Look for seams, tripwires, vents and stones that sit wrong.",
+  "Save before a boss. You'll only forget once.",
+  "Don't waste gold on flimsy gear. Save up for something that'll stop an axe.",
+  "Night monsters hit harder. If you're green, travel by day.",
+  "Keep potions stocked. Always. You'll thank me while you're still breathing.",
+  "Dungeons get nastier the further east you go. Plan for it.",
+  "Hmph. I've cleared more dungeons than you've had hot dinners.",
+  "Read the bestiary. Knowing what you're swinging at is half the fight.",
+]
 
 /** Whether this special-NPC interaction grants persistent trap guidance. */
 export function grantsTrapGuidance(
@@ -514,27 +569,27 @@ export function grantsTrapGuidance(
 
 /** Dialogue pool for the Wandering Merchant. */
 export const WANDERING_MERCHANT_DIALOGUES: string[] = [
-  "Psst! Rare wares, traveler. Take a look!",
-  "I carry only the finest portable goods.",
-  "Special prices, just for you!",
-  "My pack is light today—buy something, won't you?",
-];
+  "Psst! Rare goods, friend. Things you won't find behind any city wall.",
+  "Everything I sell fits in a pack. Everything I sell is worth it.",
+  "For you? Special price. Don't tell the others.",
+  "My pack's heavy and my feet are tired. Lighten my load, won't you?",
+]
 
 /** Dialogue pool for the reclusive Hermit. Lines cycle, then dismissal. */
 export const HERMIT_DIALOGUES: string[] = [
-  "...what do you want?",
-  "Leave me alone. I came here to be alone.",
-  "Fine. One thing: beware the eastern wastes. Now go away.",
-];
+  "...What do you want?",
+  "I came out here to be alone. You are making that difficult.",
+  "Fine. One thing, then you go: the eastern wastes eat the careless. Now leave.",
+]
 
 /** The hermit's farewell line when they leave. */
-export const HERMIT_FAREWELL = "I said LEAVE. *walks away*";
+export const HERMIT_FAREWELL = "I said LEAVE. *shuffles off into the brush*";
 
 /** Farewell lines for each special NPC kind (shown before despawn). */
 export const SPECIAL_NPC_FAREWELLS: Record<SpecialNpcKind, string> = {
-  traveler: "Well, I should be off! Safe travels, friend!",
-  adventurer: "That's all I've got for you. Now scram.",
-  wanderingMerchant: "I must move on to the next town. Farewell!",
+  traveler: "Well, I'd best be off! Wherever off is. Safe travels, friend!",
+  adventurer: "That's all you get. Go on, before I start charging for advice.",
+  wanderingMerchant: "Next town's waiting. May your purse stay heavy and your road stay short!",
   hermit: HERMIT_FAREWELL,
 };
 
@@ -628,8 +683,10 @@ export function getNpcDialogue(cityId: string, index: number, ageGroup: NpcAgeGr
     pool = nightTime ? GUARD_NIGHT_DIALOGUES : GUARD_DIALOGUES;
   } else if (ageGroup === "child") {
     pool = CHILD_DIALOGUES;
+  } else if (nightTime) {
+    pool = VILLAGER_NIGHT_DIALOGUES;
   } else {
-    pool = nightTime ? VILLAGER_NIGHT_DIALOGUES : VILLAGER_DIALOGUES;
+    pool = [...(CITY_LOCAL_DIALOGUES[cityId] ?? []), ...VILLAGER_DIALOGUES];
   }
   let hash = index * 13;
   for (let i = 0; i < cityId.length; i++) {

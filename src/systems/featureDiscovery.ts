@@ -562,6 +562,17 @@ export function getFeatureRevealMessage(featureId: FeatureId): string {
     : `New feature: ${featureId}.`;
 }
 
+/** One reveal keeps its explanation; a batch becomes a short list instead of a wall of text. */
+export function getFeatureRevealSummary(featureIds: readonly FeatureId[]): string {
+  if (featureIds.length === 0) return "";
+  if (featureIds.length === 1) return getFeatureRevealMessage(featureIds[0]!);
+  const labels = featureIds.map((featureId) => FEATURE_DEFINITION_BY_ID.get(featureId)?.label ?? featureId);
+  const list = labels.length === 2
+    ? labels.join(" and ")
+    : `${labels.slice(0, -1).join(", ")} and ${labels[labels.length - 1]}`;
+  return `New features: ${list}.`;
+}
+
 export function executeFeatureDiscoveryDebugCommand(
   player: PlayerState,
   args: string,

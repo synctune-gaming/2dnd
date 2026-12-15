@@ -29,7 +29,9 @@ export function getOrCreateCityTerrainTexture(scene: Phaser.Scene, chunk: CityCh
   const override = getCitySurfaceTerrainOverride(chunk, x, y);
   if (override === "fog") return "tile_fog";
   const original = getTerrainArtSpec(chunk.mapData, x, y);
-  return getOrCreateArtTexture(scene, { ...original, ground, terrain: override ?? original.terrain });
+  return getOrCreateArtTexture(scene, {
+    ...original, ground, terrain: override ?? original.terrain, ...(chunk.interior ? {} : { context: "street" as const }),
+  });
 }
 
 export function generateTerrainTextures(scene: Phaser.Scene): void {
@@ -56,14 +58,6 @@ export function generateTerrainTextures(scene: Phaser.Scene): void {
     Terrain.Tundra, Terrain.Swamp, Terrain.Volcanic, Terrain.Canyon]) {
     const spec: TerrainArtSpec = { terrain: Terrain.Town, ground, variant: 0, edges: 0 };
     createPixelTexture(scene, `tile_town_${ground}`, createTerrainArt(spec));
-  }
-  for (const material of ["wood", "sand", "moss", "ice", "dark", "volcanic"]) {
-    createPixelTexture(scene, `tile_citywall_${material}`,
-      createTerrainArt({ terrain: Terrain.CityWall, ground: Terrain.Grass, variant: 0, edges: 4 }));
-  }
-  for (const material of ["cobble", "wood", "sand", "gravel", "moss", "dark", "lava"]) {
-    const terrain = material === "wood" ? Terrain.ShopFloor : material === "sand" ? Terrain.Sand : Terrain.CityPath;
-    createPixelTexture(scene, `tile_path_${material}`, createTerrainArt(getTerrainArtSpec([[terrain]], 0, 0)));
   }
   for (const type of ["weapon", "armor", "general", "magic", "bank", "inn"]) {
     createPixelTexture(scene, `tile_carpet_${type}`, createTerrainArt(getTerrainArtSpec([[Terrain.Carpet]], 0, 0)));

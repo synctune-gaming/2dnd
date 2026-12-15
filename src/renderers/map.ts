@@ -41,21 +41,13 @@ import { getInteriorPropTexture } from "./interiorTextures";
 import { DungeonLightingRenderer } from "./dungeonLighting";
 import { renderCityLandmarks } from "./cityLandmarks";
 import { renderCityBuildings } from "./buildings";
+import { AmbienceRenderer } from "./ambience";
+import { planAmbientLife } from "../systems/ambientLife";
+import { createSignpostArt } from "../systems/cityArt";
+import { getSignpostTiles } from "../systems/regions";
 import { getWorldCityArtProfile } from "../systems/worldCityArt";
 import { WorldCityRenderer, getWorldCityGroundTexture } from "./worldCities";
 import { createPixelTexture } from "./pixelTexture";
-
-/** Biome path texture overrides for city rendering. */
-const BIOME_PATH_MAP: Record<number, string> = {
-  [Terrain.Grass]: "tile_path_wood",
-  [Terrain.Forest]: "tile_path_moss",
-  [Terrain.DeepForest]: "tile_path_moss",
-  [Terrain.Sand]: "tile_path_sand",
-  [Terrain.Tundra]: "tile_path_gravel",
-  [Terrain.Swamp]: "tile_path_dark",
-  [Terrain.Volcanic]: "tile_path_lava",
-  [Terrain.Canyon]: "tile_path_sand",
-};
 
 /** Shop-type → carpet texture key. */
 const SHOP_CARPET_TEX: Record<string, string> = {
@@ -142,7 +134,6 @@ export class MapRenderer {
   tileSprites: Phaser.GameObjects.Sprite[][] = [];
   private weatherParticles: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
   private stormLightningTimer: Phaser.Time.TimerEvent | null = null;
-  biomeDecoEmitters: Phaser.GameObjects.Particles.ParticleEmitter[] = [];
   private labelLayer: Phaser.GameObjects.Container | null = null;
   private labelRows: Array<{
     object: Phaser.GameObjects.Text | Phaser.GameObjects.Image; id: string; x: number; y: number; maxWidth: number;
@@ -153,15 +144,27 @@ export class MapRenderer {
   private readonly dungeonLighting: DungeonLightingRenderer;
   private readonly worldCities: WorldCityRenderer;
   private insideRoom = false;
+  biomeDecoEmitters: Phaser.GameObjects.Particles.ParticleEmitter[] = [];
   private surfaceSprites: Phaser.GameObjects.Sprite[] = [];
   private buildingGraphics: Phaser.GameObjects.Graphics[] = [];
+  private bakedTextureKeys: string[] = [];
+  private bakeSequence = 0;
+  private readonly ambience: AmbienceRenderer;
+  /** Location/period/weather the ambient life was planned for; null forces a re-plan. */
+  private lifeKey: string | null = null;
+  private lifeMap: readonly (readonly Terrain[])[] | null = null;
+  private lifeSeed = 0;
+  private lifeExplored: (x: number, y: number) => boolean = () => false;
   private lifecycleBound = false;
+  private placedSignposts = new Set<string>();
+  private lastTint = 0xffffff;
 
   constructor(scene: Phaser.Scene, private readonly interactInterior: (id: string) => void) {
     this.scene = scene;
     this.interiors = new InteriorRenderer(scene);
     this.dungeonLighting = new DungeonLightingRenderer(scene);
     this.worldCities = new WorldCityRenderer(scene);
+    this.ambience = new AmbienceRenderer(scene);
   }
 
   // ── Public API ──────────────────────────────────────────────────────────
@@ -180,16 +183,13 @@ export class MapRenderer {
     if (!this.lifecycleBound) {
       this.lifecycleBound = true;
       this.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-        for (const sprite of this.surfaceSprites) sprite.destroy();
-        this.surfaceSprites = [];
-        for (const graphics of this.buildingGraphics) graphics.destroy();
-        this.buildingGraphics = [];
+        this.clearSurfaces();
+        this.ambience.destroy();
       });
     }
-    for (const sprite of this.surfaceSprites) sprite.destroy();
-    this.surfaceSprites = [];
-    for (const graphics of this.buildingGraphics) graphics.destroy();
-    this.buildingGraphics = [];
+    this.clearSurfaces();
+    this.placedSignposts.clear();
+    this.lifeMap = null;
     this.interiors.clear();
     this.dungeonLighting.clear();
     this.worldCities.clear();
@@ -204,9 +204,10 @@ export class MapRenderer {
     }
     this.tileSprites = [];
 
-    // Clear biome decoration emitters
-    for (const em of this.biomeDecoEmitters) em.destroy();
+    for (const emitter of this.biomeDecoEmitters) emitter.destroy();
     this.biomeDecoEmitters = [];
+    this.ambience.clear();
+    this.lifeKey = null;
 
     // ── Dungeon interior ──
     if (player.position.inDungeon) {
@@ -222,6 +223,29 @@ export class MapRenderer {
 
     // ── Overworld ──
     this.renderOverworld(player, defeatedBosses, isExplored);
+  }
+
+  private clearSurfaces(): void {
+    for (const sprite of this.surfaceSprites) sprite.destroy();
+    this.surfaceSprites = [];
+    for (const graphics of this.buildingGraphics) graphics.destroy();
+    this.buildingGraphics = [];
+    for (const key of this.bakedTextureKeys) {
+      if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
+    }
+    this.bakedTextureKeys = [];
+  }
+
+  /** Bake vector building layers into sprites so the shared day/night tint reaches them. */
+  private bakeBuildingLayers(layers: readonly Phaser.GameObjects.Graphics[]): void {
+    for (const layer of layers) {
+      const key = `city-buildings-${layer.name}-${++this.bakeSequence}`;
+      layer.generateTexture(key, MAP_WIDTH * TILE_SIZE, MAP_HEIGHT * TILE_SIZE);
+      this.bakedTextureKeys.push(key);
+      this.surfaceSprites.push(this.scene.add.sprite(0, 0, key).setOrigin(0, 0)
+        .setDepth(layer.depth).setName(layer.name));
+      layer.destroy();
+    }
   }
 
   private addMapLabel(
@@ -317,6 +341,17 @@ export class MapRenderer {
       }
     }
     for (const sprite of this.surfaceSprites) sprite.setTint(tint);
+    this.lastTint = tint;
+    this.ambience.applyPeriod(this.insideRoom ? TimePeriod.Day : period);
+    const key = `${this.lifeSeed}|${period}|${weatherState.current}`;
+    if (this.lifeMap && key !== this.lifeKey) {
+      this.lifeKey = key;
+      this.ambience.clearLife();
+      this.ambience.addLife(planAmbientLife({
+        map: this.lifeMap, explored: this.lifeExplored, period, weather: weatherState.current,
+        seed: this.lifeSeed, reducedMotion: isReducedMotionEnabled(),
+      }));
+    }
   }
 
   /** Create or update weather particle effects based on current weather. */
@@ -420,8 +455,18 @@ export class MapRenderer {
     }
   }
 
+  private setLifeSource(map: readonly (readonly Terrain[])[], explored: (x: number, y: number) => boolean, location: string): void {
+    let seed = 0;
+    for (let index = 0; index < location.length; index++) seed = Math.imul(seed ^ location.charCodeAt(index), 16777619) >>> 0;
+    this.lifeMap = map;
+    this.lifeExplored = explored;
+    this.lifeSeed = seed;
+    this.lifeKey = null;
+  }
+
   /** Spawn biome decoration creature emitters on an overworld chunk. */
   spawnBiomeCreatures(chunk: WorldChunk, isExplored: (x: number, y: number) => boolean): void {
+    if (isReducedMotionEnabled()) return;
     for (let y = 0; y < MAP_HEIGHT; y++) {
       for (let x = 0; x < MAP_WIDTH; x++) {
         if (!isExplored(x, y)) continue;
@@ -567,8 +612,6 @@ export class MapRenderer {
 
     const cityBiome = getTownBiome(city.chunkX, city.chunkY, city.tileX, city.tileY);
     const biomeFloorTex = `tile_${cityBiome}`;
-    const biomePathTex = BIOME_PATH_MAP[cityBiome] ?? "tile_path_cobble";
-
     // Build carpet map from shop types
     const shopCarpetMap = new Map<string, string>();
     for (const shop of shops) {
@@ -586,7 +629,6 @@ export class MapRenderer {
           const carpetOverride = shopCarpetMap.get(`${x},${y}`);
           if (carpetOverride) texKey = carpetOverride;
         }
-        if (explored && terrain === Terrain.CityPath) texKey = biomePathTex;
         const sprite = this.scene.add.sprite(
           x * TILE_SIZE + TILE_SIZE / 2,
           y * TILE_SIZE + TILE_SIZE / 2,
@@ -651,8 +693,11 @@ export class MapRenderer {
       .map(({ x, y }) => this.scene.add.sprite(
         (x + 0.5) * TILE_SIZE, (y + 0.5) * TILE_SIZE, getInteriorPropTexture("rug"),
       ).setDisplaySize(TILE_SIZE, TILE_SIZE).setDepth(1).setName("city-walkthrough-rug"));
-    this.surfaceSprites.push(...renderCityLandmarks(this.scene, cityMap, isExplored));
-    this.buildingGraphics = renderCityBuildings(this.scene, chunk.buildings ?? [], isExplored);
+    this.surfaceSprites.push(...renderCityLandmarks(this.scene, cityMap, isExplored, (sprite) => this.ambience.spin(sprite)));
+    this.bakeBuildingLayers(renderCityBuildings(this.scene, chunk.buildings ?? [], isExplored, cityBiome));
+    this.ambience.addCityBuildings(chunk.buildings ?? [], cityBiome, isExplored);
+    this.setLifeSource(cityMap.map((row) => row.map((terrain) => terrain === Terrain.CityFloor ? cityBiome : terrain)),
+      isExplored, `city:${city.id}:${player.position.cityChunkIndex}`);
     cityRenderer.spawnCityAnimals(
       city,
       cityMap,
@@ -679,6 +724,7 @@ export class MapRenderer {
     const islands = getSecretIslands(player.newGamePlus).filter((island) =>
       island.location.chunkX === player.position.chunkX && island.location.chunkY === player.position.chunkY,
     );
+    this.setLifeSource(chunk.mapData, isExplored, `world:${player.position.chunkX},${player.position.chunkY}`);
 
     for (let y = 0; y < MAP_HEIGHT; y++) {
       this.tileSprites[y] = [];
@@ -747,8 +793,27 @@ export class MapRenderer {
       }
     }
 
+    this.renderSignposts(chunk, isExplored);
+
     // Biome decoration emitters
     this.spawnBiomeCreatures(chunk, isExplored);
+  }
+
+  /** Junction signposts appear as soon as their tile is revealed, once each. */
+  private renderSignposts(chunk: WorldChunk, isExplored: (x: number, y: number) => boolean): void {
+    if (!this.scene.textures.exists("prop_signpost")) createPixelTexture(this.scene, "prop_signpost", createSignpostArt());
+    for (const tile of getSignpostTiles(chunk.mapData)) {
+      const key = `${tile.x},${tile.y}`;
+      if (this.placedSignposts.has(key) || !isExplored(tile.x, tile.y)) continue;
+      this.placedSignposts.add(key);
+      this.surfaceSprites.push(this.scene.add.sprite(tile.x * TILE_SIZE + 6, (tile.y + 1) * TILE_SIZE - 2, "prop_signpost")
+        .setOrigin(0.5, 1).setDepth(3).setName("world-signpost").setTint(this.lastTint));
+    }
+  }
+
+  /** Small dust, snow or water puff where the hero just stepped. */
+  footstep(x: number, y: number, terrain: Terrain | undefined): void {
+    this.ambience.footstep(x, y, terrain);
   }
 
   /** Reveal newly explored dungeon tiles. */
@@ -791,8 +856,6 @@ export class MapRenderer {
     const shops = chunk.shops;
     const cityBiome = getTownBiome(city.chunkX, city.chunkY, city.tileX, city.tileY);
     const biomeFloorTex = `tile_${cityBiome}`;
-    const biomePathTex = BIOME_PATH_MAP[cityBiome] ?? "tile_path_cobble";
-
     const shopCarpetMap = new Map<string, string>();
     for (const shop of shops) {
       const ct = SHOP_CARPET_TEX[shop.type];
@@ -807,7 +870,6 @@ export class MapRenderer {
             const override = shopCarpetMap.get(`${x},${y}`);
             if (override) texKey = override;
           }
-          if (terrain === Terrain.CityPath) texKey = biomePathTex;
           this.tileSprites[y][x].setTexture(texKey);
         }
       }
@@ -859,6 +921,7 @@ export class MapRenderer {
       }
     }
     this.renderWorldCityLandmarks(player, isExplored);
+    this.renderSignposts(chunk, isExplored);
   }
 
   private renderWorldCityLandmarks(player: PlayerState, isExplored: (x: number, y: number) => boolean): void {

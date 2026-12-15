@@ -33,6 +33,13 @@ export function getWalkthroughRugTiles(
   return rugs;
 }
 
+/** Street landmarks drawn as one sprite over bare ground instead of per-tile miniatures. */
+export const CITY_LANDMARK_TERRAINS: readonly Terrain[] = [Terrain.Fountain, Terrain.Casino, Terrain.Temple, Terrain.Mill];
+
+export function isCityLandmarkTerrain(terrain: Terrain | undefined): boolean {
+  return terrain !== undefined && CITY_LANDMARK_TERRAINS.includes(terrain);
+}
+
 /** Multi-tile props own their art; their collision tiles must never redraw miniature buildings or walls. */
 export function getCitySurfaceTerrainOverride(chunk: CityChunk, x: number, y: number): Terrain | "fog" | undefined {
   const interior = chunk.interior;
@@ -42,7 +49,7 @@ export function getCitySurfaceTerrainOverride(chunk: CityChunk, x: number, y: nu
       && containsTileFootprint(prop, x, y))) return Terrain.ShopFloor;
     return undefined;
   }
-  if (chunk.mapData[y]?.[x] === Terrain.Fountain
+  if (isCityLandmarkTerrain(chunk.mapData[y]?.[x])
     || chunk.buildings?.some((building) => containsTileFootprint(building, x, y))) return Terrain.CityFloor;
   return undefined;
 }

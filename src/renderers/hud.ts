@@ -10,6 +10,7 @@ import { createMinimapPlan, getMinimapBounds, type MinimapMarker } from "../syst
 import { getScaledBounds, subscribeOverlayReflow } from "../managers/layout";
 import { createOverlayContainer } from "../utils/ui";
 import { isLocalDev } from "../config";
+import { PartyCardRenderer } from "./partyCard";
 
 /** Keep event-driven messages separate from location prompts and the persistent minimap. */
 export function layoutHudMessages(
@@ -44,8 +45,12 @@ export class HUDRenderer {
   private lastKey = "";
   private visible = false;
   private dataset = "";
+  private timeLabel = "";
+  private readonly partyCard: PartyCardRenderer;
 
-  constructor(private readonly scene: Phaser.Scene) {}
+  constructor(private readonly scene: Phaser.Scene) {
+    this.partyCard = new PartyCardRenderer(scene);
+  }
 
   createHUD(): void {
     this.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.clear());
@@ -67,12 +72,17 @@ export class HUDRenderer {
     const host = document.getElementById("game-inner");
     if (!host) throw new Error("[minimap] Game container is unavailable.");
     host.append(this.summary);
+    this.partyCard.create();
     const unsubscribe = subscribeOverlayReflow(this.scene, () => this.redraw());
     this.group.once(Phaser.GameObjects.Events.DESTROY, unsubscribe);
   }
 
-  updateHUD(player: PlayerState, isExplored: (x: number, y: number) => boolean, defeatedBosses: ReadonlySet<string>): void {
+  updateHUD(
+    player: PlayerState, isExplored: (x: number, y: number) => boolean,
+    defeatedBosses: ReadonlySet<string>, timeLabel: string,
+  ): void {
     this.player = player;
+    this.timeLabel = timeLabel;
     this.isExplored = isExplored;
     this.bosses = defeatedBosses;
     this.redraw();
@@ -83,6 +93,7 @@ export class HUDRenderer {
     this.visible = visible;
     this.group?.setVisible(visible);
     if (this.summary) this.summary.hidden = !visible;
+    this.partyCard.setVisible(visible);
   }
 
   private redraw(): void {
@@ -102,6 +113,7 @@ export class HUDRenderer {
     const description = plan.description + (services.length ? ` Services: ${services.join("; ")}.` : "");
     const bounds = getMinimapBounds({ x: 0, y: 0, width: this.scene.cameras.main.width,
       height: this.scene.cameras.main.height }, position.x, position.y);
+    this.partyCard.update({ player, minimap: bounds, timeLabel: this.timeLabel });
     const contrast = getAccessibilityPreferences().highContrast;
     const key = JSON.stringify([plan, description, bounds, contrast]);
     if (key === this.lastKey) return;
@@ -140,6 +152,7 @@ export class HUDRenderer {
   }
 
   clear(): void {
+    this.partyCard.clear();
     this.group?.destroy(true);
     this.group = null;
     this.graphics = null;
