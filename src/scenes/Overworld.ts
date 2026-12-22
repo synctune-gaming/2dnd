@@ -9,6 +9,7 @@ import * as Phaser from "phaser";
 import { claimCityInteriorProp, getCityInteriorProp } from "../systems/interiorExploration";
 import { getCityShopForEntrance, isCityShopOpen } from "../systems/cityServices";
 import { selectNewGamePlusVariant } from "../systems/newGamePlusScaling";
+import { resetEscapePenalty } from "../systems/escape";
 import { enterIsland, getSailingIsland, leaveIsland } from "../systems/islands";
 import {
   MAP_WIDTH,
@@ -2626,6 +2627,7 @@ export class OverworldScene extends Phaser.Scene {
           this.player.position.dungeonId = "";
           this.player.position.dungeonLevel = 0;
           this.player.position.inCity = true;
+          resetEscapePenalty(this.player);
           this.player.position.cityId = city.id;
           this.player.position.cityChunkIndex = 0;
           this.player.position.x = city.spawnX;
@@ -3006,6 +3008,7 @@ export class OverworldScene extends Phaser.Scene {
         this.player.lastTownChunkY = this.player.position.chunkY;
         if (this.player.mountId) this.player.mountId = "";
         this.player.position.inCity = true;
+        resetEscapePenalty(this.player);
         this.player.position.cityId = city.id;
         this.player.position.cityChunkIndex = 0;
         debugPanelLog(`[CITY] Entered ${city.name}`, true);

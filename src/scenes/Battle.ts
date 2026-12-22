@@ -44,6 +44,13 @@ import {
 } from "../systems/combat";
 import type { CombatResult, HealingTarget } from "../systems/combat";
 import {
+  getEscapeInitiativeMalus,
+  getInitiativeEscapeBonus,
+  isEncounterEscapable,
+  registerEscape,
+  resetEscapePenalty,
+} from "../systems/escape";
+import {
   createBattleActionEconomy,
   createPlayerBattleActionSource,
   consumeBattleActionEconomy,
@@ -378,6 +385,8 @@ export class BattleScene extends Phaser.Scene {
       bonusActionUsed: value,
     });
   }
+
+  private heroInitiative = 0;
 
   private get turnActionUsed(): boolean {
     return this.playerEconomy.actionUsed;
@@ -2187,7 +2196,8 @@ export class BattleScene extends Phaser.Scene {
             ) {
               return 1_000;
             }
-            return abilityModifier((combatant as PartyCombatant).stats.dexterity);
+            return abilityModifier((combatant as PartyCombatant).stats.dexterity)
+              - getEscapeInitiativeMalus(this.player);
           }
           const enemy = combatant as GroupCombatant;
           return enemy.monster.attackBonus
@@ -2200,6 +2210,11 @@ export class BattleScene extends Phaser.Scene {
       this.turnOrder = result.order;
       this.currentTurnIndex = 0;
       const playerRoll = result.rolls[this.heroCombatant.id] ?? 0;
+      this.heroInitiative = playerRoll;
+      const escapeMalus = getEscapeInitiativeMalus(this.player);
+      if (escapeMalus > 0) {
+        this.addLog(`Winded from fleeing: initiative -${escapeMalus}.`);
+      }
       const monsterRolls = this.combatants.map(
         (combatant) => result.rolls[combatant.id] ?? 0,
       );
@@ -2723,8 +2738,8 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
-    if (this.combatants.some((combatant) => combatant.monster.isBoss)) {
-      this.addLog("Cannot flee from a boss fight!");
+    if (!isEncounterEscapable(this.encounter)) {
+      this.addLog("There is no escape from this battle!");
       return;
     }
 
@@ -2734,10 +2749,13 @@ export class BattleScene extends Phaser.Scene {
     try {
       const dexMod = abilityModifier(this.player.stats.dexterity);
       const aliveCount = countAliveCombatants(this.combatants);
-      const result = attemptFlee(dexMod, aliveCount, this.difficultyRules);
-      debugLog("Flee attempt", { success: result.success, dexMod, aliveCount });
+      const initiativeBonus = getInitiativeEscapeBonus(this.heroInitiative);
+      const result = attemptFlee(dexMod, aliveCount, this.difficultyRules, initiativeBonus);
+      debugLog("Flee attempt", {
+        success: result.success, dexMod, initiativeBonus, aliveCount,
+      });
       debugPanelLog(
-        `  ↳ [Flee] dexMod=${dexMod} → ${result.success ? "ESCAPED" : "FAILED"}`,
+        `  ↳ [Flee] dexMod=${dexMod} initBonus=${initiativeBonus} → ${result.success ? "ESCAPED" : "FAILED"}`,
         false, "roll-detail"
       );
       this.addLog(result.message);
@@ -2750,6 +2768,7 @@ export class BattleScene extends Phaser.Scene {
       this.battleDice.presentFlee(this.heroCombatant, result);
 
       if (result.success) {
+        registerEscape(this.player);
         this.phase = "fled";
         this.battleTiming?.endTurn();
         this.reportBattleResult("fled");
@@ -3211,6 +3230,7 @@ export class BattleScene extends Phaser.Scene {
       this.defeatedBosses,
     );
     this.phase = "victory";
+    resetEscapePenalty(this.player);
     this.battleTiming?.endTurn();
     this.pendingTargetAction = null;
     this.updateButtonStates();

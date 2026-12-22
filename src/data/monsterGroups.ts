@@ -52,6 +52,8 @@ export interface MonsterEncounter {
   synergy?: GroupSynergy;
   isGroup: boolean;
   surpriseRound?: boolean;
+  /** Fleeing is impossible from this encounter (bosses are always inescapable). */
+  noEscape?: boolean;
 }
 
 export const MONSTER_GROUP_TEMPLATES: MonsterGroupTemplate[] = [
