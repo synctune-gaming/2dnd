@@ -64,6 +64,7 @@ export function buildNewGamePlus(
   player.mp = player.maxMp;
   player.activeEffects = [];
   player.shortRestsRemaining = 2;
+  player.escapePenalty = 0;
   player.mountId = "";
   player.position = {
     x: 3, y: 3, chunkX: 4, chunkY: 2, inDungeon: false, dungeonId: "",

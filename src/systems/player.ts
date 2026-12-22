@@ -3,6 +3,7 @@
  */
 
 import { abilityModifier, rollDice } from "../systems/dice";
+import { resetEscapePenalty } from "./escape";
 import { captureEffectApplication, rollEffectDice } from "./effectRolls";
 import type { ResolvedEffectRoll } from "./rollResults";
 import type { DieType } from "../systems/dice";
@@ -197,6 +198,7 @@ export interface PlayerState {
   lastBankDay: number;    // last day interest was applied (timeStep / CYCLE_LENGTH)
   mountId: string;        // ID of the currently active mount (empty = on foot)
   shortRestsRemaining: number; // short rests available (max 2, reset on inn long rest)
+  escapePenalty: number; // stacked initiative malus from successful escapes (reset by victory, rest, city entry)
   pendingLevelUps: number; // levels earned but not yet applied (applied on rest)
   activeEffects: ActiveStatusEffect[];
   party: PartyState;
@@ -355,6 +357,7 @@ export function createPlayer(
     lastBankDay: 0,
     mountId: "",
     shortRestsRemaining: 2,
+    escapePenalty: 0,
     pendingLevelUps: 0,
     activeEffects: [],
     battleTiming: createBattleTimingSettings(),
@@ -756,6 +759,7 @@ export function shortRest(player: PlayerState): { hpRestored: number; mpRestored
   player.hp += actualHp;
   player.mp += actualMp;
   player.shortRestsRemaining--;
+  resetEscapePenalty(player);
   return { hpRestored: actualHp, mpRestored: actualMp };
 }
 

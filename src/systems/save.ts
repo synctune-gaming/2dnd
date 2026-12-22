@@ -775,6 +775,7 @@ export function normalizeSaveData(value: unknown): SaveData | null {
     // Backward compat: mount system
     if (data.player.mountId === undefined) data.player.mountId = "";
     if (data.player.shortRestsRemaining === undefined) data.player.shortRestsRemaining = 2;
+    if (data.player.escapePenalty === undefined) data.player.escapePenalty = 0;
     if (data.player.pendingLevelUps === undefined) data.player.pendingLevelUps = 0;
     const savedEffects: unknown = data.player.activeEffects;
     data.player.activeEffects = normalizeActiveEffects(savedEffects);

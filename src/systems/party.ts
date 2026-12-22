@@ -7,6 +7,7 @@ import {
   type CompanionLoadout,
 } from "../data/companions";
 import { getAbility } from "../data/abilities";
+import { resetEscapePenalty } from "./escape";
 import { getAllTowns } from "../data/chunks";
 import { getArmorPhysicalProfile, getItem, type Item } from "../data/items";
 import type { PhysicalProfile } from "../data/damageTypes";
@@ -642,6 +643,7 @@ export function restPartyAtInn(player: PlayerState, deferHeroLevelUps = false): 
     }
   }
   player.shortRestsRemaining = 2;
+  resetEscapePenalty(player);
   return { leveledActorIds, actors: actorResults };
 }
 

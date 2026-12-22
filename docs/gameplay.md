@@ -137,6 +137,17 @@ critical hits, Armor Class, defending, fleeing, spells, abilities, items, and
 boss actions. Encounters contain one to four independent enemies with stable
 initiative identities and front/back formations.
 
+### Fleeing
+
+Flee is a d20 check: roll + Dexterity modifier + an initiative bonus against a
+DC that grows with living enemies (see [Difficulty](difficulty.md)). The bonus
+is `floor((hero initiative - 10) / 4)`, clamped to -2..+4, so acting early makes
+escaping easier. Each successful escape adds a stacking -1 initiative malus
+(capped at -6) to the whole party in the next battle. A won battle, an inn or
+short rest, or entering a city clears it. The value is the `escapePenalty` field
+on the player (default 0 when absent from older saves). Bosses and encounters
+with `noEscape: true` cannot be fled from. Logic lives in `src/systems/escape.ts`.
+
 Nine elements are supported: Fire, Ice, Lightning, Poison, Necrotic, Radiant,
 Thunder, Force, and Psychic. Immunities prevent damage, weaknesses double it,
 and resistances halve it. Observed interactions become Codex knowledge.

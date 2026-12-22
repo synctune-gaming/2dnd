@@ -54,7 +54,7 @@ Existing healer-support formations remain authoritative.
 
 Random land/sea encounter chance clamps **after** environment, profile, and scale
 composition at 15%. World Events keep their independent 8% cap and are not made
-more frequent by difficulty. Boss fleeing remains prohibited. Quest gates,
+more frequent by difficulty. Boss fleeing (and any `noEscape` encounter) remains prohibited. Quest gates,
 required interactions, social outcomes, crafting success, gathering patterns,
 and the real final Elowen interaction never depend on a profile.
 Tavern/festival activities retain their own tier, wager, fixed challenge and

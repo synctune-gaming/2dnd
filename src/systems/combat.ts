@@ -867,11 +867,12 @@ export function monsterAttack(
   );
 }
 
-/** Attempt to flee from combat. Larger living groups raise the DEX-check DC. */
+/** Attempt to flee from combat. DEX and the hero's initiative bonus help; larger living groups raise the DC. */
 export function attemptFlee(
   dexModifier: number,
   aliveCount: number = 1,
   rules: DifficultyRules = STANDARD_DIFFICULTY_RULES,
+  initiativeBonus: number = 0,
 ): {
   success: boolean;
   message: string;
@@ -881,7 +882,7 @@ export function attemptFlee(
   if (typeof dexModifier !== "number") {
     throw new Error(`[combat] attemptFlee: invalid dexModifier ${dexModifier}`);
   }
-  const roll = rollD20(dexModifier);
+  const roll = rollD20(dexModifier + initiativeBonus);
   const dc = getFleeDC(aliveCount, rules);
   if (roll.total >= dc) {
     return {
