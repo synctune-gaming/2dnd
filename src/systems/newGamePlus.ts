@@ -99,6 +99,7 @@ export function buildNewGamePlus(
     worldEvents: createWorldEventState(newGamePlusSeed(`${state.cycleId}:events`)),
     social, devotion: old.devotion, achievements: old.achievements,
     gathering, crafting: old.crafting, nautical, minigames: old.minigames,
+    puzzles: {}, coliseum: { wonCupIds: [], eternalTier: 0, active: null },
     discoveredFeatureIds: old.discoveredFeatureIds, pendingFeatureRevealIds: [],
     debugDiscoveredFeatureIds: old.debugDiscoveredFeatureIds, debugSuppressedFeatureIds: old.debugSuppressedFeatureIds,
   };

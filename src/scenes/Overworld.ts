@@ -150,6 +150,9 @@ import { QuestFlowManager } from "../managers/questFlow";
 import { DebugCommandSystem, type TimeStepRef } from "../systems/debug";
 import { findAdjacentNpc, findAdjacentAnimal } from "../managers/npc";
 import { DungeonTrapManager } from "../managers/dungeonTraps";
+import { DialogueCamera, type DialogueSubjects } from "../managers/dialogueCamera";
+import { PuzzleManager } from "../managers/puzzles";
+import { ColiseumManager } from "../managers/coliseum";
 import {
   completeNpcQuestInteraction,
   getBlockedQuestEntrance,
@@ -362,6 +365,8 @@ export class OverworldScene extends Phaser.Scene {
   private questFlow!: QuestFlowManager;
   private debugCommandSystem!: DebugCommandSystem;
   private dungeonTrapManager!: DungeonTrapManager;
+  private puzzleManager!: PuzzleManager;
+  private coliseumManager!: ColiseumManager;
   private skillCheckManager!: SkillCheckManager;
   private companionFollowerManager!: CompanionFollowerManager;
   private worldPresentation!: WorldPresentationDirector;
@@ -406,7 +411,7 @@ export class OverworldScene extends Phaser.Scene {
       this,
       this.worldPresentation,
     );
-    this.dialogueSystem = new DialogueSystem(this);
+    this.dialogueSystem = new DialogueSystem(this, new DialogueCamera(this, () => this.getDialogueSubjects()));
     this.specialNpcManager = new SpecialNpcManager(this);
     this.questJournal = new QuestJournalManager(
       this,
@@ -437,6 +442,19 @@ export class OverworldScene extends Phaser.Scene {
       revealAround: (radius) => this.revealAround(radius),
       revealTileSprites: () => this.revealTileSprites(),
       presentRoll: (result, label) => presentSkillDiceResult(this, result, label),
+    });
+    this.puzzleManager = new PuzzleManager(this, {
+      showMessage: (text, color) => this.showMessage(text, color),
+      showTablet: (title, text) => this.dialogueSystem.showQuestDialogue(title, [text], () => undefined),
+      autoSave: () => this.autoSave(),
+      updateHUD: () => this.updateHUD(),
+    });
+    this.coliseumManager = new ColiseumManager(this, {
+      autoSave: () => this.autoSave(),
+      updateHUD: () => this.updateHUD(),
+      showMessage: (text, color) => this.showMessage(text, color),
+      startBattle: (encounter, terrain, hooks) =>
+        this.startBattle(encounter, terrain, false, hooks, "sand"),
     });
     this.worldEventManager = new WorldEventManager(this, {
       autoSave: () => this.autoSave(),
@@ -693,6 +711,8 @@ export class OverworldScene extends Phaser.Scene {
       this.achievementOverlayManager.close();
       this.achievementNotifications.clear();
       this.worldEventManager.clear();
+      this.coliseumManager.clear();
+      this.puzzleManager.clear();
       this.gatheringManager.clear();
       this.minigameManager.clear();
       this.craftingManager.clear();
@@ -727,6 +747,7 @@ export class OverworldScene extends Phaser.Scene {
     )) {
       return;
     }
+    if (this.coliseumManager.resumePending(this.player)) return;
     if (this.worldEventManager.resumePending(
       this.player,
       this.codex,
@@ -1408,6 +1429,8 @@ export class OverworldScene extends Phaser.Scene {
       if (!dungeon) return "???";
       const trapPrompt = this.dungeonTrapManager.getActionPrompt(this.player);
       if (trapPrompt) return trapPrompt;
+      const puzzlePrompt = this.puzzleManager.getActionPrompt(this.player);
+      if (puzzlePrompt) return puzzlePrompt;
       const levelMap = getDungeonLevelMap(dungeon, this.player.position.dungeonLevel);
       const terrain = levelMap[this.player.position.y]?.[this.player.position.x];
       const levelLabel = getDungeonTotalLevels(dungeon) > 1 
@@ -1477,6 +1500,11 @@ export class OverworldScene extends Phaser.Scene {
           ? `${destination.name}  [SPACE] ${getCityPassageVerb(terrain, chunk, destination)}`
           : city.name;
       }
+      if (terrain === Terrain.ArenaGate) {
+        return isNightTime(this.timeStep) ? "Grand Coliseum  Closed until dawn" : "Grand Coliseum  [SPACE] Enter a cup";
+      }
+      const puzzlePrompt = this.puzzleManager.getActionPrompt(this.player);
+      if (puzzlePrompt) return puzzlePrompt;
       const stall = getAdjacentMarketStall(chunk.shops, this.player.position.x, this.player.position.y);
       if (stall) return isCityShopOpen(stall, this.timeStep) ? `${stall.name}  [SPACE] Browse` : `${stall.name}  Closed until dawn`;
       const furnishing = getCityInteriorProp(this.player);
@@ -1644,7 +1672,8 @@ export class OverworldScene extends Phaser.Scene {
     const menuTag = this.overlayManager.getMenuDebugState(this.player);
     const saveSlotTag = this.saveSlotManager?.getDebugState() ?? "";
     const chronicleTag = this.chronicleManager?.getDebugState() ?? "";
-    const worldEventTag = this.worldEventManager?.getDebugState() ?? "";
+    const worldEventTag = (this.worldEventManager?.getDebugState() ?? "")
+      + (this.coliseumManager?.getDebugState(this.player) ?? "");
     const gatheringTag = this.gatheringManager?.getDebugState() ?? "";
     const minigameTag = this.minigameManager.getDebugState();
     const tutorialTag = this.tutorialManager.isTutorialOpen()
@@ -1679,6 +1708,7 @@ export class OverworldScene extends Phaser.Scene {
       || this.questJournal.isOpen()
       || this.chronicleManager?.isOpen()
       || this.worldEventManager.isOpen()
+      || this.coliseumManager.isOpen()
       || this.gatheringManager.isOpen()
       || this.minigameManager.isOpen()
       || this.craftingManager.isOpen()
@@ -2181,6 +2211,11 @@ export class OverworldScene extends Phaser.Scene {
       return;
     }
 
+    if (this.coliseumManager.isOpen()) {
+      this.coliseumManager.update();
+      return;
+    }
+
     if (this.worldEventManager.isOpen()) {
       this.worldEventManager.update();
       return;
@@ -2252,6 +2287,7 @@ export class OverworldScene extends Phaser.Scene {
       const levelMap = getDungeonLevelMap(dungeon, this.player.position.dungeonLevel);
       const terrain = levelMap[newY][newX];
       if (!isWalkable(terrain)) return;
+      if (this.puzzleManager.blocksMoveTo(this.player, newX, newY)) return;
       if (this.dungeonTrapManager.blocksMoveTo(this.player, newX, newY)) {
         this.updateLocationText();
         return;
@@ -2277,6 +2313,7 @@ export class OverworldScene extends Phaser.Scene {
           return;
         }
         this.isMoving = false;
+        this.puzzleManager.handleArrival(this.player);
         this.dungeonTrapManager.scanNearby(this.player);
         this.updateHUD();
         this.updateLocationText();
@@ -2621,6 +2658,10 @@ export class OverworldScene extends Phaser.Scene {
         this.updateLocationText();
         return;
       }
+      if (!this.isMoving && this.puzzleManager.handleAction(this.player)) {
+        this.updateLocationText();
+        return;
+      }
       const levelMap = getDungeonLevelMap(dungeon, this.player.position.dungeonLevel);
       const terrain = levelMap[this.player.position.y]?.[this.player.position.x];
 
@@ -2760,6 +2801,16 @@ export class OverworldScene extends Phaser.Scene {
         this.revealAround();
         this.autoSave();
         this.restartOverworld("change city district");
+        return;
+      }
+
+      if (terrain === Terrain.ArenaGate && !this.isMoving) {
+        if (isNightTime(this.timeStep)) this.showMessage("The coliseum gates are closed until dawn.", "#ff8888");
+        else this.coliseumManager.open(this.player);
+        return;
+      }
+      if (!this.isMoving && this.puzzleManager.handleAction(this.player)) {
+        this.updateLocationText();
         return;
       }
 
@@ -3327,6 +3378,10 @@ export class OverworldScene extends Phaser.Scene {
       this.player,
       (x, y) => this.fogOfWar.isExplored(x, y, this.player),
     );
+    this.puzzleManager.render(
+      this.player,
+      (x, y) => this.fogOfWar.isExplored(x, y, this.player),
+    );
     this.minigameManager.renderVenues(
       this.player,
       (x, y) => this.fogOfWar.isExplored(x, y, this.player),
@@ -3469,6 +3524,10 @@ export class OverworldScene extends Phaser.Scene {
       this.player,
       (x, y) => this.fogOfWar.isExplored(x, y, this.player),
     );
+    this.puzzleManager.render(
+      this.player,
+      (x, y) => this.fogOfWar.isExplored(x, y, this.player),
+    );
   }
 
   // ── Battle / codex / save ───────────────────────────────────────────────
@@ -3507,7 +3566,7 @@ export class OverworldScene extends Phaser.Scene {
       : createSoloEncounter(encounterOrMonster);
     const boss = encounter.members.find((member) => member.monster.isBoss)
       ?.monster;
-    if (boss) {
+    if (boss && !encounter.exhibition) {
       const queued = queueCutscenes(
         this.player.progression,
         getEventCutsceneIds({ type: "bossPre", bossId: boss.id }),
@@ -3711,6 +3770,21 @@ export class OverworldScene extends Phaser.Scene {
     this.questFlow.handleResult(result);
     this.autoSave();
     if (this.queueNewlyTriggeredCutscenes(snapshot).length > 0) this.startNextPendingCutscene();
+  }
+
+  /** The hero and the closest character within arm's reach, in map pixels. */
+  private getDialogueSubjects(): DialogueSubjects | null {
+    const hero = this.playerRenderer?.playerSprite;
+    if (!hero?.active) return null;
+    const speaker = [
+      ...this.cityRenderer.cityNpcSprites,
+      ...this.cityRenderer.cityAnimals,
+      ...this.specialNpcManager.specialNpcSprites,
+    ].filter((sprite) => sprite.active)
+      .map(({ x, y }) => ({ x, y, distance: Math.hypot(x - hero.x, y - hero.y) }))
+      .filter(({ distance }) => distance <= TILE_SIZE * 2)
+      .sort((left, right) => left.distance - right.distance)[0];
+    return { hero: { x: hero.x, y: hero.y }, speaker };
   }
 
   private canShowNotifications(): boolean {

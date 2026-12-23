@@ -294,6 +294,7 @@ const THALASSAR_PEARL = parseAsciiMap("Pearl Deeps", [
 ], LEGEND);
 
 export const COLISEUM_CITY_ID = "colossea_city";
+export const COLISEUM_CHUNK_INDEX = 1;
 
 export const THEMED_CITIES: readonly CityData[] = [
   {
@@ -369,7 +370,7 @@ export const THEMED_CITIES: readonly CityData[] = [
     mapData: ELDERHOLLOW, spawnX: 10, spawnY: 13, connections: NORTH_SOUTH,
     shops: [
       { type: "general", name: "Rootcellar Goods", x: 3, y: 4, shopItems: ["potion", "ether", "wildHerbs"] },
-      { type: "magic", name: "Sapwright's Still", x: 16, y: 4, shopItems: ["potion", "greaterPotion", "elderBark"] },
+      { type: "magic", name: "Sapwright's Still", x: 16, y: 4, shopItems: ["potion", "greaterPotion", "wildHerbs"] },
       { type: "inn", name: "The Burrow", x: 4, y: 11, shopItems: [], floors: 2 },
       { type: "weapon", name: "Knot & Bow", x: 15, y: 11, shopItems: ["huntingBow", "shortSword"] },
     ],

@@ -9,7 +9,6 @@ import { getOrCreateNpcTexture } from "./npcTextures";
 import type {
   CutsceneActorCue,
   CutsceneBackdrop,
-  CutsceneCameraCue,
   CutsceneEffect,
   CutsceneId,
   CutscenePresentation,
@@ -30,6 +29,9 @@ import {
   acquireHeroTexture,
   type HeroTextureLease,
 } from "./heroTextures";
+import {
+  getMovePeakScale, planCutsceneMove, STAGE_SLOT_X, type CutsceneMove,
+} from "../systems/cameraShots";
 import { buildCutsceneScenery } from "../systems/cutsceneScenery";
 import { drawCutsceneScenery } from "./cutsceneBackdrop";
 import { CutsceneDialogueRenderer } from "./cutsceneDialogue";
@@ -43,14 +45,6 @@ interface RenderedActor {
   heroTextureLease?: HeroTextureLease;
 }
 
-const ACTOR_X: Record<CutsceneActorCue["slot"], number> = {
-  farLeft: 70,
-  left: 180,
-  center: 320,
-  right: 460,
-  farRight: 570,
-};
-
 function displayName(actor: CutsceneActorCue, player: PlayerState): string {
   return actor.label.replace("{hero}", player.name);
 }
@@ -58,6 +52,8 @@ function displayName(actor: CutsceneActorCue, player: PlayerState): string {
 export class CutsceneRenderer implements CutscenePresentationAdapter {
   private readonly root: Phaser.GameObjects.Container;
   private readonly worldRoot: Phaser.GameObjects.Container;
+  private readonly cameraRig: Phaser.GameObjects.Container;
+  private cameraPeakScale = 1;
   private readonly background: Phaser.GameObjects.Graphics;
   private readonly effects: Phaser.GameObjects.Container;
   private readonly actorsLayer: Phaser.GameObjects.Container;
@@ -99,8 +95,9 @@ export class CutsceneRenderer implements CutscenePresentationAdapter {
       this.effects,
       this.actorsLayer,
     ]);
+    this.cameraRig = scene.add.container(0, 0, [this.worldRoot]);
     this.root = scene.add.container(0, 0, [
-      this.worldRoot,
+      this.cameraRig,
       this.textLayer,
       this.fade,
     ]).setDepth(100);
@@ -131,10 +128,16 @@ export class CutsceneRenderer implements CutscenePresentationAdapter {
     const presentation: CutscenePresentation = step.presentation ?? {
       backdrop: "stars",
       actors: [],
-      camera: { focus: "center" },
       effect: "none",
     };
     this.currentPresentation = presentation;
+    const speakerId = step.type === "dialogue" ? step.speakerActorId : undefined;
+    const move = planCutsceneMove(
+      presentation.camera,
+      presentation.actors?.find(({ id }) => id === speakerId)?.slot,
+      index,
+    );
+    this.cameraPeakScale = getMovePeakScale(move);
     this.dialogue.present(step);
     this.drawBackdrop(presentation.backdrop);
     const effect = presentation.effect ?? "none";
@@ -142,7 +145,7 @@ export class CutsceneRenderer implements CutscenePresentationAdapter {
       + ((presentation.actors ?? []).some(isBossPlacement) ? ":boss" : "")
       + (getAccessibilityPreferences().reducedMotion ? ":immediate" : "");
     this.syncActors(presentation.actors ?? [], effect);
-    this.applyCamera(presentation.camera ?? { focus: "center" });
+    this.applyCamera(move);
     this.applyEffect(effect);
     this.presentActorStates(presentation.actors ?? [], effect);
     if (presentation.audioCue) {
@@ -172,7 +175,8 @@ export class CutsceneRenderer implements CutscenePresentationAdapter {
     this.actorAnimations = new ActorAnimationDirector(this.scene);
     this.currentBackdrop = null;
     this.sceneryReport = "";
-    this.worldRoot.setPosition(0, 0).setScale(1);
+    this.worldRoot.setPosition(0, 0);
+    this.cameraRig.setPosition(0, 0).setScale(1);
   }
 
   cleanup(): void {
@@ -243,7 +247,7 @@ export class CutsceneRenderer implements CutscenePresentationAdapter {
     for (const placement of placements) {
       const existingActor = this.actors.get(placement.id);
       const actor = existingActor ?? this.createActor(placement);
-      const targetX = ACTOR_X[placement.slot];
+      const targetX = STAGE_SLOT_X[placement.slot];
       actor.label.setText(displayName(placement, this.player));
       const targetY = this.actorY(placement, actor);
       this.updateActorVisual(placement, actor);
@@ -289,7 +293,7 @@ export class CutsceneRenderer implements CutscenePresentationAdapter {
   }
 
   private actorY(placement: CutsceneActorCue, actor: RenderedActor): number {
-    const zoom = getAccessibilityPreferences().reducedMotion ? 1 : this.currentPresentation?.camera?.zoom ?? 1;
+    const zoom = getAccessibilityPreferences().reducedMotion ? 1 : this.cameraPeakScale;
     return Math.min(292, (this.dialogue.panelTop - 12) / Math.max(1, zoom)
       - (actor.label.y + actor.label.height) * (placement.scale ?? 1));
   }
@@ -472,18 +476,25 @@ export class CutsceneRenderer implements CutscenePresentationAdapter {
     }
   }
 
-  private applyCamera(camera: CutsceneCameraCue): void {
+  private applyCamera(move: CutsceneMove): void {
+    this.worldRoot.setPosition(0, 0);
     if (getAccessibilityPreferences().reducedMotion) {
-      this.worldRoot.setPosition(0, 0).setScale(1);
+      this.cameraRig.setPosition(0, 0).setScale(1);
       return;
     }
-    const targetX = GAME_WIDTH / 2 - ACTOR_X[camera.focus];
+    if (move.from) this.cameraRig.setPosition(move.from.x, move.from.y).setScale(move.from.scale);
+    const version = this.presentationVersion;
     this.trackTween(this.scene.tweens.add({
-      targets: this.worldRoot,
-      x: targetX,
-      scale: camera.zoom ?? 1,
-      duration: camera.durationMs ?? 280,
+      targets: this.cameraRig,
+      ...move.settle,
+      duration: move.settleMs,
       ease: "Sine.InOut",
+      onComplete: () => {
+        if (this.disposed || version !== this.presentationVersion) return;
+        this.trackTween(this.scene.tweens.add({
+          targets: this.cameraRig, ...move.drift, duration: move.driftMs, ease: "Sine.Out",
+        }));
+      },
     }));
   }
 

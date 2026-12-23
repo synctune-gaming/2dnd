@@ -754,6 +754,12 @@ export function getNpcTemplate(id: string): NpcTemplate | undefined {
  * Build deterministic NPC colour overrides for a given city + index.
  * Uses simple hashing so each NPC always looks the same on repeat visits.
  */
+/** Gravenrest is a city of the kindly dead; Thalassar's people have lived under the sea for centuries. */
+const CITY_SKIN_COLORS: Readonly<Record<string, readonly number[]>> = {
+  gravenrest_city: [0x8fae86, 0x9db59a, 0x7f9f8e, 0xa9b8a4],
+  thalassar_city: [0x8fc7c4, 0x7fb3cf, 0xa3d3c0, 0x8c9fd6],
+};
+
 export function getNpcColors(cityId: string, index: number): {
   skinColor: number;
   hairColor: number;
@@ -765,8 +771,9 @@ export function getNpcColors(cityId: string, index: number): {
     hash = ((hash << 5) - hash + cityId.charCodeAt(i)) | 0;
   }
   const abs = Math.abs(hash);
+  const skins = CITY_SKIN_COLORS[cityId] ?? NPC_SKIN_COLORS;
   return {
-    skinColor: NPC_SKIN_COLORS[abs % NPC_SKIN_COLORS.length],
+    skinColor: skins[abs % skins.length]!,
     hairColor: NPC_HAIR_COLORS[(abs >> 4) % NPC_HAIR_COLORS.length],
     dressColor: NPC_DRESS_COLORS[(abs >> 8) % NPC_DRESS_COLORS.length],
   };

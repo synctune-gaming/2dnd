@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CITIES, getCityChunk, getCityChunkCount, getCityChunkMap, getCityConnectionAt } from "../src/data/cities";
-import { isWalkable } from "../src/data/map";
+import { isCityPassage, isWalkable } from "../src/data/map";
 import { MAP_HEIGHT, MAP_WIDTH, Terrain } from "../src/data/mapTypes";
 import { getItem } from "../src/data/items";
 import { INTERIOR_STUDIES } from "../src/data/interiorBooks";
@@ -32,7 +32,10 @@ describe("explorable city rooms", () => {
         expect(room.mapData.every((row) => row.length === MAP_WIDTH)).toBe(true);
         const reached = reachable(room.mapData, room.spawnX, room.spawnY);
         expect(reached.size, room.name).toBeGreaterThan(80);
-        expect(reached.has("10,13"), room.name).toBe(true);
+        const upper = room.interior!.kind === "upper";
+        expect(reached.has("10,13"), room.name).toBe(!upper);
+        expect(room.mapData.flat().includes(Terrain.CityStairs), room.name)
+          .toBe(upper || rooms.some((other) => other.interior!.id === `${room.interior!.id}:floor1`));
         for (const prop of room.interior!.props.filter((entry) => entry.reward)) {
           expect([[0, 1], [1, 0], [0, -1], [-1, 0]].some(([dx, dy]) =>
             reached.has(`${prop.x + dx!},${prop.y + dy!}`)), prop.id).toBe(true);
@@ -50,7 +53,7 @@ describe("explorable city rooms", () => {
         const chunk = getCityChunk(city, index)!;
         const reached = reachable(chunk.mapData, chunk.spawnX, chunk.spawnY);
         for (const connection of city.connections.filter((entry) => entry.fromChunkIndex === index)) {
-          expect(chunk.mapData[connection.fromY]?.[connection.fromX], city.id).toBe(Terrain.CityGate);
+          expect(isCityPassage(chunk.mapData[connection.fromY]?.[connection.fromX]), city.id).toBe(true);
           expect(reached.has(`${connection.fromX},${connection.fromY}`), `${city.id}:${index}`).toBe(true);
           const destination = getCityChunkMap(city, connection.toChunkIndex);
           expect(isWalkable(destination[connection.toY]![connection.toX]!), city.id).toBe(true);
@@ -88,7 +91,12 @@ describe("explorable city rooms", () => {
         const chunk = getCityChunk(city, index)!;
         if (chunk.interior) continue;
         const reached = reachable(chunk.mapData, chunk.spawnX, chunk.spawnY);
-        for (const shop of chunk.shops.filter((entry) => entry.type !== "stable")) {
+        for (const shop of chunk.shops.filter((entry) => entry.venue === "stall")) {
+          expect(chunk.mapData[shop.y - 1]![shop.x], `${city.id}:${shop.name}`).toBe(Terrain.MarketStall);
+          expect(reached.has(`${shop.x},${shop.y}`), `${city.id}:${shop.name}:counter`).toBe(true);
+          expect(getCityConnectionAt(city, index, shop.x, shop.y), shop.name).toBeUndefined();
+        }
+        for (const shop of chunk.shops.filter((entry) => entry.type !== "stable" && entry.venue !== "stall")) {
           const connection = getCityConnectionAt(city, index, shop.x, shop.y);
           const room = connection && getCityChunk(city, connection.toChunkIndex);
           expect(room?.interior?.kind, `${city.id}:${shop.name}`).toBe("shop");
@@ -107,7 +115,8 @@ describe("explorable city rooms", () => {
               }
               if (index === 0) {
                 for (const npc of CITY_NPCS[city.id] ?? []) {
-                  if (npc.shopIndex !== undefined && chunk.shops[npc.shopIndex]?.type !== "stable") continue;
+                  if (npc.shopIndex !== undefined && chunk.shops[npc.shopIndex]?.type !== "stable"
+                    && chunk.shops[npc.shopIndex]?.venue !== "stall") continue;
                   expect(x === npc.x && y === npc.y, `${city.id}:${npc.questNpcId ?? npc.templateId}`).toBe(false);
                 }
               }
@@ -133,8 +142,11 @@ describe("explorable city rooms", () => {
         expect(kinds.has("candle")).toBe(true);
         const reached = reachable(room.mapData, room.spawnX, room.spawnY);
         expect(reached.has("10,12")).toBe(true);
-        expect(reached.has("10,13")).toBe(true);
-        if (room.shops.length) expect(reached.has("10,6")).toBe(true);
+        expect(reached.has("10,13")).toBe(room.interior!.kind !== "upper");
+        for (const shop of room.shops) {
+          expect(reached.has(`${shop.x},${shop.y}`), `${city.id}:${shop.name}`).toBe(true);
+        }
+        expect(room.interior!.props.filter(({ kind }) => kind === "counter")).toHaveLength(room.shops.length);
         if (room.interior!.kind === "library") {
           for (const [x, y] of [[6, 8], [7, 8], [8, 8], [9, 8], [9, 7], [10, 7], [11, 7], [12, 7], [13, 7]]) {
             expect(reached.has(`${x},${y}`), `${city.id}:library-aisle:${x},${y}`).toBe(true);

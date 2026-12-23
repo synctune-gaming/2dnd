@@ -154,6 +154,11 @@ function drawPath(art: PixelSurface, color: number, variant: number): void {
 
 function drawWater(art: PixelSurface, spec: TerrainArtSpec): void {
   const color = WORLD_ART_COLORS[spec.terrain];
+  const quay = getCityThemeLook(spec.theme);
+  if (quay) {
+    drawQuayedWater(art, spec, color, quay.wallColor);
+    return;
+  }
   for (let y = 0; y < 32; y++) {
     const offset = Math.round(Math.sin((y + spec.variant * 4) * 0.55) * 3);
     art.rect((y * 7 + spec.variant * 3) % 32, y, y % 3 === 0 ? 9 : 3, 1,
@@ -170,6 +175,27 @@ function drawWater(art: PixelSurface, spec: TerrainArtSpec): void {
         || ((spec.edges & 8) !== 0 && x === edge + offset)
         || ((spec.edges & 2) !== 0 && x === 31 - edge + offset)) art.pixel(x, y, 0xb7d5cc);
     }
+  }
+}
+
+/** City canals run between dressed stone rather than a wild shore. */
+function drawQuayedWater(art: PixelSurface, spec: TerrainArtSpec, water: number, stone: number): void {
+  art.rect(0, 0, 32, 32, water);
+  for (let y = 3; y < 32; y += 5) {
+    const x = (y * 7 + spec.variant * 9) % 22;
+    art.rect(x, y, 9, 1, shade(water, 26));
+    art.rect((x + 15) % 28, y + 2, 5, 1, shade(water, -20));
+  }
+  const side = shade(stone, -30);
+  if (spec.edges & 1) { art.rect(0, 0, 32, 4, stone); art.rect(0, 0, 32, 1, shade(stone, 34)); art.rect(0, 4, 32, 5, side); art.rect(0, 9, 32, 1, shade(water, -40)); }
+  if (spec.edges & 4) { art.rect(0, 28, 32, 4, shade(stone, 14)); art.rect(0, 27, 32, 1, shade(water, 46)); }
+  if (spec.edges & 8) { art.rect(0, 0, 4, 32, stone); art.rect(0, 0, 1, 32, shade(stone, 34)); art.rect(4, 0, 2, 32, side); }
+  if (spec.edges & 2) { art.rect(28, 0, 4, 32, stone); art.rect(26, 0, 2, 32, side); }
+  const seams = shade(stone, -46);
+  for (let seam = 7; seam < 32; seam += 12) {
+    if (spec.edges & 5) { if (spec.edges & 1) art.rect(seam, 0, 1, 9, seams); if (spec.edges & 4) art.rect(seam, 28, 1, 4, seams); }
+    if (spec.edges & 8) art.rect(0, seam, 5, 1, seams);
+    if (spec.edges & 2) art.rect(27, seam, 5, 1, seams);
   }
 }
 

@@ -26,6 +26,7 @@ const ARMOR_EXPECTATIONS = [
   ["shadowCloak", [Piercing]],
   ["tundraPelt", [Bludgeoning]],
   ["swampMantle", [Slashing]],
+  ["gladiatorHarness", [Slashing, Piercing]],
 ] as const;
 
 function actor(): PlayerState {

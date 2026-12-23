@@ -114,7 +114,8 @@ export function drawBuildingExterior(
     } else {
       for (let row = 0; row < 6 + rise / 5; row++) {
         for (let column = 0; column < Math.floor(w / 15); column++) {
-          graphics.fillRect(x + 9 + column * 15 + row % 2 * 5, eave + 4 + row * 5, 8, 1);
+          const left = x + 9 + column * 15 + row % 2 * 5;
+          graphics.fillRect(left, eave + 4 + row * 5, Math.min(8, x + w - 8 - left), 1);
         }
       }
     }

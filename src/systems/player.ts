@@ -73,6 +73,8 @@ import {
 } from "./nauticalState";
 import { createMinigameState } from "./minigameState";
 import type { MinigameState } from "./minigameTypes";
+import type { PuzzleStates } from "./puzzles";
+import type { ColiseumState } from "./coliseum";
 import {
   createFeatureDiscoveryProgress,
   type FeatureDiscoveryProgress,
@@ -134,6 +136,8 @@ export interface PlayerProgression {
   crafting: CraftingState; // known recipes, atomic transactions, statistics, and history
   nautical: NauticalState; // boats, ports, routes, sea discovery, and pending travel
   minigames: MinigameState; // exact social challenge sessions, economy ledger, and personal records
+  puzzles: PuzzleStates; // touched puzzle ID -> progress and solved flag
+  coliseum: ColiseumState; // cups won, endless tier and the run in progress
   discoveredFeatureIds: FeatureDiscoveryProgress["discoveredFeatureIds"];
   pendingFeatureRevealIds: FeatureDiscoveryProgress["pendingFeatureRevealIds"];
   debugDiscoveredFeatureIds: FeatureDiscoveryProgress["debugDiscoveredFeatureIds"];
@@ -347,6 +351,8 @@ export function createPlayer(
       crafting: createCraftingState(),
       nautical: createNauticalState(),
       minigames: createMinigameState(trapSeed),
+      puzzles: {},
+      coliseum: { wonCupIds: [], eternalTier: 0, active: null },
       ...featureDiscovery,
     },
     lastTownX: 2,       // Willowdale default

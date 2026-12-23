@@ -25,6 +25,7 @@ import { applySocialMutation } from "./reputation";
 import { consumeSocialAchievementHooks } from "./achievements";
 import { getCampaignDifficultyRules, scaleReward } from "./difficulty";
 import { createSeededRandom } from "../utils/seededRandom";
+import { isPuzzleFloor } from "./puzzles";
 
 interface TrapCandidate {
   x: number;
@@ -118,6 +119,7 @@ function buildTrapCandidates(
   for (let y = 0; y < mapData.length; y++) {
     for (let x = 0; x < mapData[y].length; x++) {
       if (mapData[y][x] !== Terrain.DungeonFloor) continue;
+      if (isPuzzleFloor(dungeon.id, level, x, y)) continue;
       if (Math.abs(x - spawn.x) + Math.abs(y - spawn.y) <= 1) continue;
       if (hasAdjacentTerrain(mapData, x, y, transitionTerrains)) continue;
       candidates.push({
@@ -484,7 +486,7 @@ export function getTrapDropDestination(
 ): TrapDropDestination | null {
   if (!player.position.inDungeon) return null;
   const dungeon = getDungeon(player.position.dungeonId);
-  if (!dungeon) return null;
+  if (!dungeon || dungeon.ascending) return null;
   const nextLevel = player.position.dungeonLevel + 1;
   if (nextLevel >= getDungeonTotalLevels(dungeon)) return null;
   const spawn = getDungeonLevelSpawn(dungeon, nextLevel);

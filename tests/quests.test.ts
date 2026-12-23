@@ -674,7 +674,7 @@ describe("quest data integrity", () => {
     const campaignCityIds = CITIES
       .filter((city) => isIslandCityAvailable(city.id, null))
       .map((city) => city.id)
-      .filter((cityId) => cityId !== "tidehaven_city");
+      .filter((cityId) => cityId !== "tidehaven_city" && !getCity(cityId)!.theme);
     expect(new Set(cityNpcCounts.keys())).toEqual(
       new Set(campaignCityIds),
     );
@@ -808,9 +808,9 @@ describe("quest data integrity", () => {
         ]);
       }
     }
-    expect(CITIES.filter((city) => isIslandCityAvailable(city.id, null))).toHaveLength(13);
-    expect(CITIES).toHaveLength(14);
-    expect(DUNGEONS).toHaveLength(4);
+    expect(CITIES.filter((city) => isIslandCityAvailable(city.id, null))).toHaveLength(20);
+    expect(CITIES).toHaveLength(21);
+    expect(DUNGEONS).toHaveLength(8);
     expect(QUEST_DANGER_RULES.length).toBeGreaterThan(0);
   });
 

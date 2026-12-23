@@ -318,7 +318,7 @@ export const CHESTS: ChestData[] = [
   {
     id: "briar_side_chest", itemId: "wildHerbs", x: 7, y: 1,
     location: { type: "dungeon", dungeonId: "briar_labyrinth", dungeonLevel: 1 },
-    bonusItems: [{ itemId: "potion", quantity: 2 }],
+    bonusItems: [{ itemId: "sunleaf", quantity: 2 }],
   },
   {
     id: "briar_deep_chest", itemId: "trapKit", x: 18, y: 9,
@@ -378,7 +378,7 @@ export const CHESTS: ChestData[] = [
   {
     id: "stormspire_hall_chest", itemId: "greaterPotion", x: 15, y: 7,
     location: { type: "dungeon", dungeonId: "stormspire_tower", dungeonLevel: 0 },
-    bonusItems: [{ itemId: "ether", quantity: 1 }],
+    bonusItems: [{ itemId: "wildHerbs", quantity: 3 }],
   },
   {
     id: "stormspire_gallery_chest", itemId: "stormcallerRod", x: 9, y: 7,

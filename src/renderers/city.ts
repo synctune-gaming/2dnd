@@ -460,7 +460,8 @@ export class CityRenderer {
       if (!isExplored(x, y)) continue;
       const visual = resolveCityShopkeeperVisual(city, chunkIndex, shop);
       const texture = this.getOrCreateNpcTexture(visual.template, visual.skinColor, visual.hairColor, visual.dressColor);
-      this.cityNpcSprites.push(this.scene.add.sprite((x + 0.5) * TILE_SIZE, (y + 0.7) * TILE_SIZE, texture).setDepth(11));
+      this.cityNpcSprites.push(this.scene.add.sprite((x + 0.5) * TILE_SIZE, (y + 0.7) * TILE_SIZE, texture)
+        .setDepth(8.5).setName("city-market-vendor"));
       this.cityNpcData.push({ templateId: visual.template.id, job: "merchant", x, y, moves: false, shopIndex });
     }
   }
