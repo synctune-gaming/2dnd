@@ -18,6 +18,8 @@ const HERO_DEPTH = 10;
 /** Above ordinary roofs, so a tower is never cut by the house behind it. */
 const TOWER_DEPTH = 14.1;
 const ROOF_PARALLAX = 3;
+const ART_OVERHANG = 16;
+const ROOF_OVERHANG = 48;
 
 /** True when the hero stands on street hidden behind the storeys rising above a building's footprint. */
 export function isBehindBuilding(building: CityBuildingData, tileX: number, tileY: number): boolean {
@@ -61,16 +63,19 @@ export class CityDepthRenderer {
     const sprites: Phaser.GameObjects.Sprite[] = [];
     for (const { building, graphics } of renderTallBuildings(this.scene, buildings, explored, biome, theme)) {
       const key = claimTextureKey(graphics.name);
-      const width = MAP_WIDTH * TILE_SIZE;
-      const height = MAP_HEIGHT * TILE_SIZE;
-      graphics.generateTexture(key, width, height);
+      graphics.generateTexture(key, MAP_WIDTH * TILE_SIZE, MAP_HEIGHT * TILE_SIZE);
       graphics.destroy();
       const bounds = getCityBuildingBounds(building);
       const split = bounds.y + bounds.height - 38;
+      // Drawing only the building keeps transparent map-sized layers off software renderers.
+      const left = Math.max(0, bounds.x - ART_OVERHANG);
+      const right = Math.min(MAP_WIDTH * TILE_SIZE, bounds.x + bounds.width + ART_OVERHANG);
+      const top = Math.max(0, bounds.y - (bounds.rise ?? 0) - ROOF_OVERHANG);
+      const bottom = Math.min(MAP_HEIGHT * TILE_SIZE, bounds.y + bounds.height + ART_OVERHANG);
       const street = this.scene.add.sprite(0, 0, key).setOrigin(0, 0).setDepth(9)
-        .setCrop(0, split, width, height - split).setName("city-tower-base");
+        .setCrop(left, split, right - left, bottom - split).setName("city-tower-base");
       const upper = this.scene.add.sprite(0, 0, key).setOrigin(0, 0).setDepth(TOWER_DEPTH + building.y / 100)
-        .setCrop(0, 0, width, split).setName("city-tower-upper");
+        .setCrop(left, top, right - left, split - top).setName("city-tower-upper");
       sprites.push(street, upper);
       this.towers.push({ sprite: upper, covers: (x, y) => isBehindBuilding(building, x, y) });
     }
