@@ -16,7 +16,10 @@ import {
   getChestAt,
   getTownBiome,
   hasSparkleAt,
+  getCityConnectionAt,
+  isCityPassage,
   Terrain,
+  type CityChunk,
   type WorldChunk,
 } from "../data/map";
 import { getTimePeriod, TimePeriod, PERIOD_TINT } from "../systems/daynight";
@@ -42,12 +45,18 @@ import { DungeonLightingRenderer } from "./dungeonLighting";
 import { renderCityLandmarks } from "./cityLandmarks";
 import { renderCityBuildings } from "./buildings";
 import { AmbienceRenderer } from "./ambience";
+import { CityDepthRenderer } from "./cityDepth";
+import { getCityGround, getCityThemeLook } from "../systems/cityThemes";
 import { planAmbientLife } from "../systems/ambientLife";
 import { createSignpostArt } from "../systems/cityArt";
 import { getSignpostTiles } from "../systems/regions";
 import { getWorldCityArtProfile } from "../systems/worldCityArt";
 import { WorldCityRenderer, getWorldCityGroundTexture } from "./worldCities";
 import { createPixelTexture } from "./pixelTexture";
+
+const STREET_LIGHTS: ReadonlyMap<Terrain, number> = new Map([
+  [Terrain.GasLamp, 0xffe39a], [Terrain.Brazier, 0xff9a4a], [Terrain.Crystal, 0x9fe6ef],
+]);
 
 /** Shop-type → carpet texture key. */
 const SHOP_CARPET_TEX: Record<string, string> = {
@@ -71,6 +80,17 @@ function blendTints(a: number, b: number): number {
   const g = Math.round(gA * 0.75 + gB * 0.25);
   const bl = Math.round(bA * 0.75 + bB * 0.25);
   return (r << 16) | (g << 8) | bl;
+}
+
+function multiplyTints(a: number, b: number): number {
+  const channel = (shift: number): number => Math.round((((a >> shift) & 0xff) * ((b >> shift) & 0xff)) / 0xff) << shift;
+  return channel(16) | channel(8) | channel(0);
+}
+
+/** Short direction shown beside a passage when the hero is near it. */
+function getPassageLabel(terrain: Terrain, chunk: CityChunk, destination: CityChunk | undefined): string {
+  if (terrain === Terrain.CityStairs) return (destination?.interior?.floor ?? 0) > (chunk.interior?.floor ?? 0) ? "UP" : "DOWN";
+  return terrain === Terrain.CityGate ? "ENTER" : "RIDE";
 }
 
 /** Biome decoration particle configs keyed by terrain. */
@@ -144,6 +164,10 @@ export class MapRenderer {
   private readonly dungeonLighting: DungeonLightingRenderer;
   private readonly worldCities: WorldCityRenderer;
   private insideRoom = false;
+  /** Roots, rock or sea overhead keep the weather out of a street. */
+  private sheltered = false;
+  private themeLight = 0xffffff;
+  private readonly cityDepth: CityDepthRenderer;
   biomeDecoEmitters: Phaser.GameObjects.Particles.ParticleEmitter[] = [];
   private surfaceSprites: Phaser.GameObjects.Sprite[] = [];
   private buildingGraphics: Phaser.GameObjects.Graphics[] = [];
@@ -165,6 +189,7 @@ export class MapRenderer {
     this.dungeonLighting = new DungeonLightingRenderer(scene);
     this.worldCities = new WorldCityRenderer(scene);
     this.ambience = new AmbienceRenderer(scene);
+    this.cityDepth = new CityDepthRenderer(scene);
   }
 
   // ── Public API ──────────────────────────────────────────────────────────
@@ -194,6 +219,8 @@ export class MapRenderer {
     this.dungeonLighting.clear();
     this.worldCities.clear();
     this.insideRoom = false;
+    this.sheltered = false;
+    this.themeLight = 0xffffff;
     this.labelLayer?.destroy(true);
     this.labelLayer = null;
     this.labelRows = [];
@@ -226,6 +253,7 @@ export class MapRenderer {
   }
 
   private clearSurfaces(): void {
+    this.cityDepth.clear();
     for (const sprite of this.surfaceSprites) sprite.destroy();
     this.surfaceSprites = [];
     for (const graphics of this.buildingGraphics) graphics.destroy();
@@ -236,12 +264,17 @@ export class MapRenderer {
     this.bakedTextureKeys = [];
   }
 
+  private claimBakedTexture(name: string): string {
+    const key = `city-buildings-${name}-${++this.bakeSequence}`;
+    this.bakedTextureKeys.push(key);
+    return key;
+  }
+
   /** Bake vector building layers into sprites so the shared day/night tint reaches them. */
   private bakeBuildingLayers(layers: readonly Phaser.GameObjects.Graphics[]): void {
     for (const layer of layers) {
-      const key = `city-buildings-${layer.name}-${++this.bakeSequence}`;
+      const key = this.claimBakedTexture(layer.name);
       layer.generateTexture(key, MAP_WIDTH * TILE_SIZE, MAP_HEIGHT * TILE_SIZE);
-      this.bakedTextureKeys.push(key);
       this.surfaceSprites.push(this.scene.add.sprite(0, 0, key).setOrigin(0, 0)
         .setDepth(layer.depth).setName(layer.name));
       layer.destroy();
@@ -324,6 +357,7 @@ export class MapRenderer {
         this.reflowMapLabels();
       }
       this.revealCityTiles(player, isExplored);
+      this.cityDepth.update(player.position.x, player.position.y);
     } else {
       this.revealOverworldTiles(player, isExplored);
     }
@@ -334,7 +368,8 @@ export class MapRenderer {
     const period = player.position.inDungeon ? TimePeriod.Dungeon : getTimePeriod(timeStep);
     const dayTint = PERIOD_TINT[period];
     const weatherTint = WEATHER_TINT[weatherState.current];
-    const tint = this.insideRoom ? 0xffefd2 : blendTints(dayTint, weatherTint);
+    const tint = this.insideRoom ? 0xffefd2
+      : multiplyTints(blendTints(dayTint, this.sheltered ? 0xffffff : weatherTint), this.themeLight);
     for (const row of this.tileSprites) {
       for (const sprite of row) {
         sprite.setTint(tint);
@@ -369,7 +404,7 @@ export class MapRenderer {
 
     const w = MAP_WIDTH * TILE_SIZE;
     const h = MAP_HEIGHT * TILE_SIZE;
-    const weather = this.insideRoom ? WeatherType.Clear : weatherState.current;
+    const weather = this.insideRoom || this.sheltered ? WeatherType.Clear : weatherState.current;
 
     if (weather === WeatherType.Clear) return;
 
@@ -526,7 +561,7 @@ export class MapRenderer {
     this.dungeonLighting.render(levelMap, player.position.dungeonLevel, isExplored);
 
     // Dungeon name label
-    const levelLabel = (dungeon.levels?.length ?? 0) > 0 ? ` (Level ${player.position.dungeonLevel + 1})` : "";
+    const levelLabel = (dungeon.levels?.length ?? 0) > 0 ? ` (${dungeon.ascending ? "Floor" : "Level"} ${player.position.dungeonLevel + 1})` : "";
     const title = this.scene.add
       .text(MAP_WIDTH * TILE_SIZE / 2, 4, `${dungeon.name}${levelLabel}`, {
         fontSize: "10px",
@@ -560,9 +595,8 @@ export class MapRenderer {
             x,
             y,
           );
-          const label = connection && connection.toLevel < connection.fromLevel
-            ? "UP"
-            : "DOWN";
+          const deeper = !connection || connection.toLevel > connection.fromLevel;
+          const label = deeper === !!dungeon.ascending ? "UP" : "DOWN";
           this.scene.add
             .text(x * TILE_SIZE + TILE_SIZE / 2, y * TILE_SIZE - 4, label, {
               fontSize: "8px",
@@ -610,7 +644,7 @@ export class MapRenderer {
     this.addMapLabel(cityTitle, "city-location-name", MAP_WIDTH * TILE_SIZE - 32);
     const shops = chunk.shops;
 
-    const cityBiome = getTownBiome(city.chunkX, city.chunkY, city.tileX, city.tileY);
+    const cityBiome = getCityGround(city);
     const biomeFloorTex = `tile_${cityBiome}`;
     // Build carpet map from shop types
     const shopCarpetMap = new Map<string, string>();
@@ -624,7 +658,7 @@ export class MapRenderer {
       for (let x = 0; x < MAP_WIDTH; x++) {
         const explored = isExplored(x, y);
         const terrain = cityMap[y][x];
-        let texKey = explored ? getOrCreateCityTerrainTexture(this.scene, chunk, x, y, cityBiome) : "tile_fog";
+        let texKey = explored ? getOrCreateCityTerrainTexture(this.scene, chunk, x, y, cityBiome, city.theme) : "tile_fog";
         if (explored && terrain === Terrain.Carpet) {
           const carpetOverride = shopCarpetMap.get(`${x},${y}`);
           if (carpetOverride) texKey = carpetOverride;
@@ -652,10 +686,13 @@ export class MapRenderer {
             })
             .setOrigin(0.5, 1);
         }
-        if (!chunk.interior && cityMap[y][x] === Terrain.CityGate && isExplored(x, y)
+        const passage = cityMap[y]![x]!;
+        if (isCityPassage(passage) && !(chunk.interior && passage === Terrain.CityGate) && isExplored(x, y)
           && Math.abs(player.position.x - x) + Math.abs(player.position.y - y) <= 3) {
+          const connection = getCityConnectionAt(city, player.position.cityChunkIndex, x, y);
+          const label = getPassageLabel(passage, chunk, connection && getCityChunk(city, connection.toChunkIndex));
           this.scene.add
-            .text(x * TILE_SIZE + TILE_SIZE / 2, y * TILE_SIZE + TILE_SIZE + 4, "ENTER", {
+            .text(x * TILE_SIZE + TILE_SIZE / 2, y * TILE_SIZE + TILE_SIZE + 4, label, {
               fontSize: "8px",
               fontFamily: "monospace",
               color: "#ffd966",
@@ -683,7 +720,7 @@ export class MapRenderer {
 
     if (chunk.interior) {
       this.interiors.render(player, chunk, this.interactInterior);
-      cityRenderer.spawnInteriorShopkeeper(city, chunk, this.interactInterior);
+      cityRenderer.spawnInteriorShopkeepers(city, chunk, this.interactInterior);
       return;
     }
 
@@ -694,8 +731,25 @@ export class MapRenderer {
         (x + 0.5) * TILE_SIZE, (y + 0.5) * TILE_SIZE, getInteriorPropTexture("rug"),
       ).setDisplaySize(TILE_SIZE, TILE_SIZE).setDepth(1).setName("city-walkthrough-rug"));
     this.surfaceSprites.push(...renderCityLandmarks(this.scene, cityMap, isExplored, (sprite) => this.ambience.spin(sprite)));
-    this.bakeBuildingLayers(renderCityBuildings(this.scene, chunk.buildings ?? [], isExplored, cityBiome));
-    this.ambience.addCityBuildings(chunk.buildings ?? [], cityBiome, isExplored);
+    const buildings = chunk.buildings ?? [];
+    this.bakeBuildingLayers(renderCityBuildings(this.scene, buildings, isExplored, cityBiome, city.theme));
+    this.cityDepth.trackRoofs(this.surfaceSprites.filter(({ name }) => name === "city-building-roofs"));
+    this.surfaceSprites.push(
+      ...this.cityDepth.renderTowers(buildings, isExplored, cityBiome, city.theme, (name) => this.claimBakedTexture(name)),
+      ...this.cityDepth.renderProps(cityMap, isExplored),
+    );
+    this.cityDepth.update(player.position.x, player.position.y, true);
+    this.ambience.addCityBuildings(buildings, cityBiome, isExplored, city.theme);
+    cityMap.forEach((row, y) => row.forEach((terrain, x) => {
+      const light = STREET_LIGHTS.get(terrain);
+      if (light !== undefined && isExplored(x, y)) this.ambience.addStreetLight(x, y, light);
+    }));
+    const look = getCityThemeLook(city.theme);
+    if (look) {
+      this.sheltered = look.sheltered;
+      this.themeLight = look.light;
+      if (look.motes) this.ambience.addCityMotes(look.motes);
+    }
     this.setLifeSource(cityMap.map((row) => row.map((terrain) => terrain === Terrain.CityFloor ? cityBiome : terrain)),
       isExplored, `city:${city.id}:${player.position.cityChunkIndex}`);
     cityRenderer.spawnCityAnimals(
@@ -854,7 +908,7 @@ export class MapRenderer {
     if (!chunk) return;
     const cityMap = chunk.mapData;
     const shops = chunk.shops;
-    const cityBiome = getTownBiome(city.chunkX, city.chunkY, city.tileX, city.tileY);
+    const cityBiome = getCityGround(city);
     const biomeFloorTex = `tile_${cityBiome}`;
     const shopCarpetMap = new Map<string, string>();
     for (const shop of shops) {
@@ -865,7 +919,7 @@ export class MapRenderer {
       for (let x = 0; x < MAP_WIDTH; x++) {
         if (isExplored(x, y) && this.tileSprites[y]?.[x]) {
           const terrain = cityMap[y][x];
-          let texKey = getOrCreateCityTerrainTexture(this.scene, chunk, x, y, cityBiome);
+          let texKey = getOrCreateCityTerrainTexture(this.scene, chunk, x, y, cityBiome, city.theme);
           if (terrain === Terrain.Carpet) {
             const override = shopCarpetMap.get(`${x},${y}`);
             if (override) texKey = override;

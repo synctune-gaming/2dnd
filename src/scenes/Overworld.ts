@@ -7,7 +7,9 @@
 
 import * as Phaser from "phaser";
 import { claimCityInteriorProp, getCityInteriorProp } from "../systems/interiorExploration";
-import { getCityShopForEntrance, isCityShopOpen } from "../systems/cityServices";
+import {
+  getAdjacentMarketStall, getCityPassageVerb, getCityShopForEntrance, getInteriorCounters, isCityShopOpen,
+} from "../systems/cityServices";
 import { selectNewGamePlusVariant } from "../systems/newGamePlusScaling";
 import { resetEscapePenalty } from "../systems/escape";
 import { enterIsland, getSailingIsland, leaveIsland } from "../systems/islands";
@@ -16,6 +18,7 @@ import {
   MAP_HEIGHT,
   ENCOUNTER_RATES,
   Terrain,
+  isCityPassage,
   isWalkable,
   getTerrainAt,
   getChunk,
@@ -1407,7 +1410,8 @@ export class OverworldScene extends Phaser.Scene {
       if (trapPrompt) return trapPrompt;
       const levelMap = getDungeonLevelMap(dungeon, this.player.position.dungeonLevel);
       const terrain = levelMap[this.player.position.y]?.[this.player.position.x];
-      const levelLabel = getDungeonTotalLevels(dungeon) > 1 ? ` (Level ${this.player.position.dungeonLevel + 1})` : "";
+      const levelLabel = getDungeonTotalLevels(dungeon) > 1 
+        ? ` (${dungeon.ascending ? "Floor" : "Level"} ${this.player.position.dungeonLevel + 1})` : "";
       if (terrain === Terrain.DungeonExit) return `${dungeon.name}${levelLabel}  [SPACE] Exit`;
       if (terrain === Terrain.DungeonStairs) {
         const connection = getDungeonConnectionAt(
@@ -1416,9 +1420,8 @@ export class OverworldScene extends Phaser.Scene {
           this.player.position.x,
           this.player.position.y,
         );
-        const action = connection && connection.toLevel < connection.fromLevel
-          ? "Ascend"
-          : "Descend";
+        const deeper = !connection || connection.toLevel > connection.fromLevel;
+        const action = deeper === !!dungeon.ascending ? "Ascend" : "Descend";
         return `${dungeon.name}${levelLabel}  [SPACE] ${action}`;
       }
       if (terrain === Terrain.DungeonBoss) {
@@ -1458,7 +1461,7 @@ export class OverworldScene extends Phaser.Scene {
       if (city.id === "tidehaven_city" && terrain === Terrain.Dungeon) {
         return "Tideglass Grotto  [SPACE] Enter Dungeon";
       }
-      if (terrain === Terrain.CityGate) {
+      if (isCityPassage(terrain)) {
         const connection = getCityConnectionAt(
           city,
           chunkIndex,
@@ -1471,9 +1474,11 @@ export class OverworldScene extends Phaser.Scene {
         const service = getCityShopForEntrance(city, chunkIndex, this.player.position.x, this.player.position.y);
         if (service && !isCityShopOpen(service, this.timeStep)) return `${service.name}  Closed until dawn`;
         return destination
-          ? `${destination.name}  [SPACE] ${chunk.interior ? "Leave" : destination.interior ? "Enter" : "Enter District"}`
+          ? `${destination.name}  [SPACE] ${getCityPassageVerb(terrain, chunk, destination)}`
           : city.name;
       }
+      const stall = getAdjacentMarketStall(chunk.shops, this.player.position.x, this.player.position.y);
+      if (stall) return isCityShopOpen(stall, this.timeStep) ? `${stall.name}  [SPACE] Browse` : `${stall.name}  Closed until dawn`;
       const furnishing = getCityInteriorProp(this.player);
       if (furnishing?.kind === "counter") return `${furnishing.label} clerk  [SPACE] Talk`;
       const shop = getCityChunkShopNearby(
@@ -2302,7 +2307,7 @@ export class OverworldScene extends Phaser.Scene {
       // Block entry to shops at night (except inn)
       if (!chunk.interior && (targetTerrain === Terrain.Carpet || targetTerrain === Terrain.ShopFloor || targetTerrain === Terrain.CityGate)) {
         const nearbyShop = getCityShopForEntrance(city, this.player.position.cityChunkIndex, targetX, targetY)
-          ?? chunk.shops.find((shop) => shop.x === targetX && shop.y === targetY);
+          ?? chunk.shops.find((shop) => shop.venue !== "stall" && shop.x === targetX && shop.y === targetY);
         if (nearbyShop && !isCityShopOpen(nearbyShop, this.timeStep)) {
           this.showMessage("The shop is closed for the night. Come back in the morning!", "#ff8888");
           return;
@@ -2544,7 +2549,8 @@ export class OverworldScene extends Phaser.Scene {
     if (prop.kind === "counter") {
       const city = getCity(this.player.position.cityId);
       const chunk = city ? getCityChunk(city, this.player.position.cityChunkIndex) : undefined;
-      if (city && chunk?.shops[0]) this.openCityShop(city, chunk.name, chunk.shops[0], this.player.position.cityChunkIndex);
+      const shop = chunk && getInteriorCounters(chunk).find((entry) => entry.counter.id === id)?.shop;
+      if (city && chunk && shop) this.openCityShop(city, chunk.name, shop, this.player.position.cityChunkIndex);
       return;
     }
     const claim = (): void => {
@@ -2744,7 +2750,7 @@ export class OverworldScene extends Phaser.Scene {
         return;
       }
 
-      if (terrain === Terrain.CityGate) {
+      if (isCityPassage(terrain)) {
         const destinationShop = getCityShopForEntrance(city, chunkIndex, this.player.position.x, this.player.position.y);
         if (destinationShop && !isCityShopOpen(destinationShop, this.timeStep)) {
           this.showMessage("The shop is closed for the night. Come back in the morning!", "#ff8888");
@@ -2754,6 +2760,12 @@ export class OverworldScene extends Phaser.Scene {
         this.revealAround();
         this.autoSave();
         this.restartOverworld("change city district");
+        return;
+      }
+
+      const stall = getAdjacentMarketStall(chunk.shops, this.player.position.x, this.player.position.y);
+      if (stall && !this.isMoving) {
+        this.openCityShop(city, chunk.name, stall, chunkIndex);
         return;
       }
 

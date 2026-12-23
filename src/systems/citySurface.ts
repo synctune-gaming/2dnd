@@ -1,5 +1,6 @@
 import { Terrain } from "../data/mapTypes";
 import type { CityChunk } from "../data/mapTypes";
+import { STREET_PROP_TERRAINS, type StreetPropTerrain } from "./terrainArt";
 import { containsTileFootprint } from "./interiorLayout";
 
 /** A rug in each connected walk-through floor adds decoration, never collision or an interaction. */
@@ -40,6 +41,10 @@ export function isCityLandmarkTerrain(terrain: Terrain | undefined): boolean {
   return terrain !== undefined && CITY_LANDMARK_TERRAINS.includes(terrain);
 }
 
+export function isStreetPropTerrain(terrain: Terrain | undefined): terrain is StreetPropTerrain {
+  return terrain !== undefined && (STREET_PROP_TERRAINS as readonly Terrain[]).includes(terrain);
+}
+
 /** Multi-tile props own their art; their collision tiles must never redraw miniature buildings or walls. */
 export function getCitySurfaceTerrainOverride(chunk: CityChunk, x: number, y: number): Terrain | "fog" | undefined {
   const interior = chunk.interior;
@@ -49,7 +54,7 @@ export function getCitySurfaceTerrainOverride(chunk: CityChunk, x: number, y: nu
       && containsTileFootprint(prop, x, y))) return Terrain.ShopFloor;
     return undefined;
   }
-  if (isCityLandmarkTerrain(chunk.mapData[y]?.[x])
+  if (isCityLandmarkTerrain(chunk.mapData[y]?.[x]) || isStreetPropTerrain(chunk.mapData[y]?.[x])
     || chunk.buildings?.some((building) => containsTileFootprint(building, x, y))) return Terrain.CityFloor;
   return undefined;
 }

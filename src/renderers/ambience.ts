@@ -1,11 +1,11 @@
 import * as Phaser from "phaser";
 import { TILE_SIZE } from "../config";
-import type { CityBuildingData } from "../data/mapTypes";
+import { MAP_HEIGHT, MAP_WIDTH, type CityBuildingData, type CityTheme } from "../data/mapTypes";
 import { gamePreferences, isReducedMotionEnabled } from "../systems/accessibility";
 import type { AmbientAgent, AmbientKind } from "../systems/ambientLife";
 import { getChimneyAnchor, getCityBuildingStyle } from "../systems/cityArt";
 import { TimePeriod } from "../systems/daynight";
-import { PixelSurface } from "../systems/pixelArt";
+import { artNoise, PixelSurface } from "../systems/pixelArt";
 import { Terrain } from "../data/mapTypes";
 import { getBuildingLanternPoint, getBuildingWindowRects, getCityBuildingBounds } from "./buildings";
 import { createPixelTexture } from "./pixelTexture";
@@ -113,20 +113,20 @@ export class AmbienceRenderer {
   }
 
   /** Lit windows and door lanterns stay untinted, so they read as light sources at night. */
-  public addCityBuildings(buildings: readonly CityBuildingData[], biome: Terrain, explored: (x: number, y: number) => boolean): void {
+  public addCityBuildings(buildings: readonly CityBuildingData[], biome: Terrain, explored: (x: number, y: number) => boolean, theme?: CityTheme): void {
     for (const building of buildings) {
       if (!explored(building.x, building.y)) continue;
       const bounds = getCityBuildingBounds(building);
       for (const pane of getBuildingWindowRects(bounds)) {
         this.nightLights.push(this.scene.add.image(pane.x + pane.width / 2, pane.y + pane.height / 2, texture(this.scene, "glow"))
-          .setDisplaySize(pane.width + 10, pane.height + 10).setDepth(9.5).setName("city-window-light").setVisible(false));
+          .setDisplaySize(pane.width + 10, pane.height + 10).setDepth((building.floors ?? 1) > 1 ? 14.3 : 9.5).setName("city-window-light").setVisible(false));
       }
       if (building.door) {
         const lantern = getBuildingLanternPoint(bounds);
         this.nightLights.push(this.scene.add.image(lantern.x, lantern.y + 2, texture(this.scene, "glow"))
           .setDisplaySize(22, 22).setDepth(9.5).setName("city-lantern-light").setVisible(false));
       }
-      const style = getCityBuildingStyle(biome, building);
+      const style = getCityBuildingStyle(biome, building, theme);
       if (style.chimney && !this.reducedMotion) this.addChimneySmoke(getChimneyAnchor(bounds));
     }
   }
@@ -139,6 +139,34 @@ export class AmbienceRenderer {
       this.tweens.push(this.scene.tweens.add({
         targets: puff, y: anchor.y - 24, x: anchor.x + 7, alpha: { from: 0.55, to: 0 }, scale: { from: 0.5, to: 1.6 },
         duration: 2800, delay: index * 1400, repeat: -1, ease: "Sine.Out",
+      }));
+    }
+  }
+
+  /** Street lamps, braziers and crystals join the same night lights as windows. */
+  public addStreetLight(tileX: number, tileY: number, tint: number): void {
+    this.nightLights.push(this.scene.add.image((tileX + 0.5) * TILE_SIZE, tileY * TILE_SIZE - 4, texture(this.scene, "glow"))
+      .setDisplaySize(72, 72).setTint(tint).setDepth(14.2).setName("city-street-light").setVisible(false));
+  }
+
+  /** Bubbles, spores and wisps rise; fog drifts. Positions are fixed so no gameplay RNG is spent. */
+  public addCityMotes(motes: { readonly tint: number; readonly kind: "rise" | "fog" }): void {
+    if (this.reducedMotion) return;
+    const width = MAP_WIDTH * TILE_SIZE;
+    const height = MAP_HEIGHT * TILE_SIZE;
+    const fog = motes.kind === "fog";
+    for (let index = 0; index < (fog ? 9 : 16); index++) {
+      const x = artNoise(index, 11, 503) % width;
+      const y = artNoise(index, 17, 509) % height;
+      const mote = this.scene.add.image(x, y, texture(this.scene, "puff")).setTint(motes.tint)
+        .setDepth(14.6).setAlpha(0).setName("city-theme-mote");
+      if (fog) mote.setDisplaySize(260, 90);
+      else mote.setScale(0.25 + (index % 4) * 0.12);
+      this.animated.push(mote);
+      this.tweens.push(this.scene.tweens.add({
+        targets: mote, x: fog ? x + 120 : x + (index % 2 ? 9 : -9), y: fog ? y : y - 90,
+        alpha: { from: 0, to: fog ? 0.16 : 0.6 }, duration: fog ? 9000 : 4200 + index * 170,
+        delay: index * 260, repeat: -1, yoyo: true, ease: "Sine.InOut",
       }));
     }
   }

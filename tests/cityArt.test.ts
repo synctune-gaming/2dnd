@@ -36,7 +36,7 @@ describe("city street materials", () => {
       }
       expect(paths.size).toBe(BIOMES.length);
       expect(decks.size).toBeGreaterThanOrEqual(4);
-      expect(new Set(BIOMES.map(getCityPathMaterial)).size).toBe(BIOMES.length);
+      expect(new Set(BIOMES.map((biome) => getCityPathMaterial(biome))).size).toBe(BIOMES.length);
     } finally { random.mockRestore(); }
   });
 

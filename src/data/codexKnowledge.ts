@@ -314,6 +314,127 @@ const LOCATION_LORE: readonly LocationLore[] = [
     ],
     tags: ["dungeon", "fire", "keystone"],
   },
+  {
+    id: "colossea",
+    name: "Colossea",
+    targetId: "colossea_city",
+    summary: "A canyon city built around a coliseum that never closes its ledgers.",
+    details: [
+      "Challengers fight nine rounds of beasts and then a champion for each cup.",
+      "The Wager House keeps a wall of names, and scratches none of them out.",
+    ],
+    tags: ["canyon", "coliseum", "cups"],
+  },
+  {
+    id: "serenara",
+    name: "Serenara",
+    targetId: "serenara_city",
+    summary: "A lagoon city of canals, bridges and gondolas.",
+    details: [
+      "Every shop has a water door, and the water door is the front one.",
+      "Gondoliers ferry travelers between the old quarter and the Lagoon Market.",
+    ],
+    tags: ["canals", "market", "gondolas"],
+  },
+  {
+    id: "fogmere",
+    name: "Fogmere",
+    targetId: "fogmere_city",
+    summary: "A gaslit city of tall brick houses along a slow, brown river.",
+    details: [
+      "The Clocktower Bank strikes the hour for a fog too thick to see it through.",
+      "Its arcade puts several shopkeepers under one roof to keep the damp off.",
+    ],
+    tags: ["fog", "gaslight", "clocktower"],
+  },
+  {
+    id: "elderhollow",
+    name: "Elderhollow",
+    targetId: "elderhollow_city",
+    summary: "A town hollowed out of the roots of a single living tree.",
+    details: [
+      "No beam in Elderhollow was cut. Rooms are asked for, and grown.",
+      "The Heartroot drinks from a pool nobody has found the bottom of.",
+    ],
+    tags: ["forest", "roots", "tree"],
+  },
+  {
+    id: "deepvein",
+    name: "Deepvein",
+    targetId: "deepvein_city",
+    summary: "A working mine with a town living inside it.",
+    details: [
+      "Ore carts double as public transport between its three galleries.",
+      "Miners leave crystals standing where they give better light than lamps.",
+    ],
+    tags: ["mine", "rails", "crystals"],
+  },
+  {
+    id: "gravenrest",
+    name: "Gravenrest",
+    targetId: "gravenrest_city",
+    summary: "A cemetery town whose residents are dead, polite and very good neighbors.",
+    details: [
+      "Nobody in Gravenrest was raised by force. They simply decided to stay.",
+      "Visitors are asked to keep to the paths, since the plots are occupied.",
+    ],
+    tags: ["undead", "cemetery", "kindness"],
+  },
+  {
+    id: "thalassar",
+    name: "Thalassar",
+    targetId: "thalassar_city",
+    summary: "A drowned marble city that still holds its breath.",
+    details: [
+      "An old promise keeps air inside the city and the ocean outside it.",
+      "Its people mend coral the way other towns mend roofs.",
+    ],
+    tags: ["ocean", "ruins", "pearls"],
+  },
+  {
+    id: "briarLabyrinth",
+    name: "Briar Labyrinth",
+    targetId: "briar_labyrinth",
+    summary: "A hedge maze that rearranged itself around whatever lives in the middle.",
+    details: [
+      "Its statues were turned to face the road by someone who wanted to be found.",
+      "The Thorn Minotaur is less a prisoner than a very old hedge with opinions.",
+    ],
+    tags: ["dungeon", "maze", "hedge"],
+  },
+  {
+    id: "sunscarLabyrinth",
+    name: "Sunscar Labyrinth",
+    targetId: "sunscar_labyrinth",
+    summary: "A buried sandstone maze that tells time by locking its doors.",
+    details: [
+      "The builders ordered their day from dawn to night and expected guests to do the same.",
+      "The Sunscar Sphinx stopped asking riddles once nobody came back with answers.",
+    ],
+    tags: ["dungeon", "maze", "desert"],
+  },
+  {
+    id: "gloamveilCatacombs",
+    name: "Gloamveil Catacombs",
+    targetId: "gloamveil_catacombs",
+    summary: "A maze of burial galleries under the marsh.",
+    details: [
+      "Its epitaphs were written to be read aloud, and answered.",
+      "The Gloamveil Revenant mourns the names it could no longer read.",
+    ],
+    tags: ["dungeon", "maze", "undead"],
+  },
+  {
+    id: "stormspireTower",
+    name: "Stormspire Tower",
+    targetId: "stormspire_tower",
+    summary: "A tower climbed from the ground up, one storm at a time.",
+    details: [
+      "Floor plates on the second storey raise the stair only when pressed in order.",
+      "The Stormspire Drake roosts on the roof and takes visitors personally.",
+    ],
+    tags: ["dungeon", "tower", "storm"],
+  },
 ];
 
 const CHARACTER_DETAILS: Readonly<Record<QuestNpcId, readonly string[]>> = {

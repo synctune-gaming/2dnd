@@ -35,7 +35,7 @@ export function resolveCityShopkeeperVisual(
   city: CityData, chunkIndex: number, shop: CityShopData,
 ): NpcVisualDescriptor {
   const source = shop.source ?? { chunkIndex, x: shop.x, y: shop.y };
-  const shopIndex = city.shops.findIndex((entry) => entry.x === source.x && entry.y === source.y);
+  const shopIndex = city.shops.findIndex((entry) => entry.name === shop.name && entry.x === source.x && entry.y === source.y);
   const npcIndex = source.chunkIndex === 0 && shopIndex >= 0
     ? CITY_NPCS[city.id]?.findIndex((npc) => npc.shopIndex === shopIndex) ?? -1 : -1;
   if (npcIndex >= 0) return resolveNpcVisual(city.id, npcIndex);
