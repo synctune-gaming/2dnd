@@ -16,6 +16,13 @@ on:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
+    paths-ignore:
+      - "**/*.md"
+      - "index.html"
+      - "privacy.html"
+      - "src/landing.css"
+      - "public/screenshots/**"
+      - ".github/workflows/website.yml"
   schedule:
     - cron: '31 8 * * 0'
 
