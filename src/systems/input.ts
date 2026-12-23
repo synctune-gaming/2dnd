@@ -262,10 +262,21 @@ export function mapKeyboardCode(
   return KEYBOARD_SHORTCUTS[code];
 }
 
+/** Bumpers and triggers have nothing to page while exploring, so they open what the hero uses most. */
+export const EXPLORATION_GAMEPAD_SHORTCUTS: Readonly<Record<number, InputAction>> = {
+  4: "openMap",
+  5: "openJournal",
+  6: "openParty",
+  7: "toggleMount",
+};
+
 export function resolveGamepadAction(
   binding: StandardGamepadBinding,
   context: InputContext,
+  shortcutsReady = false,
 ): InputAction {
+  const shortcut = binding.button === undefined ? undefined : EXPLORATION_GAMEPAD_SHORTCUTS[binding.button];
+  if (context === "exploration" && shortcutsReady && shortcut) return shortcut;
   if (context === "battle" && binding.button === 8) return "battleToggleVitals";
   if (context === "battle" && (binding.button === 3 || binding.button === 9)) return "battleToggleLog";
   if (!binding.action.startsWith("navigate") || context !== "exploration") {
@@ -483,6 +494,23 @@ class InputSourceStore {
 
 export const inputSource = new InputSourceStore();
 export const inputPromptSource = new InputSourceStore();
+
+const GAMEPAD_PROMPTS: readonly (readonly [RegExp, string])[] = [
+  [/\[SPACE\]/g, `[${FACE_BUTTON_ICONS.down}]`],
+  [/Space \/ Enter \/ click|Enter\/Space/g, FACE_BUTTON_ICONS.down],
+  [/\b(?:[BCM] ?\/ ?|Q or )?Esc\b/g, FACE_BUTTON_ICONS.right],
+  [/\bEnter\b/g, FACE_BUTTON_ICONS.down],
+  [/PgUp \/ PgDn or arrows|Scroll \/ \+\/-/g, "LT / RT"],
+  [/ Drag to pan · Click/g, " Right stick points · Click"],
+  [/(^| )\/ search/g, `$1${FACE_BUTTON_ICONS.left} search`],
+];
+
+/** Rewrite a hint authored for the keyboard so it names what the player is holding. */
+export function formatControlPrompt(text: string, source: InputSource = getInputPromptSource()): string {
+  if (source === "touch") return text.replace(/\[SPACE\]/g, "[A]");
+  if (source !== "gamepad") return text;
+  return GAMEPAD_PROMPTS.reduce((prompt, [pattern, replacement]) => prompt.replace(pattern, replacement), text);
+}
 
 export interface InputAvailability {
   readonly pageVisible: boolean;

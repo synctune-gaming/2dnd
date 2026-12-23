@@ -241,7 +241,8 @@ input authority.
 Start from a Steam gamepad-emulation template: D-pad/left stick navigate, south
 confirms, east cancels, west interacts/edits names, north/Menu opens menus,
 View opens Tips, bumpers change Battle targets/Codex categories and triggers
-scroll the Battle log. Right stick moves the existing virtual cursor and R3
+scroll the Battle log. While exploring, bumpers open the map and journal, the
+left trigger opens the party and the right trigger toggles the mount. Right stick moves the existing virtual cursor and R3
 clicks it, including the native fullscreen and transient dice-skip controls.
 Left-stick press skips dice motion without delaying mechanics. Dice frequency
 and speed remain available through the Settings controls. An optional right

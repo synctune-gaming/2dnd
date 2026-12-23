@@ -1,3 +1,4 @@
+import { formatControlPrompt } from "../systems/input";
 import * as Phaser from "phaser";
 import type { CityData } from "../data/map";
 import {
@@ -178,7 +179,7 @@ export class DialogueSystem {
 
   private questPageLabel(pageIndex: number, pageCount: number): string {
     const action = pageIndex >= pageCount - 1 ? "Finish" : "Next";
-    return `[SPACE] ${action}  ${pageIndex + 1}/${pageCount}`;
+    return formatControlPrompt(`[SPACE] ${action}  ${pageIndex + 1}/${pageCount}`);
   }
 
   private openTalkBox(options: TalkBoxOptions, ambient: boolean): void {

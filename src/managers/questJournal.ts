@@ -2,6 +2,7 @@
  * Quest journal and queued quest-update notifications.
  */
 
+import { formatControlPrompt } from "../systems/input";
 import * as Phaser from "phaser";
 import { getQuestJournalEntries } from "../systems/quests";
 import {
@@ -190,7 +191,7 @@ export class QuestJournalManager {
     container.add(this.scene.add.text(
       px + panelW / 2,
       py + panelH - 10,
-      "Q or ESC to close",
+      formatControlPrompt("Q or Esc to close"),
       {
         fontSize: "10px",
         fontFamily: "monospace",

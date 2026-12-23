@@ -9,6 +9,7 @@ import {
   mapKeyboardCode,
   normalizeAnalogAxis,
   resolveGamepadAction,
+  formatControlPrompt,
   resolveControlPromptSource,
   shouldShowTouchControls,
 } from "../src/systems/input";
@@ -84,6 +85,25 @@ describe("semantic input mappings", () => {
     expect(normalizeAnalogAxis(-1)).toBe(-1);
     expect(normalizeAnalogAxis(0.62)).toBeCloseTo(0.5);
     expect(normalizeAnalogAxis(Number.NaN)).toBe(0);
+  });
+
+  it("turns shoulder buttons into shortcuts only while the hero is free to walk", () => {
+    const shoulder = (button: number) => STANDARD_GAMEPAD_BINDINGS.find((binding) => binding.button === button)!;
+    expect([4, 5, 6, 7].map((button) => resolveGamepadAction(shoulder(button), "exploration", true)))
+      .toEqual(["openMap", "openJournal", "openParty", "toggleMount"]);
+    expect(resolveGamepadAction(shoulder(6), "exploration", false)).toBe("battleLogUp");
+    expect(resolveGamepadAction(shoulder(4), "battle", true)).toBe("battleTargetPrevious");
+  });
+
+  it("names the held device in keyboard hints", () => {
+    expect(formatControlPrompt("Old Well  [SPACE] Read", "gamepad")).toBe("Old Well  [◉↓] Read");
+    expect(formatControlPrompt("Old Well  [SPACE] Read", "touch")).toBe("Old Well  [A] Read");
+    expect(formatControlPrompt("Up/Down choose | Enter/Space confirm | Esc leaves", "gamepad")).toBe("Up/Down choose | ◉↓ confirm | ◉→ leaves");
+    expect(formatControlPrompt("Scroll / +/- zoom · Drag to pan · Click a region for detail · M / Esc close", "gamepad"))
+      .toBe("LT / RT zoom · Right stick points · Click a region for detail · ◉→ close");
+    expect(formatControlPrompt("Up/Down select  Left/Right page  / search  Enter equip  Esc close", "gamepad"))
+      .toBe("Up/Down select  Left/Right page  ◉← search  ◉↓ equip  ◉→ close");
+    expect(formatControlPrompt("Leave [Esc]", "keyboard")).toBe("Leave [Esc]");
   });
 
   it("uses standard gamepad bindings with exploration movement fallback", () => {

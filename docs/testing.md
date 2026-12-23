@@ -138,6 +138,9 @@ SDK invocation. No partner IDs, login or real upload is involved.
 reload and into battle, and compares the map before, during and after a
 conversation with and without reduced motion.
 
+`e2e/controller.spec.ts` plays a puzzle, a cup and the shoulder shortcuts with a
+simulated standard gamepad.
+
 `e2e/graphics-overhaul.spec.ts` captures actual world, city, library and dungeon
 scenes at every supported text scale, exercises physical shop doors, offered
 supplies and repeat/reload recovery, and visits every monster family. It

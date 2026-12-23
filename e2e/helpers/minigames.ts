@@ -51,7 +51,13 @@ export async function installMinigameGamepad(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const pad = {
       id: "Minigame Fixture Standard Pad", mapping: "standard", index: 0,
-      connected: true, timestamp: 0, axes: [0, 0, 0, 0], vibrationActuator: null,
+      connected: true, timestamp: 0, axes: [0, 0, 0, 0],
+      vibrationActuator: {
+        playEffect: async (): Promise<string> => {
+          document.documentElement.dataset.rumbles = String(Number(document.documentElement.dataset.rumbles ?? 0) + 1);
+          return "complete";
+        },
+      },
       buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })),
     };
     Object.defineProperty(navigator, "getGamepads", { configurable: true, value: () => [pad] });

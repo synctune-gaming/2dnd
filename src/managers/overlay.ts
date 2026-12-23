@@ -4,6 +4,7 @@
  * inn confirmation, bank, and town picker.
  */
 
+import { formatControlPrompt } from "../systems/input";
 import * as Phaser from "phaser";
 import { getNextLevelXP } from "../systems/classProgression";
 import { getSecretIslands, isIslandCityAvailable } from "../systems/islandAccess";
@@ -1408,7 +1409,7 @@ export class OverlayManager {
       },
     );
 
-    const hint = this.scene.add.text(px + panelW / 2, py + panelH - 10, "Click outside or press ESC to close", {
+    const hint = this.scene.add.text(px + panelW / 2, py + panelH - 10, formatControlPrompt("Click outside or press Esc to close"), {
       fontSize: "10px", fontFamily: "monospace", color: "#666",
     }).setOrigin(0.5, 1);
     this.settingsOverlay.add(hint);
@@ -2551,7 +2552,7 @@ export class OverlayManager {
     legendContainer.setX(px + panelW / 2 - legendCursorX / 2);
     this.worldMapOverlay.add(legendContainer);
     const legendHint = this.scene.add.text(contentX, 0,
-      "Scroll / +/- zoom · Drag to pan · Click a region for detail · M / Esc close", {
+      formatControlPrompt("Scroll / +/- zoom · Drag to pan · Click a region for detail · M / Esc close"), {
         fontSize: "9px", color: "#b7c8c3", wordWrap: { width: contentW, useAdvancedWrap: true },
       });
     this.worldMapOverlay.add(legendHint);

@@ -1,3 +1,4 @@
+import { debugPanelLog } from "../config";
 import {
   STANDARD_GAMEPAD_BINDINGS,
   InputKeyOwnership,
@@ -112,6 +113,9 @@ const ACTION_KEYS: Partial<Record<InputAction, KeyDescriptor>> = {
   codexCategoryPrevious: { code: "KeyQ", key: "q" },
   codexCategoryNext: { code: "KeyE", key: "e" },
 };
+
+/** Scene data flag: the hero is free to walk, so shoulder buttons act as shortcuts. */
+export const EXPLORATION_SHORTCUTS_KEY = "explorationShortcuts";
 
 const TOUCH_BUTTONS: ReadonlyArray<{
   action: InputAction;
@@ -305,6 +309,7 @@ export class SemanticInputRuntime {
     const previouslyConnected = this.gamepadConnected;
     const pads = navigator.getGamepads();
     this.gamepadConnected = pads.some(Boolean);
+    if (event.type === "gamepadconnected") this.reportUnsupportedGamepads(pads);
     this.updateControllerRecovery(previouslyConnected, pads);
     this.releaseDisconnectedGamepads(new Set(
       pads.flatMap((pad) => pad?.mapping === "standard" ? [pad.index] : []),
@@ -318,6 +323,13 @@ export class SemanticInputRuntime {
     }
     this.applyControlPreferences();
   };
+
+  private reportUnsupportedGamepads(pads: readonly (Gamepad | null)[]): void {
+    for (const pad of pads) {
+      if (!pad || pad.mapping === "standard") continue;
+      debugPanelLog(`[INPUT] "${pad.id}" has no standard button layout here, so it is ignored. Try XInput mode or Steam Input.`, true);
+    }
+  }
 
   private readonly handleBlur = (): void => {
     inputAvailability.update({ windowFocused: false });
@@ -445,7 +457,9 @@ export class SemanticInputRuntime {
       );
     if (pressed && !wasPressed) {
       this.activeGamepadIndex = index;
-      const action = resolveGamepadAction(binding, this.getContext());
+      const action = resolveGamepadAction(
+        binding, this.getContext(), this.getActiveScene()?.data?.get(EXPLORATION_SHORTCUTS_KEY) === true,
+      );
       if (
         this.cursorActive
         && (
@@ -920,8 +934,12 @@ export class SemanticInputRuntime {
     }, 0);
   }
 
+  private getActiveScene(): InputRuntimeScene | undefined {
+    return this.game.scene.getScenes(true)[0];
+  }
+
   private getActiveSceneKey(): string {
-    return this.game.scene.getScenes(true)[0]?.scene.key ?? "";
+    return this.getActiveScene()?.scene.key ?? "";
   }
 
   private handleDiceControls(action: InputAction): boolean {
@@ -949,8 +967,7 @@ export class SemanticInputRuntime {
 
   private getContext(): InputContext {
     const key = this.getActiveSceneKey();
-    const activeScene = this.game.scene.getScenes(true).find((scene) => scene.scene.key === key);
-    const explicitContext: unknown = activeScene?.data?.get("semanticInputContext");
+    const explicitContext: unknown = this.getActiveScene()?.data?.get("semanticInputContext");
     if (isInputContext(explicitContext)) return explicitContext;
     if (key === "BootScene") {
       const state = document.getElementById("debug-state")?.textContent ?? "";

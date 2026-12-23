@@ -208,7 +208,8 @@ See [Testing](docs/testing.md).
 | `F1` | Open Tips during exploration |
 
 Pointer, touch, and standard gamepads are supported. The gamepad's right stick
-moves a cursor for pointer-first controls. Desktop builds hide mobile control
+moves a cursor for pointer-first controls, and shoulder buttons open the map,
+journal and party or call the mount. Desktop builds hide mobile control
 rails. Mappings are fixed rather than user-remappable; see the
 [full control reference](docs/gameplay.md#core-controls).
 

@@ -1,3 +1,4 @@
+import { formatControlPrompt } from "../systems/input";
 import * as Phaser from "phaser";
 import { GAME_HEIGHT, GAME_WIDTH } from "../config";
 import { getChronicleCutscenes } from "../systems/cutscenes";
@@ -249,7 +250,7 @@ export class ChronicleManager {
     const footer = this.scene.add.text(
       GAME_WIDTH / 2,
       426,
-      "Up/Down select | Enter replays story entries | C/Esc close",
+      formatControlPrompt("Up/Down select | Enter replays story entries | C/Esc close"),
       { fontSize: "11px", color: "#aeb4c2" },
     ).setOrigin(0.5);
     container.add(footer);

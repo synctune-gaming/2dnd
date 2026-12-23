@@ -1,3 +1,4 @@
+import { formatControlPrompt, inputPromptSource } from "../systems/input";
 import * as Phaser from "phaser";
 import { GAME_HEIGHT, GAME_WIDTH } from "../config";
 import { paginateMeasuredItems } from "../systems/layout";
@@ -33,6 +34,7 @@ export class ChoicePanel {
   private container: Phaser.GameObjects.Container | null = null;
   private content: ChoicePanelContent | null = null;
   private selectedIndex = 0;
+  private unsubscribePrompts: (() => void) | null = null;
   private keys: {
     up: Phaser.Input.Keyboard.Key;
     down: Phaser.Input.Keyboard.Key;
@@ -59,10 +61,13 @@ export class ChoicePanel {
   open(content: ChoicePanelContent): void {
     this.content = content;
     this.selectedIndex = 0;
+    this.unsubscribePrompts ??= inputPromptSource.subscribe(() => this.render());
     this.render();
   }
 
   close(): void {
+    this.unsubscribePrompts?.();
+    this.unsubscribePrompts = null;
     this.destroyContainer();
     this.content = null;
   }
@@ -197,6 +202,9 @@ export class ChoicePanel {
         wordWrap: { width: 430 },
       },
     ).setOrigin(0.5, 0);
+    // Larger text pushes the lines down instead of printing them over each other.
+    title.setY(Math.max(title.y, family.y + (family.displayHeight + title.displayHeight) / 2 + 2));
+    prompt.setY(Math.max(prompt.y, title.y + title.displayHeight / 2 + 4));
     container.add([backdrop, panel, family, title, prompt]);
 
     const rows = content.choices.map((choice, index) => {
@@ -237,7 +245,7 @@ export class ChoicePanel {
       });
       return row;
     });
-    const choiceStartY = Math.max(panelY + 118, prompt.y + prompt.height + 16);
+    const choiceStartY = Math.max(panelY + 118, prompt.y + prompt.displayHeight + 12);
     const footerY = panelY + panelHeight - 18;
     const pages = paginateMeasuredItems(
       rows.map((row) => row.displayHeight),
@@ -267,7 +275,7 @@ export class ChoicePanel {
     const footer = this.scene.add.text(
       GAME_WIDTH / 2,
       footerY,
-      `Up/Down choose | Enter/Space confirm | Esc ${content.escapeLabel}${pageLabel}`,
+      formatControlPrompt(`Up/Down choose | Enter/Space confirm | Esc ${content.escapeLabel}${pageLabel}`),
       {
         fontSize: "10px",
         fontFamily: "monospace",

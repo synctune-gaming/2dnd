@@ -1,7 +1,7 @@
 import * as Phaser from "phaser";
 import { BattleLogState } from "../systems/battleCinematic";
 import { getAccessibilityPreferences, isReducedMotionEnabled } from "../systems/accessibility";
-import { inputPromptSource } from "../systems/input";
+import { formatControlPrompt, inputPromptSource } from "../systems/input";
 import type { DiceRollCategory } from "../systems/dicePresentation";
 import { BATTLE_SIDEBAR_WIDTH } from "../systems/layout";
 import { BATTLE_DEPTH } from "../renderers/battleDepth";
@@ -238,7 +238,7 @@ export class BattleLogManager {
     }).setOrigin(1, 0).setData("layoutId", "battle-log-close").setInteractive({ useHandCursor: true });
     close.on("pointerdown", () => this.close());
     const hint = this.scene.add.text(x + 16, y + panelHeight - 14,
-      "PgUp / PgDn or arrows to scroll  |  Esc to close", {
+      formatControlPrompt("PgUp / PgDn or arrows to scroll  |  Esc to close"), {
         fontSize: "9px", color: "#bccdc3", wordWrap: { width: panelWidth - 32 },
       }).setOrigin(0, 1);
     const top = y + 16 + Math.max(getScaledBounds(title).height, getScaledBounds(close).height);

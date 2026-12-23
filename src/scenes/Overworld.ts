@@ -5,6 +5,8 @@
  * extracted subsystems — see systems/ folder.
  */
 
+import { EXPLORATION_SHORTCUTS_KEY } from "../managers/input";
+import { formatControlPrompt, inputPromptSource } from "../systems/input";
 import * as Phaser from "phaser";
 import { claimCityInteriorProp, getCityInteriorProp } from "../systems/interiorExploration";
 import {
@@ -705,7 +707,10 @@ export class OverworldScene extends Phaser.Scene {
     this.lastRegionKey = this.regionDiscovery.announce(this.player, this.lastRegionKey);
     this.setupInput();
     this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.updateNotifications, this);
+    const unsubscribePrompts = inputPromptSource.subscribe(() => this.showLocationInfo());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      unsubscribePrompts();
+      this.data.set(EXPLORATION_SHORTCUTS_KEY, false);
       this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.updateNotifications, this);
       this.companionFollowerManager.clear();
       this.worldPresentation.cleanup();
@@ -1336,11 +1341,12 @@ export class OverworldScene extends Phaser.Scene {
     // Only show the HUD bar for actionable prompts (e.g. [SPACE] Enter/Open/Exit)
     const isActionable = text.includes("[SPACE]");
     if (!isActionable) return;
-    if (text === this.lastLocationStr) return;
-    this.lastLocationStr = text;
+    const prompt = formatControlPrompt(text);
+    if (prompt === this.lastLocationStr) return;
+    this.lastLocationStr = prompt;
 
     // Show the right location text
-    this.locationText.setText(text);
+    this.locationText.setText(prompt);
     this.locationText.setAlpha(1);
     this.hudBg.setAlpha(1);
     layoutHudMessages(this, this.hudBg, this.hudText, this.locationText);
@@ -3799,7 +3805,9 @@ export class OverworldScene extends Phaser.Scene {
 
   private updateNotifications(): void {
     const safeToShow = this.canShowNotifications();
-    this.hudRenderer.setVisible(!this.sceneTransitions.isPending && !this.isOverlayOpen() && !this.dialogueSystem.isDialogueOpen());
+    const isExploring = !this.sceneTransitions.isPending && !this.isOverlayOpen() && !this.dialogueSystem.isDialogueOpen();
+    this.hudRenderer.setVisible(isExploring);
+    this.data.set(EXPLORATION_SHORTCUTS_KEY, isExploring);
     this.codexDiscovery.update(safeToShow);
     this.achievementNotifications.update(safeToShow && !this.codexDiscovery.isShowing());
   }

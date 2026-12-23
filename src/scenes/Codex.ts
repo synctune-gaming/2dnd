@@ -1,3 +1,4 @@
+import { formatControlPrompt } from "../systems/input";
 import * as Phaser from "phaser";
 import { installDicePresentation } from "../managers/dicePresentation";
 import {
@@ -836,7 +837,7 @@ export class CodexScene extends Phaser.Scene {
     const background = this.add.image(0, 0, "button")
       .setDisplaySize(160, 30)
       .setInteractive({ useHandCursor: true });
-    const label = this.add.text(0, 0, "< Back (B/ESC)", {
+    const label = this.add.text(0, 0, formatControlPrompt("< Back (B/Esc)"), {
       fontSize: "11px",
       fontFamily: "monospace",
       color: "#eeeeee",

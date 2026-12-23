@@ -359,7 +359,7 @@ export function addSettingsControls(
     fontStyle: "bold",
   });
   const nativeDesktop = window.desktop !== undefined;
-  const compactWidth = Math.floor((contentWidth - 16) / 3);
+  const compactWidth = nativeDesktop ? Math.floor((contentWidth - 8) / 2) : Math.floor((contentWidth - 24) / 4);
   const mobileControls = nativeDesktop ? [] : [createControl(
     scene,
     "settings-touch-controls",
@@ -382,9 +382,9 @@ export function addSettingsControls(
   const prompts = createControl(
     scene,
     "settings-prompts",
-    nativeDesktop ? centerX : contentX + (compactWidth + 8) * 2 + compactWidth / 2,
+    contentX + (compactWidth + 8) * mobileControls.length + compactWidth / 2,
     py + 354,
-    nativeDesktop ? contentWidth : compactWidth,
+    compactWidth,
     () => {
       const preference = gamePreferences.getControls().promptSource;
       return `Prompts\n${nativeDesktop && preference === "touch" ? "pointer" : preference}`;
@@ -396,6 +396,15 @@ export function addSettingsControls(
       }
     },
   );
+  const vibration = createControl(
+    scene,
+    "settings-vibration",
+    contentX + (compactWidth + 8) * (mobileControls.length + 1) + compactWidth / 2,
+    py + 354,
+    compactWidth,
+    () => `Rumble\n${gamePreferences.getControls().vibration ? "on" : "off"}`,
+    () => gamePreferences.toggleVibration(),
+  );
   const controlsToUpdate = [
     mute,
     textScale,
@@ -404,6 +413,7 @@ export function addSettingsControls(
     advance,
     ...mobileControls,
     prompts,
+    vibration,
     diceFrequency,
     diceSpeed,
   ];
@@ -431,6 +441,7 @@ export function addSettingsControls(
     controlsTitle,
     ...mobileControls.map((control) => control.text),
     prompts.text,
+    vibration.text,
     mappingNote,
     diceFrequency.text,
     diceSpeed.text,
@@ -445,6 +456,7 @@ export function addSettingsControls(
     controlsTitle,
     ...mobileControls.map((control) => control.text),
     prompts.text,
+    vibration.text,
     mappingNote,
     diceFrequency.text,
     diceSpeed.text,

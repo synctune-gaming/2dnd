@@ -39,10 +39,14 @@ system has been discovered. The Escape menu remains the reliable entry point.
 | `J` in Battle | Open or close the full Battle log |
 
 Pointer and touch users can select visible buttons directly. Touch layouts use
-safe-area-aware movement and action controls. Standard gamepads use the left
+safe-area-aware movement and action controls. Prompts follow the device in use. Standard gamepads use the left
 stick or `↑ ↓ ← →` for movement/navigation, `◉↓` to confirm, `◉→` to
 cancel, `◉←` to interact, Menu/`◉↑` for the menu, View for Tips, bumpers for targets/pages, and
-triggers for Battle-log scrolling. The right stick moves a visible cursor;
+triggers for Battle-log scrolling. While exploring, the left bumper opens the
+map, the right bumper the journal, the left trigger the party, and the right
+trigger mounts or dismounts; each works once its feature is unlocked. Heavy
+hits, traps and solved puzzles vibrate the controller, and **Settings > Rumble**
+turns that off. The right stick moves a visible cursor;
 press the stick to click pointer-first controls and the desktop fullscreen
 button. Xbox positions are A/B/X/Y; prompts use positions so they do not guess
 PlayStation or Nintendo labels.

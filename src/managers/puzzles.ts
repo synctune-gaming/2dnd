@@ -1,3 +1,4 @@
+import { rumble } from "./rumble";
 import * as Phaser from "phaser";
 import { debugPanelLog } from "../config";
 import type { PuzzleDefinition } from "../data/puzzles";
@@ -75,6 +76,7 @@ export class PuzzleManager {
     this.renderer.pulse(puzzle, index);
     this.callbacks.showMessage(message, outcome === "solved" ? "#88ff88" : outcome === "reset" ? "#ff8888" : "#ffe38a");
     if (outcome === "solved") {
+      rumble("success");
       if (audioEngine.initialized) audioEngine.playChestOpenSFX();
       this.callbacks.updateHUD();
     }
