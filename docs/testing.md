@@ -377,6 +377,9 @@ protected upload, without substituting synthetic platform fixtures.
 Native onboarding holds pointer/semantic confirmation across frames and observes each
 screen/mode through debug state before the next action; fixed sleeps and rapid
 pointer/keyboard source switches are not transition evidence.
+Hosted Windows runners can stall for over 40 seconds, on `main` as well. Only
+there, the minigame tests get eight minutes each, and single waits get 90
+seconds. Inputs are never resent and assertions are unchanged.
 Quit is a pointer-down action: observe application closure without sending a
 release to a destroyed page.
 Opening the title slot manager leaves its outer title-selection marker visible.
