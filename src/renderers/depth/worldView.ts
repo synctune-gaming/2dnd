@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { TILE_SIZE } from "../../config";
+import { GAME_HEIGHT, TILE_SIZE } from "../../config";
 import { MAP_HEIGHT, MAP_WIDTH } from "../../data/mapTypes";
 import { isReducedMotionEnabled } from "../../systems/accessibility";
 import { TimePeriod } from "../../systems/daynight";
@@ -10,14 +10,15 @@ import { WorldMirror, type ScreenPoint } from "./worldMirror";
 import { WorldTiles, type PlaceKind, type PlaceSource } from "./worldTiles";
 
 const WIDTH = MAP_WIDTH * TILE_SIZE;
-const HEIGHT = MAP_HEIGHT * TILE_SIZE;
+/** Runs under the message bar, so the world fills the whole canvas. */
+const HEIGHT = GAME_HEIGHT;
 const FOV = 30;
 /** How far the lens looks down, how far away it is, and how close to the map edge it may aim. */
 const SHOTS: Readonly<Record<PlaceKind, { readonly pitch: number; readonly distance: number; readonly edgeX: number; readonly north: number; readonly south: number }>> = {
-  world: { pitch: 0.68, distance: 21, edgeX: 6, north: 4, south: 3.4 },
-  city: { pitch: 0.64, distance: 20, edgeX: 6, north: 4, south: 3.4 },
-  room: { pitch: 0.86, distance: 20, edgeX: 6.6, north: 5, south: 4.6 },
-  dungeon: { pitch: 0.9, distance: 21, edgeX: 6.4, north: 4.6, south: 4.2 },
+  world: { pitch: 0.56, distance: 19, edgeX: 4.6, north: 2.6, south: 2.4 },
+  city: { pitch: 0.53, distance: 18.5, edgeX: 4.6, north: 2.6, south: 2.4 },
+  room: { pitch: 0.78, distance: 18, edgeX: 6.6, north: 5, south: 5 },
+  dungeon: { pitch: 0.8, distance: 19, edgeX: 4, north: 3, south: 2.6 },
 };
 const FOLLOW_RATE = 7;
 
@@ -56,7 +57,7 @@ export class WorldView {
     this.vignette = scene.add.image(0, 0, getSoftTexture(scene, "vignette")).setOrigin(0, 0).setDisplaySize(WIDTH, HEIGHT)
       .setDepth(14.9).setScrollFactor(0).setName("world-vignette");
     if (source.kind === "world" || source.kind === "city") this.addShafts();
-    applyLens(view, { blur: 0.42, saturation: 0.14 });
+    applyLens(view, { blur: 0.36, saturation: 0.14 });
     view.setStill(true);
     view.setBeforeDraw(() => this.update());
     scene.events.on(Phaser.Scenes.Events.UPDATE, this.tickClock, this);
@@ -87,10 +88,12 @@ export class WorldView {
     if (key === this.lightKey) return;
     this.lightKey = key;
     let light: SceneLight = getSceneLight(kind === "dungeon" || kind === "room" ? TimePeriod.Dungeon : period, sheltered ? WeatherType.Clear : weather, tint);
-    if (kind === "room") light = { ...light, ambient: 0xb09a86, sun: 0xffe2b4, sunIntensity: 0.62, haze: 0x0a0806 };
+    // Painted tiles are already lit, so the open sky adds less than it does to a battle's plain ground.
+    light = { ...light, sunIntensity: light.sunIntensity * 0.66 };
+    if (kind === "room") light = { ...light, ambient: 0xb09a86, sun: 0xffe2b4, sunIntensity: 0.5, haze: 0x0a0806 };
     if (sheltered) light = { ...light, lamps: 1, shaftAlpha: light.shaftAlpha * 0.6 };
     const { distance } = this.shot;
-    applySceneLight(this.view.world, light, distance + 3, distance + (kind === "dungeon" || kind === "room" ? 26 : 21));
+    applySceneLight(this.view.world, light, distance + 2, distance + (kind === "dungeon" || kind === "room" ? 26 : 19));
     this.tiles.setLamps(light.lamps);
     for (const shaft of this.shafts) shaft.setTint(light.shaft).setVisible(light.shaftAlpha > 0.05).setAlpha(light.shaftAlpha * 0.62);
     this.view.refresh();

@@ -48,13 +48,18 @@ const SKIRT = { left: 7, right: 7, top: 9, bottom: 5 } as const;
 const COLUMNS = MAP_WIDTH + SKIRT.left + SKIRT.right;
 const ROWS = MAP_HEIGHT + SKIRT.top + SKIRT.bottom;
 const WATER_LEVEL = -0.28;
-const TALL_WALL = 1.55;
-const LOW_WALL = 0.42;
+const OUTER_WALL = 1.6;
+const INNER_WALL = 0.95;
+const LOW_WALL = 0.5;
 const FADED = 0.32;
 
 const isWater = (terrain: Terrain): boolean => terrain === Terrain.Water || terrain === Terrain.River || terrain === Terrain.Gondola;
 const isWall = (terrain: Terrain): boolean => terrain === Terrain.DungeonWall || terrain === Terrain.CityWall || terrain === Terrain.GiantRoot;
 /** Terrain whose painted tile already lies flat. */
+const WILD = new Set<Terrain>([
+  Terrain.Grass, Terrain.Sand, Terrain.Tundra, Terrain.Swamp, Terrain.Volcanic, Terrain.Canyon, Terrain.Path,
+  Terrain.Forest, Terrain.DeepForest, Terrain.Mountain, Terrain.Water, Terrain.River,
+]);
 const FLAT = new Set<Terrain>([
   Terrain.Grass, Terrain.Sand, Terrain.Path, Terrain.DungeonFloor, Terrain.Tundra, Terrain.Swamp, Terrain.Volcanic, Terrain.Canyon,
   Terrain.CityFloor, Terrain.CityPath, Terrain.Carpet, Terrain.ShopFloor, Terrain.CropField, Terrain.IceHole, Terrain.Bridge, Terrain.Rail,
@@ -191,6 +196,25 @@ export class WorldTiles {
     }
   }
 
+  /** Different grounds meet in a ragged line instead of along the grid. */
+  private blendEdges(x: number, y: number, terrain: Terrain): void {
+    const { context } = this.ground;
+    const left = (x + SKIRT.left) * TILE_SIZE;
+    const top = (y + SKIRT.top) * TILE_SIZE;
+    for (const [side, [dx, dy]] of ([[0, -1], [1, 0], [0, 1], [-1, 0]] as const).entries()) {
+      const neighbour = this.terrainAt(x + dx, y + dy);
+      if (neighbour === terrain || !WILD.has(neighbour) || isWater(neighbour) || neighbour === Terrain.Path) continue;
+      const ground = groundFor(neighbour);
+      const image = this.scene.textures.get(`tile_${ground}`).getSourceImage() as CanvasImageSource;
+      for (let step = 0; step < TILE_SIZE; step += 2) {
+        const reach = 2 + artNoise(x * TILE_SIZE + step >> 2, y * 4 + side, 1459) % 7 + artNoise(x + step, y + side, 1471) % 3;
+        const [px, py, width, height] = side === 0 ? [step, 0, 2, reach] : side === 2 ? [step, TILE_SIZE - reach, 2, reach]
+          : side === 1 ? [TILE_SIZE - reach, step, reach, 2] : [0, step, reach, 2];
+        context.drawImage(image, px, py, width, height, left + px, top + py, width, height);
+      }
+    }
+  }
+
   /** Floor under art that has none of its own, borrowed from the neighbouring ground. */
   private floorSpec(spec: TerrainArtSpec | null): TerrainArtSpec {
     const { ground, theme, kind } = this.source;
@@ -210,6 +234,10 @@ export class WorldTiles {
       return;
     }
     const spec = parseTerrainArtKey(key);
+    if (!inside && (kind === "city" || !spec || !WILD.has(spec.terrain))) {
+      this.addOutskirts(tile, x, y, spec);
+      return;
+    }
     if (!spec) {
       const standing = key === "tile_chest_open" || key === "tile_quest_barrier" ? `${key}_object` : null;
       if (standing || key === `tile_${Terrain.MinorTreasure}`) {
@@ -228,7 +256,7 @@ export class WorldTiles {
     }
     if (isWall(terrain)) {
       this.paint(x, y, getOrCreateArtTexture(this.scene, this.floorSpec(spec)));
-      if (inside || kind === "city") this.addWall(tile, x, y, spec);
+      this.addWall(tile, x, y, spec);
       return;
     }
     const layered = groundFor(terrain) !== terrain;
@@ -244,6 +272,7 @@ export class WorldTiles {
     }
     if (FLAT.has(terrain)) {
       this.paint(x, y, key);
+      if (kind === "world" && inside) this.blendEdges(x, y, terrain);
       this.addGrowth(tile, x, y, terrain === Terrain.CityFloor || terrain === Terrain.Town ? spec.ground : terrain);
       return;
     }
@@ -255,6 +284,17 @@ export class WorldTiles {
     this.paint(x, y, getOrCreateArtTexture(this.scene, layered ? { ...spec, layer: "ground" } : this.floorSpec(spec)));
     this.addStanding(tile, getOrCreateArtTexture(this.scene, { ...spec, layer: "object" }), x, y,
       terrain === Terrain.CityExit || terrain === Terrain.CityGate || terrain === Terrain.DungeonExit || terrain === Terrain.ArenaGate ? 1.5 : 1.1);
+  }
+
+  /** Country beyond the city wall, and plain ground where the map edge has something built on it. */
+  private addOutskirts(tile: TileModel, x: number, y: number, spec: TerrainArtSpec | null): void {
+    const { kind, ground, theme } = this.source;
+    this.paint(x, y, getOrCreateArtTexture(this.scene, { terrain: Terrain.CityFloor, ground: spec?.ground ?? ground, variant: artNoise(x, y, 7) % 3, edges: 0, ...(theme ? { theme } : {}) }));
+    if (kind !== "city") return;
+    const seed = artNoise(x, y, 1451);
+    if (theme === "mine" || theme === "abyss") {
+      this.addPeak(tile, x, y, { terrain: Terrain.Mountain, ground, variant: 0, edges: 0 });
+    } else if (y < MAP_HEIGHT && seed % 5 < 2) this.addTrees(tile, x, y, treeKind(Terrain.Forest, ground));
   }
 
   /** Unexplored land lies under low cloud. */
@@ -296,7 +336,8 @@ export class WorldTiles {
     // A wall in front of open floor is cut low, like a stage set, so it never hides whoever stands behind it.
     const north = this.terrainAt(x, y - 1);
     const open = y > 0 && !isWall(north);
-    const height = open ? LOW_WALL : TALL_WALL + (style === "hedge" ? (spec.variant - 1) * 0.08 : 0);
+    const outer = y === 0 || x === 0 || x === MAP_WIDTH - 1;
+    const height = open ? LOW_WALL : outer ? OUTER_WALL : INNER_WALL;
     tile.parts.push(this.world.addBox(x + 0.5, height / 2, y + 0.5, 1, height, 1, key, ["top", "top", open ? "low" : "side"]));
   }
 
@@ -328,15 +369,13 @@ export class WorldTiles {
     const seed = artNoise(x, y, 1427);
     const snowy = spec.ground === Terrain.Tundra;
     const color = spec.ground === Terrain.Sand || spec.ground === Terrain.Canyon ? 0xa9805a : spec.ground === Terrain.Volcanic ? 0x5d4a48 : 0x837f78;
-    const key = addPixelTexture(this.scene, `world_rock_${color.toString(16)}`, () => createRockFaceArt(color, 13));
+    const snowLine = snowy ? 0.55 : spec.terrain === Terrain.Mountain && seed % 3 === 0 ? 0.28 : 0;
+    const key = addPixelTexture(this.scene, `world_rock_${color.toString(16)}_${snowLine}`, () => createRockFaceArt(color, 13, 64, snowLine));
     const entrance = spec.terrain === Terrain.Dungeon;
     const open = isWalkable(this.terrainAt(x, y - 1)) && y > 0;
     const height = entrance ? 1.7 : open ? 1.05 : 1.75 + seed % 6 * 0.17;
     const add = (dx: number, dz: number, width: number, tall: number, turn: number): void => {
       tile.parts.push(this.world.addMesh(x + 0.5 + dx, tall / 2 - 0.08, y + 0.5 + dz, "cone6flat", key).setSize(width, tall, width).setRotation(0, turn, 0));
-      if ((snowy || tall > 2.3) && !entrance) {
-        tile.parts.push(this.world.addMesh(x + 0.5 + dx, tall * 0.8 - 0.05, y + 0.5 + dz, "cone6flat").setSize(width * 0.44, tall * 0.46, width * 0.44).setRotation(0, turn, 0).setTint(0xf1f7fb));
-      }
     };
     add(0, -0.05, 1.75, height, seed % 7);
     add(-0.36, 0.14, 0.95, height * 0.55, seed % 5);

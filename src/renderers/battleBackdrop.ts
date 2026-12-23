@@ -178,6 +178,10 @@ export class BattleBackdropRenderer {
       .join(" | ");
   }
 
+  public setActiveActor(sprite: Phaser.GameObjects.Sprite | null): void {
+    this.stage?.setActive(sprite);
+  }
+
   public destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
@@ -663,6 +667,22 @@ export class BattleBackdropRenderer {
     const rear = this.requireLayer("rearWeather").painter;
     if (weather === WeatherType.Clear) return;
 
+    // The lit stage already carries fog, dust and gloom in its haze.
+    if (!this.stage) this.drawWeatherVeil(rear, layout, weather);
+
+    if (isReducedMotionEnabled()) {
+      this.drawStaticWeather(rear, layout, weather);
+      return;
+    }
+    this.frontWeather = this.createWeatherEmitter(layout, weather);
+    this.frontWeather
+      ?.setName("battle-weather:front")
+      .setDepth(BATTLE_DEPTH.frontWeather)
+      .setScrollFactor(0);
+    if (weather === WeatherType.Storm) this.scheduleLightning();
+  }
+
+  private drawWeatherVeil(rear: PixelSceneryGraphics, layout: BattleBackdropLayout, weather: WeatherType): void {
     if (weather === WeatherType.Fog) {
       rear.fillStyle(0xd8e0df, 0.16);
       rear.fillRect(0, layout.horizonY - 30, layout.width, 74);
@@ -675,17 +695,6 @@ export class BattleBackdropRenderer {
       rear.fillStyle(0x18243a, 0.18);
       rear.fillRect(0, 0, layout.width, layout.skyBottom);
     }
-
-    if (isReducedMotionEnabled()) {
-      this.drawStaticWeather(rear, layout, weather);
-      return;
-    }
-    this.frontWeather = this.createWeatherEmitter(layout, weather);
-    this.frontWeather
-      ?.setName("battle-weather:front")
-      .setDepth(BATTLE_DEPTH.frontWeather)
-      .setScrollFactor(0);
-    if (weather === WeatherType.Storm) this.scheduleLightning();
   }
 
   private drawStaticWeather(

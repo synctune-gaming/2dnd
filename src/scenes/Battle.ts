@@ -1126,6 +1126,12 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
+  private getActorSprite(id: string): Phaser.GameObjects.Sprite | null {
+    if (id === this.heroCombatant.id) return this.playerSprite;
+    return this.battlePartyRenderer.getSprite(id)
+      ?? this.monsterSprites[this.combatants.findIndex((combatant) => combatant.id === id)] ?? null;
+  }
+
   private beginCurrentTurn(): void {
     if (
       this.phase === "victory"
@@ -1144,6 +1150,7 @@ export class BattleScene extends Phaser.Scene {
       this.advanceTurn(0);
       return;
     }
+    this.battleBackdrop.setActiveActor(this.getActorSprite(actor.id));
     if (actor.actorKind === "hero") {
       this.startPlayerTurn();
       return;

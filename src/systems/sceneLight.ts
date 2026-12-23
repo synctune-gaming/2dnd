@@ -25,7 +25,7 @@ const PERIOD_LIGHT: Readonly<Record<TimePeriod, SceneLight>> = {
     ambient: 0x8a9cb0, sun: 0xfff0cf, sunIntensity: 0.95, haze: 0xb9d6d8, skyTop: 0x3f86c6, skyLow: 0xd8ecdf, shaft: 0xfff3c8, shaftAlpha: 0.26, lamps: 0,
   },
   [TimePeriod.Dusk]: {
-    ambient: 0x7d6a92, sun: 0xff9c62, sunIntensity: 1, haze: 0xc98479, skyTop: 0x3b3569, skyLow: 0xff9d6a, shaft: 0xffb070, shaftAlpha: 0.34, lamps: 0.7,
+    ambient: 0x8a7698, sun: 0xffb27e, sunIntensity: 1, haze: 0xc98479, skyTop: 0x3b3569, skyLow: 0xff9d6a, shaft: 0xffb070, shaftAlpha: 0.34, lamps: 0.7,
   },
   [TimePeriod.Night]: {
     ambient: 0x6f88c0, sun: 0x9dbcff, sunIntensity: 0.7, haze: 0x22365c, skyTop: 0x070d24, skyLow: 0x28406e, shaft: 0x9cc4ff, shaftAlpha: 0.16, lamps: 1,

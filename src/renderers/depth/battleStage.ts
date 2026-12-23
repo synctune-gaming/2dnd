@@ -49,7 +49,7 @@ const SETS: Readonly<Record<BattleBiome, BiomeSet>> = {
   canyon: { ground: 0xa4714c, accent: 0xcf9d70, track: 0xc08f62, tufts: ["dry", "pebble", "bone"], trees: ["cactus"], density: 1, ridge: "mesa", ridgeColor: 0xa9583b, hazeTint: 0xe2a77c, rocks: 9 },
   dungeon: { ground: 0x5a626b, accent: 0x6e767e, track: null, tufts: ["pebble", "pebble", "pebble", "pebble", "bone"], trees: [], density: 0, ridge: "peaks", ridgeColor: 0x1a222b, rocks: 0 },
   city: { ground: 0x9c9079, accent: 0xb7ac92, track: null, tufts: [], trees: ["broadleaf"], density: 1, ridge: "trees", ridgeColor: 0x5b7f72, rocks: 0 },
-  sea: { ground: 0xc9b27c, accent: 0xe9d9a8, track: null, tufts: ["pebble", "dry"], trees: ["palm"], density: 1, ridge: "peaks", ridgeColor: 0x5b88a3, hazeTint: 0xa9d6e4, rocks: 5 },
+  sea: { ground: 0xc9b27c, accent: 0xe9d9a8, track: null, tufts: ["pebble", "dry"], trees: ["palm"], density: 2, ridge: "peaks", ridgeColor: 0x5b88a3, hazeTint: 0xa9d6e4, rocks: 5 },
 };
 
 /** Fighters stand on z = 0; the lens sits low behind them and looks slightly down. */
@@ -67,6 +67,7 @@ export class BattleStage {
   private readonly framing: Phaser.GameObjects.Image[] = [];
   private readonly shafts: Array<{ readonly mesh: Phaser.GameObjects.Mesh3D; readonly alpha: number }> = [];
   private water: Phaser.GameObjects.Mesh3D | null = null;
+  private active: Phaser.GameObjects.Sprite | null = null;
   private time = 0;
 
   private constructor(private readonly scene: Phaser.Scene, private readonly view: DepthView, config: BattleStageConfig) {
@@ -84,7 +85,18 @@ export class BattleStage {
     return view ? new BattleStage(scene, view, config) : null;
   }
 
+  /** A bright rim marks whose turn it is. */
+  public setActive(sprite: Phaser.GameObjects.Sprite | null): void {
+    if (sprite === this.active) return;
+    if (this.active?.active) this.active.filters?.external.clear();
+    this.active = sprite;
+    if (!sprite) return;
+    sprite.enableFilters();
+    sprite.filters?.external.addGlow(0xbff2ff, 3, 0, 1, false, 8, 8);
+  }
+
   public destroy(): void {
+    this.setActive(null);
     this.scene.events.off(Phaser.Scenes.Events.UPDATE, this.update, this);
     for (const image of this.framing) image.destroy();
     this.framing.length = 0;
@@ -165,7 +177,8 @@ export class BattleStage {
 
   private addTrees(biome: BattleBiome, set: BiomeSet, enclosed: boolean): void {
     if (enclosed || set.trees.length === 0) return;
-    const rows = [-5.5, -9, -13.5, -19, -26];
+    // Palms keep to the beach, and street trees to the sides of the view.
+    const rows = biome === "sea" ? [-1.6] : [-5.5, -9, -13.5, -19, -26];
     rows.forEach((z, row) => {
       const count = set.density + row * Math.ceil(set.density / 3);
       const reach = 11 + row * 5;
@@ -177,6 +190,7 @@ export class BattleStage {
         if (row === 0 && Math.abs(x) < FIGHT_HALF_WIDTH * 0.62) x = Math.sign(x || 1) * (FIGHT_HALF_WIDTH * 0.62 + scatter(seed, 2) * 4);
         const kind = set.trees[artNoise(seed, 3) % set.trees.length]!;
         const variant = artNoise(seed, 5) % 3;
+        if (biome === "sea" || biome === "city") x = Math.sign(x || 1) * (10 + scatter(seed, 2) * 3);
         const small = kind === "cactus" ? 0.42 : kind === "dead" ? 0.8 : 1;
         const height = (8.5 + scatter(seed, 4) * 3.5) * small;
         this.addStanding(`stage_tree_${kind}_${variant}`, () => createTreeArt(kind, variant, 136, 184), x, z + scatter(seed, 6) * 1.6, height, 136 / 184, seed % 2 === 0);

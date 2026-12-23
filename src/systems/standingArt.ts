@@ -232,7 +232,7 @@ export function createRidgeArt(kind: RidgeKind, color: number, haze: number, see
 }
 
 /** Strata for cliffs, cave mouths and rock spires. */
-export function createRockFaceArt(color: number, seed: number, size = 64): PixelSurface {
+export function createRockFaceArt(color: number, seed: number, size = 64, snowLine = 0): PixelSurface {
   const art = new PixelSurface(size, size);
   const ramp = lightRamp(color);
   for (let y = 0; y < size; y++) {
@@ -245,6 +245,10 @@ export function createRockFaceArt(color: number, seed: number, size = 64): Pixel
       const tone = crack ? 0 : edge < 1.4 ? 3 : edge > 7.6 ? 1 : noise === 0 ? 3 : noise < 3 ? 1 : 2;
       art.pixel(x, y, ramp[tone]!);
     }
+  }
+  for (let x = 0; x < size; x++) {
+    const edge = snowLine * size + artNoise(x >> 2, seed, 5) % 9 - 4;
+    for (let y = 0; snowLine > 0 && y < edge; y++) art.pixel(x, y, shade(0xeef5fa, -(artNoise(x, y, seed) % 18)));
   }
   return art;
 }
