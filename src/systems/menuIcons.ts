@@ -2,7 +2,7 @@ import { PixelSurface } from "./pixelArt";
 import { UI_COLORS } from "./uiTheme";
 import type { EscapeMenuAction } from "./featureDiscovery";
 
-export type MenuIconId = EscapeMenuAction | "newGame" | "newGamePlus" | "continue" | "saveSlots" | "map" | "equipment";
+export type MenuIconId = EscapeMenuAction | "newGame" | "newGamePlus" | "continue" | "saveSlots" | "whatsNew" | "map" | "equipment";
 
 /** Original two-tone symbols stay consistent across platforms and input sources. */
 export function createMenuIconArt(id: MenuIconId): PixelSurface {
@@ -34,6 +34,10 @@ export function createMenuIconArt(id: MenuIconId): PixelSurface {
     line(4, 5, 2, 5); line(2, 5, 3, 9); line(3, 9, 6, 10);
     line(16, 5, 18, 5); line(18, 5, 17, 9); line(17, 9, 14, 10);
     art.rect(8, 5, 4, 4, gold);
+  } else if (id === "whatsNew") {
+    art.rect(3, 4, 14, 13, ink); art.rect(4, 5, 12, 11, UI_COLORS.panel);
+    art.rect(6, 7, 8, 2, gold);
+    line(6, 11, 13, 11); line(6, 13, 11, 13);
   } else if (id === "crafting") {
     line(4, 16, 14, 6); art.rect(10, 3, 7, 4, gold);
     line(5, 4, 15, 15); art.rect(13, 13, 4, 4, ink);

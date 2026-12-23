@@ -25,6 +25,9 @@ import { getItem, getSellValue } from "../src/data/items";
 import { resolveSkillCheck } from "../src/systems/skillChecks";
 import { applyStatusEffect } from "../src/systems/statusEffects";
 
+/** Added after the baseline was captured, so they cannot be part of its frozen digest. */
+const LABYRINTH_BOSS_IDS = new Set(["thornMinotaur", "sunscarSphinx", "gloamveilRevenant", "stormspireDrake"]);
+
 function makePlayer(): PlayerState {
   return createPlayer("RulesTest", {
     strength: 15,
@@ -62,7 +65,7 @@ afterEach(() => vi.restoreAllMocks());
 describe("Standard baseline captured from main 183954b", () => {
   it("preserves every canonical enemy attack, ability, reward and group value", () => {
     const random = vi.spyOn(Math, "random").mockReturnValue(0.5);
-    const matrix = ALL_MONSTERS.filter((monster) => !monster.minimumNewGamePlusCycle).map((monster) => {
+    const matrix = ALL_MONSTERS.filter((monster) => !monster.minimumNewGamePlusCycle && !LABYRINTH_BOSS_IDS.has(monster.id)).map((monster) => {
       const outcomes = [0, 0.45, 0.95].map((roll) => {
         random.mockReturnValue(roll);
         const player = makePlayer();

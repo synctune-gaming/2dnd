@@ -270,7 +270,7 @@ describe("cutscene hero data integrity", () => {
   it("runtime-resolves the hero in every campaign and optional cutscene", () => {
     const heroCutsceneIds = getHeroCutsceneIds();
 
-    expect(heroCutsceneIds).toHaveLength(54);
+    expect(heroCutsceneIds).toHaveLength(62);
     for (const cutsceneId of heroCutsceneIds) {
       const definition = getCutsceneDefinition(cutsceneId);
       const heroActors = definition.steps.flatMap(

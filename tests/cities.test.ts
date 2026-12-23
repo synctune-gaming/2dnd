@@ -6,6 +6,7 @@ import {
   MAP_WIDTH,
   MAP_HEIGHT,
   Terrain,
+  isCityPassage,
   isWalkable,
   getCity,
   getCityForTown,
@@ -133,8 +134,8 @@ describe("multi-chunk city helpers", () => {
 
     it("counts only street districts separately from appended building rooms", () => {
       const cities = CITIES.filter((city) => city.id !== "starfall_atoll");
-      expect(cities).toHaveLength(13);
-      for (const city of cities) expect(getCityDistrictCount(city)).toBe(2);
+      expect(cities).toHaveLength(20);
+      for (const city of cities) expect(getCityDistrictCount(city), city.id).toBe(city.id === "deepvein_city" ? 3 : 2);
     });
 
     it("returns correct count for multiple extra chunks", () => {
@@ -487,8 +488,8 @@ describe("multi-chunk city save/load", () => {
 describe("existing city data integrity", () => {
   const districtCities = CITIES.filter((city) => getCityDistrictCount(city) === 2);
 
-  it("all thirteen ordinary cities retain their primary and street district before building rooms", () => {
-    expect(districtCities).toHaveLength(13);
+  it("all nineteen two-district cities retain their primary and street district before building rooms", () => {
+    expect(districtCities).toHaveLength(19);
     for (const city of districtCities) {
       expect(getCityDistrictCount(city), `${city.name} should retain 2 street districts`).toBe(2);
       expect(getCityChunkCount(city)).toBeGreaterThan(2);
@@ -548,26 +549,25 @@ describe("existing city data integrity", () => {
     }
   });
 
-  it("all city chunks have a CityGate tile for district connections", () => {
+  it("all city chunks have a gate, stairway or transport for their connections", () => {
     for (const city of districtCities) {
       for (let chunkIndex = 0; chunkIndex < getCityChunkCount(city); chunkIndex++) {
         const chunk = getCityChunk(city, chunkIndex)!;
-        const hasGate = chunk.mapData.some((row) => row.includes(Terrain.CityGate));
+        const hasGate = chunk.mapData.some((row) => row.some(isCityPassage));
         expect(
           hasGate,
-          `${city.name} chunk '${chunk.name}' has no CityGate tile`,
+          `${city.name} chunk '${chunk.name}' has no passage tile`,
         ).toBe(true);
       }
     }
   });
 
-  it("city connections start on gates and end on walkable tiles", () => {
+  it("city connections start on passages and end on walkable tiles", () => {
     for (const city of CITIES) {
       for (const connection of city.connections) {
         const source = getCityChunk(city, connection.fromChunkIndex)!;
         const destination = getCityChunk(city, connection.toChunkIndex)!;
-        expect(source.mapData[connection.fromY][connection.fromX])
-          .toBe(Terrain.CityGate);
+        expect(isCityPassage(source.mapData[connection.fromY][connection.fromX])).toBe(true);
         expect(isWalkable(destination.mapData[connection.toY][connection.toX]))
           .toBe(true);
         expect(getCityConnectionAt(

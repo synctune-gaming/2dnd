@@ -40,7 +40,7 @@ is required.
 
 ## Highlights
 
-- **Complete a full campaign:** follow the Twelvefold Covenant through 12
+- **Complete a full campaign:** follow the Twelvefold Covenant through 19
   mainland cities, three keystone dungeons, boss encounters, story cutscenes,
   an epilogue, and post-game continuation. Explore connected city districts,
   multi-level dungeons, fog of war, seeded traps, weather, day/night changes,
@@ -49,6 +49,14 @@ is required.
   gold and the time of day in view. Each city has its own paving, roofs and
   market pavilions, windows glow at night, regions announce themselves with a
   charting percentage, and junction signposts point toward the nearest towns.
+- **Visit cities with a character of their own:** canals in Serenara, gaslight in
+  Fogmere, a town inside a tree's roots, a mine with its own railway, a cemetery
+  run by its kindly dead, and a city under the sea. Shop at open-air stalls or
+  shared trade halls, and climb buildings of several floors.
+- **Fight for the cups:** Colossea's [coliseum](docs/puzzles-and-coliseum.md) runs
+  nine group battles and a champion per league, then an endless Eternal Cup.
+- **Get lost on purpose:** three mazes and a tower, with
+  [puzzles](docs/puzzles-and-coliseum.md) guarding some of their secrets.
 - **Build a hero and party:** choose from 12 classes, use 27-point buy or
   4d6-drop-lowest stats, customize hair, eyes, build, clothing and accessories,
   and collect equipment, talents,
@@ -104,6 +112,10 @@ Asset names include the `2D-and-D-<version>-` prefix. Desktop packages are
 unsigned, and macOS packages are not notarized, so the operating system may
 warn or block the first launch. See the [desktop guide](docs/desktop.md) for
 installation, diagnostic logs, security, and packaging details.
+
+After 1.2.0, the desktop game downloads its own patches in the background. The
+title screen's **What's New** page shows the latest changes and the patch status.
+See [how patches work](docs/desktop.md#patches).
 
 ### macOS installation and launch help
 
@@ -200,7 +212,8 @@ See [Testing](docs/testing.md).
 | `F1` | Open Tips during exploration |
 
 Pointer, touch, and standard gamepads are supported. The gamepad's right stick
-moves a cursor for pointer-first controls. Desktop builds hide mobile control
+moves a cursor for pointer-first controls, and shoulder buttons open the map,
+journal and party or call the mount. Desktop builds hide mobile control
 rails. Mappings are fixed rather than user-remappable; see the
 [full control reference](docs/gameplay.md#core-controls).
 
@@ -248,10 +261,11 @@ release gates.
 | [Hero progression](docs/hero-progression.md) | Multiclass prerequisites, rest choices, resource rules, lossless hero saves |
 | [Prestige paths](docs/prestige.md) | Six optional traditions, qualification, complete rank tables, gear and tradeoffs |
 | [New Game+](docs/new-game-plus.md) | Protected source snapshots, carry/reset policy, epic ranks, Starfall Atoll |
+| [Puzzles and coliseum](docs/puzzles-and-coliseum.md) | Puzzle places and rules, cups, prizes, endless league |
 | [Architecture](docs/architecture.md) | Scene flow, domain ownership, input, transitions, procedural assets |
 | [Development](docs/development.md) | Conventions, feature placement, debug tools, dependencies |
 | [Testing](docs/testing.md) | Vitest, Playwright, layout/accessibility checks, CI gates |
-| [Save system](docs/save-system.md) | Schema v28, slots, migration, recovery, persistence rules |
+| [Save system](docs/save-system.md) | Schema v29, slots, migration, recovery, persistence rules |
 | [Difficulty and Custom rules](docs/difficulty.md) | Profiles, bounds, economy, recovery, eligibility, extension APIs |
 | [Physical combat](docs/physical-combat.md) | Weapon types, monster sizes, aimed parts, local defenses and discovery |
 | [Fictional devotion](docs/devotion.md) | Original pantheon, temples, rites, independent scores, optional stories |

@@ -31,6 +31,7 @@ interface Scenario {
   unexpectedCommitChange?: boolean;
   untrackedChange?: boolean;
   missingVersionReference?: boolean;
+  staleNotes?: boolean;
 }
 
 interface MockState {
@@ -188,11 +189,14 @@ async function invoke(scenario: Scenario = {}, args: string[] = ["v1.2.3"]): Pro
   };
   await Promise.all([
     mkdir(join(root, "scripts")), mkdir(join(root, "hacks")), mkdir(join(root, "bin")),
+    mkdir(join(root, "src/data"), { recursive: true }),
   ]);
   await Promise.all([
     cp("scripts/release.sh", join(root, "scripts/release.sh")),
     cp("hacks/release.mjs", join(root, "hacks/release.mjs")),
     ...Object.entries(originalFiles).map(([name, content]) => writeFile(join(root, name), content)),
+    writeFile(join(root, "src/data/patchNotes.ts"),
+      `export const PATCH_NOTES = {\n  version: "${scenario.staleNotes ? "1.0.0" : args[0]?.replace(/^v/, "") ?? "1.2.4"}",\n};\n`),
     writeFile(join(root, "bin/git"), mockCommand, { mode: 0o755 }),
     writeFile(join(root, "bin/gh"), mockCommand, { mode: 0o755 }),
     writeFile(join(root, "bin/npm"), mockCommand, { mode: 0o755 }),
@@ -321,6 +325,14 @@ describe.skipIf(process.platform === "win32")("release entry point with fully mo
     expect(result.state.main).toBe(result.state.versionCommit);
     expect(result.state.watched).toBe("99");
     expect(result.stderr).toContain("exact version commit is confirmed remotely");
+  }, 30_000);
+
+  it("refuses to release a version the What's New page does not describe", async () => {
+    const result = await invoke({ staleNotes: true }, []);
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain("src/data/patchNotes.ts describes 1.0.0, not 1.2.4");
+    expect(result.files.manifest.version).toBe("1.2.3");
+    expect(result.state.calls.some((call) => call.binary === "npm" || call.args[0] === "push")).toBe(false);
   }, 30_000);
 
   it("leaves package metadata unchanged if a release reference cannot be updated safely", async () => {

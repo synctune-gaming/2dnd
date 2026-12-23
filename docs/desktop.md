@@ -50,7 +50,8 @@ stable `app://2dnd` origin.
 
 `electron/main.ts` owns the native process and `electron/preload.cts` exposes
 only narrow typed operations: read window/log state, toggle or observe
-fullscreen, report bounded renderer failures, and request application quit.
+fullscreen, report bounded renderer failures, read and apply game patches, and
+request application quit.
 
 - `contextIsolation` and Chromium sandboxing are enabled.
 - Renderer Node.js, worker Node.js, webviews, insecure content, permissions,
@@ -60,8 +61,8 @@ fullscreen, report bounded renderer failures, and request application quit.
 - External navigation is denied in-app. Only repository-owned HTTPS pages,
   `https://github.com/synctune-gaming/2dnd` and `https://2dnd.synctune.it/`,
   are eligible to open in the operating-system browser.
-- The custom protocol resolves files only inside packaged `dist/`, with
-  traversal rejection and a restrictive Content Security Policy.
+- The custom protocol resolves files only inside packaged `dist/` or a verified
+  patch held in memory, with traversal rejection and a restrictive Content Security Policy.
 - IPC handlers reject arguments and untrusted renderer senders.
 - The renderer can request application quit but cannot terminate arbitrary
   processes or invoke generic native commands.
@@ -69,9 +70,39 @@ fullscreen, report bounded renderer failures, and request application quit.
 Do not expose filesystem, process, shell, command execution, arbitrary URL, or
 generic IPC APIs through preload.
 
+## Patches
+
+The browser game is always current: a page load gets the latest deployment.
+Steam updates its own copy. The downloaded desktop game patches itself:
+
+1. At startup, and every four hours, the main process asks the latest GitHub
+   release for `2dnd-patch.json`.
+2. The manifest must carry a valid Ed25519 signature from the key in
+   `electron/patchConfig.ts`, name this game, and be newer than what is running.
+3. The bundle (about 1.5 MB, only the game's own files) downloads in the
+   background. Its size and signed SHA-256 are checked before it is unpacked.
+4. It runs from the next start, or at once with **Update Now** on the title
+   screen's **What's New** page. Saves are untouched.
+
+The app never modifies its installed files, so this works for unsigned macOS,
+portable Windows and Linux builds. Patches live in `patches/` under the user data
+folder and are verified again on every start. A patch that breaks before the title
+screen is dropped for the previous good version and is not downloaded again. A
+newer installer always wins over an older patch.
+
+Patches cannot replace Electron, the main process or the preload. When a release
+needs those, raise `PATCH_SHELL` in `electron/patchConfig.ts`; older installs then
+ask the player to download the full version. Versions up to 1.2.0 have no patcher,
+so their players must download once more.
+
+Downloads use a separate session limited to this repository's releases and
+GitHub's file hosts. They send no game data, but GitHub sees the player's IP
+address like any other download. Patches stay off in development, in Steam builds
+(`distribution: steam` in the packaged metadata) and while no key is set.
+
 ## Persistence
 
-The desktop shell uses the same schema-v28 autosave, manual-slot, staging, and
+The desktop shell uses the same schema-v29 autosave, manual-slot, staging, and
 backup `localStorage` documents as the web game. The stable `app://2dnd` origin
 keeps them available across launches and upgrades:
 

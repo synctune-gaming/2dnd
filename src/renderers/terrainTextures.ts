@@ -1,5 +1,5 @@
 import type * as Phaser from "phaser";
-import { Terrain, type CityChunk, type DungeonData } from "../data/mapTypes";
+import { Terrain, type CityChunk, type CityTheme, type DungeonData } from "../data/mapTypes";
 import { PixelSurface } from "../systems/pixelArt";
 import { getCitySurfaceTerrainOverride } from "../systems/citySurface";
 import {
@@ -9,8 +9,16 @@ import {
 import { createPixelTexture } from "./pixelTexture";
 
 export function getDungeonArtGround(dungeon: DungeonData): Terrain {
-  return dungeon.visualTheme === "ice" ? Terrain.Tundra : dungeon.visualTheme === "forge" ? Terrain.Volcanic
-    : dungeon.visualTheme === "grotto" ? Terrain.Water : Terrain.DungeonFloor;
+  switch (dungeon.visualTheme) {
+    case "ice": return Terrain.Tundra;
+    case "forge": return Terrain.Volcanic;
+    case "grotto": return Terrain.Water;
+    case "hedge": return Terrain.DeepForest;
+    case "sand": return Terrain.Sand;
+    case "catacomb": return Terrain.Swamp;
+    case "tower": return Terrain.Mountain;
+    default: return Terrain.DungeonFloor;
+  }
 }
 
 export function getOrCreateTerrainTexture(scene: Phaser.Scene, map: Terrain[][], x: number, y: number, ground?: Terrain): string {
@@ -25,12 +33,12 @@ function getOrCreateArtTexture(scene: Phaser.Scene, spec: TerrainArtSpec): strin
   return key;
 }
 
-export function getOrCreateCityTerrainTexture(scene: Phaser.Scene, chunk: CityChunk, x: number, y: number, ground: Terrain): string {
+export function getOrCreateCityTerrainTexture(scene: Phaser.Scene, chunk: CityChunk, x: number, y: number, ground: Terrain, theme?: CityTheme): string {
   const override = getCitySurfaceTerrainOverride(chunk, x, y);
   if (override === "fog") return "tile_fog";
   const original = getTerrainArtSpec(chunk.mapData, x, y);
   return getOrCreateArtTexture(scene, {
-    ...original, ground, terrain: override ?? original.terrain, ...(chunk.interior ? {} : { context: "street" as const }),
+    ...original, ground, terrain: override ?? original.terrain, ...(chunk.interior ? {} : { context: "street" as const, ...(theme ? { theme } : {}) }),
   });
 }
 

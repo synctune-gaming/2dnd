@@ -42,12 +42,12 @@ export {
   getCityChunkCount, getCityDistrictCount, getCityChunk, getCityChunkMap, getCityChunkSpawn, getCityChunkShops,
   getCityChunkShopAt, getCityChunkShopNearby, getCityChunkNames, getCityConnectionAt,
 } from "./cities";
-export { WORLD_CHUNKS, REGION_COLORS, getChunk, getTerrainAt, getAllTowns, getAllBosses } from "./chunks";
+export { LATE_LANDMARKS, WORLD_CHUNKS, REGION_COLORS, getChunk, getTerrainAt, getAllTowns, getAllBosses } from "./chunks";
 
 import { Terrain, MAP_WIDTH, MAP_HEIGHT, WORLD_WIDTH, WORLD_HEIGHT } from "./mapTypes";
 import type { ChestData, ChestLocation, DungeonConnection, DungeonData } from "./mapTypes";
 import { DUNGEONS } from "./dungeons";
-import { WORLD_CHUNKS, getChunk } from "./chunks";
+import { LATE_LANDMARKS, WORLD_CHUNKS, getChunk } from "./chunks";
 
 /** Colors for each terrain type (used for procedural rendering). */
 export const TERRAIN_COLORS: Record<Terrain, number> = {
@@ -95,6 +95,20 @@ export const TERRAIN_COLORS: Record<Terrain, number> = {
   [Terrain.CityGate]: 0xc0a040,
   [Terrain.DungeonStairs]: 0x7e57c2,
   [Terrain.DungeonBoss]: 0xd32f2f,
+  [Terrain.IceHole]: 0x7fb4cf,
+  [Terrain.Brazier]: 0xe08a3c,
+  [Terrain.Bridge]: 0x9a7a52,
+  [Terrain.Rail]: 0x7a6a58,
+  [Terrain.MineCart]: 0x8d6e63,
+  [Terrain.Gondola]: 0x3a4a5c,
+  [Terrain.MarketStall]: 0xc9483f,
+  [Terrain.Gravestone]: 0x9e9e9e,
+  [Terrain.Coral]: 0xe07a8a,
+  [Terrain.GasLamp]: 0xe8c66a,
+  [Terrain.GiantRoot]: 0x6d5841,
+  [Terrain.CityStairs]: 0xc0a040,
+  [Terrain.ArenaGate]: 0xd4af37,
+  [Terrain.Crystal]: 0x7fd0d8,
 };
 
 /** Encounter rates per terrain (0 = no encounters). */
@@ -143,6 +157,20 @@ export const ENCOUNTER_RATES: Record<Terrain, number> = {
   [Terrain.CityGate]: 0,
   [Terrain.DungeonStairs]: 0,
   [Terrain.DungeonBoss]: 0,
+  [Terrain.IceHole]: 0,
+  [Terrain.Brazier]: 0,
+  [Terrain.Bridge]: 0,
+  [Terrain.Rail]: 0,
+  [Terrain.MineCart]: 0,
+  [Terrain.Gondola]: 0,
+  [Terrain.MarketStall]: 0,
+  [Terrain.Gravestone]: 0,
+  [Terrain.Coral]: 0,
+  [Terrain.GasLamp]: 0,
+  [Terrain.GiantRoot]: 0,
+  [Terrain.CityStairs]: 0,
+  [Terrain.ArenaGate]: 0,
+  [Terrain.Crystal]: 0,
 };
 
 
@@ -165,7 +193,15 @@ export function isWalkable(terrain: Terrain): boolean {
     terrain !== Terrain.Fence &&
     terrain !== Terrain.House &&
     terrain !== Terrain.Geyser &&
-    terrain !== Terrain.Casino
+    terrain !== Terrain.Casino &&
+    terrain !== Terrain.IceHole &&
+    terrain !== Terrain.Brazier &&
+    terrain !== Terrain.MarketStall &&
+    terrain !== Terrain.Gravestone &&
+    terrain !== Terrain.Coral &&
+    terrain !== Terrain.GasLamp &&
+    terrain !== Terrain.GiantRoot &&
+    terrain !== Terrain.Crystal
   );
 }
 
@@ -183,7 +219,12 @@ function isSpecialTerrain(t: Terrain): boolean {
     t === Terrain.Fence || t === Terrain.House ||
     t === Terrain.Flower || t === Terrain.Cactus || t === Terrain.Geyser || t === Terrain.Mushroom ||
     t === Terrain.Casino || t === Terrain.CityPath || t === Terrain.CityGate ||
-    t === Terrain.DungeonStairs || t === Terrain.DungeonBoss;
+    t === Terrain.DungeonStairs || t === Terrain.DungeonBoss || t >= Terrain.IceHole;
+}
+
+/** Gates, stairways and city transport all move the hero along one CityConnection. */
+export function isCityPassage(t: Terrain | undefined): boolean {
+  return t === Terrain.CityGate || t === Terrain.CityStairs || t === Terrain.MineCart || t === Terrain.Gondola;
 }
 
 export function getTownBiome(chunkX: number, chunkY: number, tileX: number, tileY: number): Terrain {
@@ -264,6 +305,90 @@ export const CHESTS: ChestData[] = [
     id: "canyon_bow_chest", itemId: "canyonBow", x: 5, y: 3,
     location: { type: "overworld", chunkX: 8, chunkY: 6 },
     lockDc: 14, trapDamage: 10, secretDc: 14, secretGold: 40,
+  },
+  {
+    id: "briar_entry_chest", itemId: "greaterPotion", x: 3, y: 5,
+    location: { type: "dungeon", dungeonId: "briar_labyrinth", dungeonLevel: 0 },
+  },
+  {
+    id: "briar_vault_chest", itemId: "briarstringBow", x: 9, y: 1,
+    location: { type: "dungeon", dungeonId: "briar_labyrinth", dungeonLevel: 1 },
+    bonusItems: [{ itemId: "elderBark", quantity: 2 }], secretDc: 12, secretGold: 40,
+  },
+  {
+    id: "briar_side_chest", itemId: "wildHerbs", x: 7, y: 1,
+    location: { type: "dungeon", dungeonId: "briar_labyrinth", dungeonLevel: 1 },
+    bonusItems: [{ itemId: "sunleaf", quantity: 2 }],
+  },
+  {
+    id: "briar_deep_chest", itemId: "trapKit", x: 18, y: 9,
+    location: { type: "dungeon", dungeonId: "briar_labyrinth", dungeonLevel: 2 },
+  },
+  {
+    id: "briar_heart_chest", itemId: "elderwoodFocus", x: 18, y: 13,
+    location: { type: "dungeon", dungeonId: "briar_labyrinth", dungeonLevel: 2 },
+    lockDc: 13, trapDamage: 8,
+  },
+  {
+    id: "sunscar_entry_chest", itemId: "ether", x: 3, y: 1,
+    location: { type: "dungeon", dungeonId: "sunscar_labyrinth", dungeonLevel: 0 },
+    bonusItems: [{ itemId: "sunleaf", quantity: 2 }],
+  },
+  {
+    id: "sunscar_vault_chest", itemId: "noonKhopesh", x: 1, y: 5,
+    location: { type: "dungeon", dungeonId: "sunscar_labyrinth", dungeonLevel: 1 },
+    secretDc: 14, secretGold: 60,
+  },
+  {
+    id: "sunscar_side_chest", itemId: "greaterPotion", x: 5, y: 7,
+    location: { type: "dungeon", dungeonId: "sunscar_labyrinth", dungeonLevel: 1 },
+  },
+  {
+    id: "sunscar_high_chest", itemId: "moonstoneGem", x: 1, y: 3,
+    location: { type: "dungeon", dungeonId: "sunscar_labyrinth", dungeonLevel: 2 },
+    lockDc: 14, trapDamage: 10,
+  },
+  {
+    id: "sunscar_low_chest", itemId: "trapKit", x: 1, y: 11,
+    location: { type: "dungeon", dungeonId: "sunscar_labyrinth", dungeonLevel: 2 },
+  },
+  {
+    id: "gloamveil_entry_chest", itemId: "greaterPotion", x: 1, y: 1,
+    location: { type: "dungeon", dungeonId: "gloamveil_catacombs", dungeonLevel: 0 },
+  },
+  {
+    id: "gloamveil_east_chest", itemId: "ether", x: 16, y: 5,
+    location: { type: "dungeon", dungeonId: "gloamveil_catacombs", dungeonLevel: 1 },
+    bonusItems: [{ itemId: "redcapMushroom", quantity: 2 }],
+  },
+  {
+    id: "gloamveil_low_chest", itemId: "runicShard", x: 14, y: 13,
+    location: { type: "dungeon", dungeonId: "gloamveil_catacombs", dungeonLevel: 1 },
+    lockDc: 14, trapDamage: 10,
+  },
+  {
+    id: "gloamveil_vault_chest", itemId: "runicAegis", x: 1, y: 1,
+    location: { type: "dungeon", dungeonId: "gloamveil_catacombs", dungeonLevel: 2 },
+    secretDc: 14, secretGold: 70,
+  },
+  {
+    id: "gloamveil_deep_chest", itemId: "trapKit", x: 9, y: 9,
+    location: { type: "dungeon", dungeonId: "gloamveil_catacombs", dungeonLevel: 2 },
+  },
+  {
+    id: "stormspire_hall_chest", itemId: "greaterPotion", x: 15, y: 7,
+    location: { type: "dungeon", dungeonId: "stormspire_tower", dungeonLevel: 0 },
+    bonusItems: [{ itemId: "wildHerbs", quantity: 3 }],
+  },
+  {
+    id: "stormspire_gallery_chest", itemId: "stormcallerRod", x: 9, y: 7,
+    location: { type: "dungeon", dungeonId: "stormspire_tower", dungeonLevel: 2 },
+    lockDc: 15, trapDamage: 12,
+  },
+  {
+    id: "stormspire_crown_chest", itemId: "moonstoneGem", x: 9, y: 10,
+    location: { type: "dungeon", dungeonId: "stormspire_tower", dungeonLevel: 3 },
+    bonusItems: [{ itemId: "runicShard", quantity: 1 }], secretDc: 15, secretGold: 90,
   },
 ];
 
@@ -392,7 +517,9 @@ function diversifyRoads(): void {
       }
 
       // ── Interior variety for empty chunks (no towns/bosses) ──
-      if (chunk.towns.length > 0 || chunk.bosses.length > 0) continue;
+      const isSettled = chunk.towns.some((town) => !LATE_LANDMARKS.some((landmark) =>
+        landmark.chunkX === cx && landmark.chunkY === cy && landmark.x === town.x && landmark.y === town.y));
+      if (isSettled || chunk.bosses.length > 0) continue;
 
       const seed = (cx * 31 + cy * 17 + cx * cy * 7) % 7;
       switch (seed) {
@@ -592,7 +719,15 @@ function placeBiomeDecorations(): void {
   }
 }
 
+function placeLateLandmarks(): void {
+  for (const { chunkX, chunkY, x, y, terrain } of LATE_LANDMARKS) {
+    WORLD_CHUNKS[chunkY]![chunkX]!.mapData[y]![x] = terrain;
+    SPARKLE_POSITIONS.delete(`${chunkX},${chunkY},${x},${y}`);
+  }
+}
+
 // Execute at module load
 diversifyRoads();
 placeBiomeDecorations();
 placeMinorTreasures();
+placeLateLandmarks();

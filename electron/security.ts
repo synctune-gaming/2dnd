@@ -153,6 +153,28 @@ export function createContentSecurityPolicy(): string {
   ].join("; ");
 }
 
+/** Patch downloads may only leave for the project's releases and GitHub's file hosts behind them. */
+export function isAllowedPatchUrl(value: string, releasesUrl: string): boolean {
+  const url = parseUrl(value);
+  if (!url || !hasSafeCredentials(url)) return false;
+  if (value.startsWith(`${releasesUrl}/`)) return true;
+  return url.protocol === "https:" && url.port === "" && url.hostname.endsWith(".githubusercontent.com");
+}
+
+const PATCH_CONTENT_TYPES: Readonly<Record<string, string>> = {
+  html: "text/html; charset=utf-8",
+  js: "text/javascript; charset=utf-8",
+  css: "text/css; charset=utf-8",
+  svg: "image/svg+xml",
+  png: "image/png",
+  json: "application/json",
+  woff2: "font/woff2",
+};
+
+export function getAssetContentType(path: string): string {
+  return PATCH_CONTENT_TYPES[path.split(".").pop() ?? ""] ?? "application/octet-stream";
+}
+
 export function hasNoIpcArguments(args: readonly unknown[]): boolean {
   return args.length === 0;
 }

@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 import { presentSkillDiceResult, resetDicePresentation } from "./dicePresentation";
-import { GAME_HEIGHT, GAME_WIDTH, debugPanelLog } from "../config";
+import { debugPanelLog } from "../config";
 import {
   getWorldEventDefinition,
   WORLD_EVENT_DEFINITIONS,
@@ -28,9 +28,7 @@ import type { PlayerState } from "../systems/player";
 import type { QuestUpdate } from "../systems/quests";
 import type { Terrain } from "../data/mapTypes";
 import type { SocialMutationResult } from "../systems/reputation";
-import { createOverlayContainer } from "../utils/ui";
-import { layoutTextStack, syncInteractiveHitArea } from "./layout";
-import { paginateMeasuredItems } from "../systems/layout";
+import { ChoicePanel } from "./choicePanel";
 
 export interface WorldEventManagerCallbacks {
   autoSave(): void;
@@ -48,45 +46,21 @@ export interface WorldEventManagerCallbacks {
 }
 
 export class WorldEventManager {
-  private container: Phaser.GameObjects.Container | null = null;
-  private selectedIndex = 0;
   private player: PlayerState | null = null;
   private codex: CodexData | null = null;
   private defeatedBosses: ReadonlySet<string> = new Set();
   private terrain: Terrain | null = null;
-  private keys: {
-    up: Phaser.Input.Keyboard.Key;
-    down: Phaser.Input.Keyboard.Key;
-    w: Phaser.Input.Keyboard.Key;
-    s: Phaser.Input.Keyboard.Key;
-    enter: Phaser.Input.Keyboard.Key;
-    space: Phaser.Input.Keyboard.Key;
-    escape: Phaser.Input.Keyboard.Key;
-  } | null = null;
+  private readonly panel: ChoicePanel;
 
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly callbacks: WorldEventManagerCallbacks,
-  ) {}
-
-  private ensureKeys(): NonNullable<WorldEventManager["keys"]> {
-    if (this.keys) return this.keys;
-    const keyboard = this.scene.input.keyboard;
-    if (!keyboard) throw new Error("World events require keyboard input.");
-    this.keys = {
-      up: keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.UP),
-      down: keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.DOWN),
-      w: keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.W),
-      s: keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.S),
-      enter: keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER),
-      space: keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE),
-      escape: keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC),
-    };
-    return this.keys;
+  ) {
+    this.panel = new ChoicePanel(scene, (choiceId) => this.choose(choiceId));
   }
 
   isOpen(): boolean {
-    return this.container !== null;
+    return this.panel.isOpen();
   }
 
   getDebugState(): string {
@@ -94,7 +68,7 @@ export class WorldEventManager {
     return pending
       ? ` [WORLD_EVENT:${pending.eventId}] [WORLD_EVENT_PHASE:${pending.phase}]`
         + (pending.phase === "choice"
-          ? ` [WORLD_EVENT_SELECTION:${this.selectedIndex + 1}/${this.getChoices().length}]`
+          ? ` [WORLD_EVENT_SELECTION:${this.panel.selection + 1}/${this.getChoices().length}]`
           : "")
       : "";
   }
@@ -167,37 +141,12 @@ export class WorldEventManager {
   }
 
   update(): boolean {
-    if (!this.container) return false;
-    const keys = this.ensureKeys();
-    if (
-      Phaser.Input.Keyboard.JustDown(keys.up)
-      || Phaser.Input.Keyboard.JustDown(keys.w)
-    ) {
-      this.moveSelection(-1);
-    } else if (
-      Phaser.Input.Keyboard.JustDown(keys.down)
-      || Phaser.Input.Keyboard.JustDown(keys.s)
-    ) {
-      this.moveSelection(1);
-    } else if (
-      Phaser.Input.Keyboard.JustDown(keys.enter)
-      || Phaser.Input.Keyboard.JustDown(keys.space)
-    ) {
-      this.chooseSelected();
-    } else if (Phaser.Input.Keyboard.JustDown(keys.escape)) {
-      const choices = this.getChoices();
-      if (choices.length > 0) {
-        this.selectedIndex = choices.length - 1;
-        this.chooseSelected();
-      }
-    }
-    return true;
+    return this.panel.update();
   }
 
   close(): void {
     resetDicePresentation(this.scene);
-    this.container?.destroy(true);
-    this.container = null;
+    this.panel.close();
   }
 
   clear(): void {
@@ -219,7 +168,6 @@ export class WorldEventManager {
     this.codex = codex;
     this.defeatedBosses = defeatedBosses;
     this.terrain = terrain;
-    this.selectedIndex = 0;
     this.render();
   }
 
@@ -228,19 +176,10 @@ export class WorldEventManager {
     return eventId ? getWorldEventDefinition(eventId)?.choices ?? [] : [];
   }
 
-  private moveSelection(delta: number): void {
-    const choices = this.getChoices();
-    if (choices.length === 0) return;
-    this.selectedIndex = (
-      this.selectedIndex + delta + choices.length
-    ) % choices.length;
-    this.render();
-  }
-
-  private chooseSelected(): void {
+  private choose(choiceId: string): void {
     const player = this.player;
     const codex = this.codex;
-    const choice = this.getChoices()[this.selectedIndex];
+    const choice = this.getChoices().find((entry) => entry.id === choiceId);
     if (!player || !codex || !choice) return;
     if (choice.type === "battle") {
       prepareWorldEventBattle(player, choice.id);
@@ -320,158 +259,18 @@ export class WorldEventManager {
   }
 
   private render(): void {
-    this.close();
     const pending = this.player?.progression.worldEvents.pending;
     const event = pending
       ? getWorldEventDefinition(pending.eventId)
       : undefined;
     if (!event || pending?.phase !== "choice") return;
-
-    const panelWidth = 520;
-    const panelHeight = 360;
-    const panelX = (GAME_WIDTH - panelWidth) / 2;
-    const panelY = (GAME_HEIGHT - panelHeight) / 2;
-    const container = createOverlayContainer(
-      this.scene,
-      "world-event",
-      98,
-      {
-        x: panelX,
-        y: panelY,
-        width: panelWidth,
-        height: panelHeight,
-      },
-    );
-    const backdrop = this.scene.add.rectangle(
-      GAME_WIDTH / 2,
-      GAME_HEIGHT / 2,
-      GAME_WIDTH,
-      GAME_HEIGHT,
-      0x000000,
-      0.82,
-    ).setInteractive();
-    const panel = this.scene.add.rectangle(
-      GAME_WIDTH / 2,
-      GAME_HEIGHT / 2,
-      panelWidth,
-      panelHeight,
-      0x111827,
-      0.99,
-    ).setStrokeStyle(3, 0xf7c948);
-    const family = this.scene.add.text(
-      GAME_WIDTH / 2,
-      panelY + 18,
-      `[${event.family.toUpperCase()} EVENT]`,
-      {
-        fontSize: "12px",
-        fontFamily: "monospace",
-        color: "#f7c948",
-      },
-    ).setOrigin(0.5);
-    const title = this.scene.add.text(
-      GAME_WIDTH / 2,
-      panelY + 44,
-      event.title,
-      {
-        fontSize: "22px",
-        fontFamily: "monospace",
-        fontStyle: "bold",
-        color: "#ffffff",
-      },
-    ).setOrigin(0.5);
-    const prompt = this.scene.add.text(
-      GAME_WIDTH / 2,
-      panelY + 76,
-      event.prompt,
-      {
-        fontSize: "13px",
-        fontFamily: "monospace",
-        color: "#e5e7eb",
-        align: "center",
-        wordWrap: { width: 430 },
-      },
-    ).setOrigin(0.5, 0);
-    container.add([backdrop, panel, family, title, prompt]);
-
-    const rows = event.choices.map((choice, index) => {
-      const selected = index === this.selectedIndex;
-      const row = this.scene.add.text(
-        0,
-        0,
-        `${selected ? ">" : " "} ${choice.label}\n  ${choice.detail}`,
-        {
-          fontSize: "12px",
-          fontFamily: "monospace",
-          color: selected ? "#ffffff" : "#d1d5db",
-          backgroundColor: selected ? "#374151" : "#1f2937",
-          padding: { x: 10, y: 5 },
-          fixedWidth: 416,
-          wordWrap: { width: 396, useAdvancedWrap: true },
-        },
-      ).setInteractive({ useHandCursor: true });
-      row.setData("layoutId", `world-event-choice-${choice.id}`);
-      row.on("pointerover", () => {
-        if (this.selectedIndex === index) return;
-        this.selectedIndex = index;
-        rows.forEach((candidate, candidateIndex) => {
-          if (!candidate.active) return;
-          const definition = event.choices[candidateIndex];
-          const focused = candidateIndex === this.selectedIndex;
-          candidate.setText(
-            `${focused ? ">" : " "} ${definition.label}\n  ${definition.detail}`,
-          );
-          candidate.setColor(focused ? "#ffffff" : "#d1d5db");
-          candidate.setBackgroundColor(focused ? "#374151" : "#1f2937");
-          syncInteractiveHitArea(candidate, 4);
-        });
-      });
-      row.on("pointerdown", () => {
-        this.selectedIndex = index;
-        this.chooseSelected();
-      });
-      return row;
+    this.panel.open({
+      layoutId: "world-event",
+      kicker: `[${event.family.toUpperCase()} EVENT]`,
+      title: event.title,
+      prompt: event.prompt,
+      choices: event.choices,
+      escapeLabel: "selects the safe exit",
     });
-    const choiceStartY = Math.max(panelY + 118, prompt.y + prompt.height + 16);
-    const footerY = panelY + panelHeight - 18;
-    const pages = paginateMeasuredItems(
-      rows.map((row) => row.displayHeight),
-      Math.max(1, footerY - choiceStartY - 30),
-      8,
-    );
-    const pageIndex = Math.max(
-      0,
-      pages.findIndex((page) => page.includes(this.selectedIndex)),
-    );
-    const visibleIndexes = new Set(pages[pageIndex] ?? []);
-    const visibleRows = rows.filter((_row, index) => visibleIndexes.has(index));
-    rows
-      .filter((_row, index) => !visibleIndexes.has(index))
-      .forEach((row) => row.destroy());
-    container.add(visibleRows);
-    layoutTextStack(visibleRows, {
-      x: 112,
-      y: choiceStartY,
-      width: 416,
-      gap: 8,
-      hitAreaPadding: 4,
-    });
-    const pageLabel = pages.length > 1
-      ? ` | Page ${pageIndex + 1}/${pages.length}`
-      : "";
-    const footer = this.scene.add.text(
-      GAME_WIDTH / 2,
-      footerY,
-      `Up/Down choose | Enter/Space confirm | Esc selects the safe exit${pageLabel}`,
-      {
-        fontSize: "10px",
-        fontFamily: "monospace",
-        color: "#cbd5e1",
-        align: "center",
-        wordWrap: { width: panelWidth - 40 },
-      },
-    ).setOrigin(0.5, 1);
-    footer.setData("layoutId", "world-event-footer");
-    container.add(footer);
-    this.container = container;
   }
 }

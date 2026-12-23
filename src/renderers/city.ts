@@ -22,8 +22,101 @@ import { TILE_SIZE } from "../config";
 import { resolveCityShopkeeperVisual, resolveNpcVisual } from "../systems/npcVisuals";
 import { getOrCreateNpcTexture } from "./npcTextures";
 import { getInteriorForShop } from "../data/cityInteriors";
+import { getInteriorCounters, getStallVendorTile, isCityShopOpen } from "../systems/cityServices";
 import { getScaledBounds } from "../managers/layout";
 import { createOverlayContainer } from "../utils/ui";
+
+export const CITY_ANIMALS: Readonly<Record<string, readonly { sprite: string; x: number; y: number; moves: boolean }[]>> = {
+  willowdale_city: [
+    { sprite: "sprite_chicken", x: 8, y: 5, moves: true },
+    { sprite: "sprite_chicken", x: 11, y: 8, moves: true },
+    { sprite: "sprite_chicken", x: 14, y: 5, moves: true },
+    { sprite: "sprite_dog", x: 9, y: 10, moves: true },
+  ],
+  ironhold_city: [
+    { sprite: "sprite_cow", x: 12, y: 8, moves: true },
+    { sprite: "sprite_sheep", x: 10, y: 9, moves: true },
+  ],
+  frostheim_city: [
+    { sprite: "sprite_cat", x: 5, y: 7, moves: false },
+    { sprite: "sprite_cat", x: 14, y: 7, moves: false },
+    { sprite: "sprite_sheep", x: 10, y: 9, moves: true },
+  ],
+  deeproot_city: [
+    { sprite: "sprite_cat", x: 9, y: 6, moves: false },
+    { sprite: "sprite_cat", x: 11, y: 8, moves: false },
+    { sprite: "sprite_sheep", x: 7, y: 12, moves: true },
+    { sprite: "sprite_sheep", x: 9, y: 12, moves: true },
+  ],
+  sandport_city: [
+    { sprite: "sprite_cat", x: 12, y: 9, moves: false },
+    { sprite: "sprite_chicken", x: 7, y: 7, moves: true },
+    { sprite: "sprite_chicken", x: 9, y: 6, moves: true },
+  ],
+  bogtown_city: [
+    { sprite: "sprite_mouse", x: 8, y: 7, moves: true },
+    { sprite: "sprite_mouse", x: 12, y: 6, moves: true },
+    { sprite: "sprite_frog", x: 10, y: 10, moves: true },
+  ],
+  thornvale_city: [
+    { sprite: "sprite_frog", x: 9, y: 8, moves: true },
+    { sprite: "sprite_frog", x: 11, y: 7, moves: true },
+    { sprite: "sprite_cow", x: 8, y: 12, moves: true },
+    { sprite: "sprite_cow", x: 13, y: 8, moves: true },
+    { sprite: "sprite_sheep", x: 10, y: 10, moves: true },
+  ],
+  canyonwatch_city: [
+    { sprite: "sprite_dog", x: 10, y: 8, moves: true },
+    { sprite: "sprite_chicken", x: 8, y: 6, moves: true },
+    { sprite: "sprite_chicken", x: 12, y: 5, moves: true },
+  ],
+  ridgewatch_city: [
+    { sprite: "sprite_sheep", x: 8, y: 7, moves: true },
+    { sprite: "sprite_sheep", x: 11, y: 7, moves: true },
+    { sprite: "sprite_sheep", x: 9, y: 9, moves: true },
+    { sprite: "sprite_dog", x: 13, y: 8, moves: true },
+  ],
+  ashfall_city: [
+    { sprite: "sprite_lizard", x: 9, y: 8, moves: true },
+    { sprite: "sprite_lizard", x: 12, y: 5, moves: true },
+  ],
+  dunerest_city: [
+    { sprite: "sprite_lizard", x: 7, y: 7, moves: true },
+    { sprite: "sprite_cat", x: 10, y: 9, moves: false },
+  ],
+  shadowfen_city: [
+    { sprite: "sprite_frog", x: 8, y: 8, moves: true },
+    { sprite: "sprite_mouse", x: 11, y: 10, moves: true },
+  ],
+  colossea_city: [
+    { sprite: "sprite_dog", x: 11, y: 9, moves: true },
+    { sprite: "sprite_lizard", x: 6, y: 3, moves: true },
+  ],
+  serenara_city: [
+    { sprite: "sprite_cat", x: 11, y: 8, moves: false },
+    { sprite: "sprite_cat", x: 7, y: 11, moves: false },
+  ],
+  fogmere_city: [
+    { sprite: "sprite_mouse", x: 8, y: 10, moves: true },
+    { sprite: "sprite_cat", x: 11, y: 2, moves: false },
+  ],
+  elderhollow_city: [
+    { sprite: "sprite_frog", x: 6, y: 9, moves: true },
+    { sprite: "sprite_mouse", x: 13, y: 7, moves: true },
+  ],
+  deepvein_city: [
+    { sprite: "sprite_mouse", x: 9, y: 11, moves: true },
+    { sprite: "sprite_lizard", x: 4, y: 10, moves: true },
+  ],
+  gravenrest_city: [
+    { sprite: "sprite_cat", x: 11, y: 9, moves: false },
+    { sprite: "sprite_mouse", x: 7, y: 10, moves: true },
+  ],
+  thalassar_city: [
+    { sprite: "sprite_frog", x: 7, y: 9, moves: true },
+    { sprite: "sprite_lizard", x: 13, y: 6, moves: true },
+  ],
+};
 
 export class CityRenderer {
   private scene: Phaser.Scene;
@@ -56,71 +149,6 @@ export class CityRenderer {
     isExplored: (x: number, y: number) => boolean,
   ): void {
     if (chunkIndex !== 0) return;
-    // Animal definitions per city
-    const CITY_ANIMALS: Record<string, Array<{ sprite: string; x: number; y: number; moves: boolean }>> = {
-      willowdale_city: [
-        { sprite: "sprite_chicken", x: 8, y: 5, moves: true },
-        { sprite: "sprite_chicken", x: 11, y: 8, moves: true },
-        { sprite: "sprite_chicken", x: 14, y: 5, moves: true },
-        { sprite: "sprite_dog", x: 9, y: 10, moves: true },
-      ],
-      ironhold_city: [
-        { sprite: "sprite_cow", x: 12, y: 8, moves: true },
-        { sprite: "sprite_sheep", x: 10, y: 9, moves: true },
-      ],
-      frostheim_city: [
-        { sprite: "sprite_cat", x: 5, y: 7, moves: false },
-        { sprite: "sprite_cat", x: 14, y: 7, moves: false },
-        { sprite: "sprite_sheep", x: 10, y: 9, moves: true },
-      ],
-      deeproot_city: [
-        { sprite: "sprite_cat", x: 9, y: 6, moves: false },
-        { sprite: "sprite_cat", x: 11, y: 8, moves: false },
-        { sprite: "sprite_sheep", x: 7, y: 12, moves: true },
-        { sprite: "sprite_sheep", x: 9, y: 12, moves: true },
-      ],
-      sandport_city: [
-        { sprite: "sprite_cat", x: 12, y: 9, moves: false },
-        { sprite: "sprite_chicken", x: 7, y: 7, moves: true },
-        { sprite: "sprite_chicken", x: 9, y: 6, moves: true },
-      ],
-      bogtown_city: [
-        { sprite: "sprite_mouse", x: 8, y: 7, moves: true },
-        { sprite: "sprite_mouse", x: 12, y: 6, moves: true },
-        { sprite: "sprite_frog", x: 10, y: 10, moves: true },
-      ],
-      thornvale_city: [
-        { sprite: "sprite_frog", x: 9, y: 8, moves: true },
-        { sprite: "sprite_frog", x: 11, y: 7, moves: true },
-        { sprite: "sprite_cow", x: 8, y: 12, moves: true },
-        { sprite: "sprite_cow", x: 13, y: 8, moves: true },
-        { sprite: "sprite_sheep", x: 10, y: 10, moves: true },
-      ],
-      canyonwatch_city: [
-        { sprite: "sprite_dog", x: 10, y: 8, moves: true },
-        { sprite: "sprite_chicken", x: 8, y: 6, moves: true },
-        { sprite: "sprite_chicken", x: 12, y: 5, moves: true },
-      ],
-      ridgewatch_city: [
-        { sprite: "sprite_sheep", x: 8, y: 7, moves: true },
-        { sprite: "sprite_sheep", x: 11, y: 7, moves: true },
-        { sprite: "sprite_sheep", x: 9, y: 9, moves: true },
-        { sprite: "sprite_dog", x: 13, y: 8, moves: true },
-      ],
-      ashfall_city: [
-        { sprite: "sprite_lizard", x: 9, y: 8, moves: true },
-        { sprite: "sprite_lizard", x: 12, y: 5, moves: true },
-      ],
-      dunerest_city: [
-        { sprite: "sprite_lizard", x: 7, y: 7, moves: true },
-        { sprite: "sprite_cat", x: 10, y: 9, moves: false },
-      ],
-      shadowfen_city: [
-        { sprite: "sprite_frog", x: 8, y: 8, moves: true },
-        { sprite: "sprite_mouse", x: 11, y: 10, moves: true },
-      ],
-    };
-
     const animals = CITY_ANIMALS[city.id];
     if (!animals) return;
 
@@ -236,7 +264,7 @@ export class CityRenderer {
     this.cityNpcTimers = [];
     this.cityNpcData = [];
     if (chunk.interior) {
-      this.spawnInteriorShopkeeper(city, chunk, interactInterior);
+      this.spawnInteriorShopkeepers(city, chunk, interactInterior);
       return;
     }
     // Re-spawn
@@ -257,6 +285,8 @@ export class CityRenderer {
     timeStep: number,
     isExplored: (x: number, y: number) => boolean,
   ): void {
+    this.cityNpcData = [];
+    this.spawnMarketVendors(city, chunk, chunkIndex, timeStep, isExplored);
     if (chunkIndex !== 0) return;
     const npcs = CITY_NPCS[city.id];
     if (!npcs) return;
@@ -266,12 +296,11 @@ export class CityRenderer {
     // At night, track how many non-essential NPCs we keep (about 30%)
     let nonEssentialCount = 0;
 
-    this.cityNpcData = [];
-
     for (let i = 0; i < npcs.length; i++) {
       const def = npcs[i];
       if (def.shopIndex !== undefined && chunk.shops[def.shopIndex]
-        && getInteriorForShop(city, chunkIndex, chunk.shops[def.shopIndex]!)) continue;
+        && (chunk.shops[def.shopIndex]!.venue === "stall"
+          || getInteriorForShop(city, chunkIndex, chunk.shops[def.shopIndex]!))) continue;
       const visual = resolveNpcVisual(city.id, i);
       const tpl = visual.template;
 
@@ -419,30 +448,50 @@ export class CityRenderer {
     }
   }
 
-  spawnInteriorShopkeeper(city: CityData, chunk: CityChunk, interact: (id: string) => void): void {
+  /** Outdoor market vendors work every street district, and pack up at night. */
+  spawnMarketVendors(
+    city: CityData, chunk: CityChunk, chunkIndex: number, timeStep: number,
+    isExplored: (x: number, y: number) => boolean,
+  ): void {
+    if (chunk.interior) return;
+    for (const [shopIndex, shop] of chunk.shops.entries()) {
+      if (shop.venue !== "stall" || !isCityShopOpen(shop, timeStep)) continue;
+      const { x, y } = getStallVendorTile(shop);
+      if (!isExplored(x, y)) continue;
+      const visual = resolveCityShopkeeperVisual(city, chunkIndex, shop);
+      const texture = this.getOrCreateNpcTexture(visual.template, visual.skinColor, visual.hairColor, visual.dressColor);
+      this.cityNpcSprites.push(this.scene.add.sprite((x + 0.5) * TILE_SIZE, (y + 0.7) * TILE_SIZE, texture)
+        .setDepth(8.5).setName("city-market-vendor"));
+      this.cityNpcData.push({ templateId: visual.template.id, job: "merchant", x, y, moves: false, shopIndex });
+    }
+  }
+
+  /** One clerk per counter, so shared halls staff every business under their roof. */
+  spawnInteriorShopkeepers(city: CityData, chunk: CityChunk, interact: (id: string) => void): void {
     const interior = chunk.interior;
     if (!interior || interior.kind !== "shop") return;
-    const shop = chunk.shops[0];
-    const counter = interior.props.find((prop) => prop.kind === "counter");
-    if (!shop || !counter) throw new Error(`[interiors] Missing service counter in ${city.id}:${interior.id}.`);
-    const visual = resolveCityShopkeeperVisual(city, interior.sourceChunkIndex, shop);
-    const template = visual.template;
-    const texture = this.getOrCreateNpcTexture(template,
-      visual.skinColor, visual.hairColor, visual.dressColor);
+    const counters = getInteriorCounters(chunk);
+    if (counters.length === 0) throw new Error(`[interiors] Missing service counter in ${city.id}:${interior.id}.`);
     this.shopkeeperContainer = createOverlayContainer(this.scene, "city-shopkeeper", 11, {
       x: 0, y: 0, width: MAP_WIDTH * TILE_SIZE, height: MAP_HEIGHT * TILE_SIZE,
     });
-    const sprite = this.scene.add.sprite(
-      (counter.x + 0.5) * TILE_SIZE, (counter.y - 0.5) * TILE_SIZE, texture,
-    ).setData("layoutId", "city-shopkeeper").setData("label", `${shop.name} clerk`);
-    sprite.setData("layoutBounds", getScaledBounds(sprite));
-    sprite.setInteractive({ useHandCursor: true }).on("pointerdown", () => interact(counter.id));
-    this.shopkeeperContainer.add(sprite);
-    this.cityNpcSprites.push(sprite);
-    this.cityNpcData.push({
-      templateId: template.id, job: shop.type === "inn" ? "innkeeper" : "merchant",
-      x: counter.x, y: counter.y - 1, moves: false, shopIndex: 0,
-    });
+    for (const { counter, shop, shopIndex } of counters) {
+      const visual = resolveCityShopkeeperVisual(city, interior.sourceChunkIndex, shop);
+      const texture = this.getOrCreateNpcTexture(visual.template,
+        visual.skinColor, visual.hairColor, visual.dressColor);
+      const sprite = this.scene.add.sprite(
+        (counter.x + 0.5) * TILE_SIZE, (counter.y - 0.5) * TILE_SIZE, texture,
+      ).setData("layoutId", shopIndex === 0 ? "city-shopkeeper" : `city-shopkeeper-${shopIndex}`)
+        .setData("label", `${shop.name} clerk`);
+      sprite.setData("layoutBounds", getScaledBounds(sprite));
+      sprite.setInteractive({ useHandCursor: true }).on("pointerdown", () => interact(counter.id));
+      this.shopkeeperContainer.add(sprite);
+      this.cityNpcSprites.push(sprite);
+      this.cityNpcData.push({
+        templateId: visual.template.id, job: shop.type === "inn" ? "innkeeper" : "merchant",
+        x: counter.x, y: counter.y - 1, moves: false, shopIndex,
+      });
+    }
   }
 
   // ── Cleanup ──────────────────────────────────────────────────────────

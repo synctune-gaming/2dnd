@@ -7,6 +7,8 @@ import { Terrain } from "./mapTypes";
 import { STARFALL_ATOLL, TIDEHAVEN_CITY } from "./islands";
 import type { CityConnection, CityData, CityShopData, CityChunk } from "./mapTypes";
 import { addCityInteriors } from "./cityInteriors";
+import { applyCityStreetDetails } from "./cityStreets";
+import { THEMED_CITIES } from "./themedCities";
 
 // ─── City Interior Maps ─────────────────────────────────────────
 const cW = Terrain.CityWall;
@@ -753,7 +755,8 @@ const CITY_DEFINITIONS: CityData[] = [
   },
 ];
 
-export const CITIES: CityData[] = CITY_DEFINITIONS.map(addCityInteriors);
+export const CITIES: CityData[] = [...CITY_DEFINITIONS, ...THEMED_CITIES]
+  .map((city) => addCityInteriors(applyCityStreetDetails(city)));
 
 /** Inn costs per city — increasing with city progression/difficulty. */
 export const INN_COSTS: Record<string, number> = {
@@ -769,6 +772,13 @@ export const INN_COSTS: Record<string, number> = {
   ashfall_city:     40,
   ridgewatch_city:  45,
   shadowfen_city:   50,
+  elderhollow_city: 20,
+  serenara_city:    30,
+  fogmere_city:     30,
+  deepvein_city:    35,
+  gravenrest_city:  35,
+  colossea_city:    40,
+  thalassar_city:   45,
 };
 
 /** Get the inn cost for a city (defaults to 10g if unknown). */

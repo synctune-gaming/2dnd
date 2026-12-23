@@ -7,6 +7,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { closeDesktop, launchDesktop, resizeDesktop } from "./helpers/desktop";
+import { ON_SLOW_RUNNER } from "./helpers/slowRunner";
 import {
   MINIGAME_TEST_WEATHER,
   continueMinigameFixture,
@@ -26,6 +27,8 @@ import {
 import type { MinigameVenueId } from "../src/data/minigames";
 import type { MinigameTestSource } from "../e2e/helpers/minigames";
 
+if (ON_SLOW_RUNNER) test.describe.configure({ timeout: 480_000 });
+
 for (const [venueId, expectedPayout] of [
   ["willowInnTable", 10],
   ["willowdaleRange", 13],
@@ -38,6 +41,7 @@ for (const [venueId, expectedPayout] of [
       try {
         application = await launchDesktop(directory);
         const page = await application.firstWindow();
+        if (ON_SLOW_RUNNER) page.setDefaultTimeout(90_000);
         await resizeDesktop(application);
         const errors = minigameBrowserErrors(page);
         await expect.poll(() => page.evaluate(() => location.origin)).toBe("app://2dnd");

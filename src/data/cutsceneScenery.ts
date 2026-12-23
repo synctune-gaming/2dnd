@@ -164,4 +164,12 @@ export const CUTSCENE_SCENERY: Readonly<Record<CutsceneId, CutsceneSceneryDefini
   "boss.infernoForgemaster.post": scenery("forgemasterUnboundFire", "greatAnvil", "dawn", 0xffd58f, "restored", true),
   "boss.kraken.pre": scenery("krakenStormWake", "krakenWake", "night", 0x95c6db, "threat"),
   "boss.kraken.post": scenery("krakenUnchartedDawn", "krakenWake", "dawn", 0xf0d9ae, "restored"),
+  "boss.thornMinotaur.pre": scenery("minotaurHedgeHeart", "rootHall", "dusk", 0xb5c46c, "threat"),
+  "boss.thornMinotaur.post": scenery("minotaurOpenPath", "rootHall", "dawn", 0xe8d59a, "restored"),
+  "boss.sunscarSphinx.pre": scenery("sphinxDialHall", "sunArch", "dusk", 0xf2b45c, "threat"),
+  "boss.sunscarSphinx.post": scenery("sphinxStoneRest", "sunArch", "dawn", 0xf7dda0, "restored"),
+  "boss.gloamveilRevenant.pre": scenery("revenantLastGrave", "lichThrone", "night", 0x9aa7e0, "threat", true),
+  "boss.gloamveilRevenant.post": scenery("revenantNamedDead", "lichThrone", "dawn", 0xf0d6a2, "restored", true),
+  "boss.stormspireDrake.pre": scenery("spireThunderRoof", "drakeLedge", "night", 0x8fb0f2, "threat"),
+  "boss.stormspireDrake.post": scenery("spireClearSky", "drakeLedge", "dawn", 0xf4e2ae, "restored"),
 };

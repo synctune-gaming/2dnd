@@ -802,10 +802,11 @@ describe("game data", () => {
       }
     });
 
-    it("chest items are treasure-only (cost 0)", () => {
+    it("chest equipment is treasure-only (cost 0); supplies, tools and materials may also be sold in shops", () => {
       for (const chest of CHESTS) {
-        const item = getItem(chest.itemId);
-        expect(item!.cost).toBe(0);
+        const item = getItem(chest.itemId)!;
+        if (["consumable", "crafting", "key"].includes(item.type)) continue;
+        expect(item.cost, chest.id).toBe(0);
       }
     });
 
@@ -814,7 +815,7 @@ describe("game data", () => {
         if (chest.location.type === "dungeon") {
           const dungeon = getDungeon(chest.location.dungeonId);
           expect(dungeon, `dungeon ${chest.location.dungeonId} not found`).toBeDefined();
-          const terrain = dungeon!.mapData[chest.y][chest.x];
+          const terrain = getDungeonLevelMap(dungeon!, chest.location.dungeonLevel ?? 0)[chest.y][chest.x];
           expect(terrain).toBe(Terrain.Chest);
         } else {
           const chunk = getChunk(chest.location.chunkX, chest.location.chunkY);

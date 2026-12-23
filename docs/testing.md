@@ -62,6 +62,10 @@ blocked shop facades and reachable doors; `cityAnimals.test.ts` protects animal
 spawns. `cityServiceIcons.test.ts` checks distinct, readable pictograms and
 explored-only accessible descriptions.
 
+`puzzles.test.ts` solves every puzzle from its spawn without crossing the seal.
+`coliseum.test.ts` covers league order, prizes, endless tiers and damaged runs,
+and `cameraShots.test.ts` keeps speakers and painted scenery in frame.
+
 Tests in `tests/*.test.ts` own Phaser-free behavior:
 
 - combat, physical/elemental profiles, sizes/anatomy, aimed parts, statuses,
@@ -129,6 +133,13 @@ source notices/archives, private files/VDFs and workflow commits must stop befor
 SDK invocation. No partner IDs, login or real upload is involved.
 
 ## Playwright responsibilities
+
+`e2e/living-cities.spec.ts` solves a puzzle, enters a cup, resumes it after a
+reload and into battle, and compares the map before, during and after a
+conversation with and without reduced motion.
+
+`e2e/controller.spec.ts` plays a puzzle, a cup and the shoulder shortcuts with a
+simulated standard gamepad.
 
 `e2e/graphics-overhaul.spec.ts` captures actual world, city, library and dungeon
 scenes at every supported text scale, exercises physical shop doors, offered
@@ -331,6 +342,11 @@ animation frames and asserts the exact dock/exit tile before interacting.
 Host-time sleeps and separate CDP round trips can keep a direction held through
 repeated movement on a loaded runner.
 
+`tests/patches.test.ts` covers patch signatures, tampering, downgrades, stalls and
+rollback. `electron-tests/patching.spec.ts` patches the real app from a loopback
+release, including a broken patch, and checks that Steam builds stay unpatched.
+`e2e/whats-new.spec.ts` covers the What's New page.
+
 `electron-tests/deck.spec.ts` adds a production-like 1280x800 controller
 equivalent: hero naming/creation, exploration/Battle, Codex search, manual
 save/rename/relaunch/recovery, title exit, right-stick fullscreen, reconnect,
@@ -366,6 +382,9 @@ protected upload, without substituting synthetic platform fixtures.
 Native onboarding holds pointer/semantic confirmation across frames and observes each
 screen/mode through debug state before the next action; fixed sleeps and rapid
 pointer/keyboard source switches are not transition evidence.
+Hosted Windows runners can stall for over 40 seconds, on `main` as well. Only
+there, the minigame tests get eight minutes each, and single waits get 90
+seconds. Inputs are never resent and assertions are unchanged.
 Quit is a pointer-down action: observe application closure without sending a
 release to a destroyed page.
 Opening the title slot manager leaves its outer title-selection marker visible.

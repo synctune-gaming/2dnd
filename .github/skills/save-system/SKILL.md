@@ -52,7 +52,12 @@ campaign schema for these preferences.
 
 ## Current schema
 
-`SAVE_VERSION` is 28.
+`SAVE_VERSION` is 29.
+
+Schema v29 adds `progression.puzzles` and `progression.coliseum`. Puzzle state is
+kept only when the authored solution can reach it; cups are an unbroken prefix of
+the league order, and a run survives only at the coliseum in an unlocked league.
+Older saves gain empty defaults and New Game+ resets both.
 
 Schema v28 adds optional eye/facial-hair/build/clothing/trim/accessory/headwear
 overrides to `customAppearance`. Normalize unknown data through `appearance.ts`,

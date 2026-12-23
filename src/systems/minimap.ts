@@ -16,7 +16,8 @@ export interface MinimapPlan {
 }
 
 function terrainMarker(terrain: Terrain): MinimapMarker | undefined {
-  if (terrain === Terrain.CityGate) return "door";
+  if (terrain === Terrain.CityGate || terrain === Terrain.ArenaGate) return "door";
+  if (terrain === Terrain.CityStairs || terrain === Terrain.MineCart || terrain === Terrain.Gondola) return "stairs";
   if (terrain === Terrain.CityExit || terrain === Terrain.DungeonExit) return "exit";
   if (terrain === Terrain.DungeonStairs) return "stairs";
   if (terrain === Terrain.Town || terrain === Terrain.Dungeon) return "town";

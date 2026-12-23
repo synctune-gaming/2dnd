@@ -1,3 +1,4 @@
+import { formatControlPrompt } from "../systems/input";
 import * as Phaser from "phaser";
 import { getPlayerClass } from "../systems/classes";
 import {
@@ -233,7 +234,7 @@ export class SaveSlotManager {
       instruction: confirmation
         ? "Starting a new campaign replaces Autosave.\nYour three manual save slots remain safe."
         : this.copySourceSlotId ? "Choose a manual destination, then Confirm."
-          : "Up/Down: slot  Left/Right: action  Enter/Space: select  Esc: back",
+          : formatControlPrompt("Up/Down: slot  Left/Right: action  Enter/Space: select  Esc: back"),
       rows: this.slots.map((slot, index) => {
         const selected = index === this.selectedSlotIndex;
         const symbol = slot.state === "valid" ? "●" : slot.state === "empty" ? "○" : "!";

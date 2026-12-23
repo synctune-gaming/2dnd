@@ -268,6 +268,8 @@ const MONSTER_WEATHER_AFFINITY: Record<string, WeatherType[]> = {
   swampHydra:   [WeatherType.Rain, WeatherType.Fog],
   volcanicWyrm: [WeatherType.Storm, WeatherType.Sandstorm],
   canyonDrake:  [WeatherType.Sandstorm, WeatherType.Storm],
+  stormspireDrake: [WeatherType.Storm],
+  sunscarSphinx: [WeatherType.Sandstorm],
   // Biome night monsters
   frostWraith:  [WeatherType.Snow, WeatherType.Fog],
   snowStalker:  [WeatherType.Snow],

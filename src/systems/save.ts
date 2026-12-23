@@ -94,10 +94,12 @@ import {
   type SaveStorageErrorCode,
 } from "./saveStorage";
 import { normalizeCampaignDifficulty } from "./difficulty";
+import { normalizePuzzleStates } from "./puzzles";
+import { createColiseumState, normalizeColiseumState } from "./coliseum";
 import { normalizeCustomAppearance } from "./appearance";
 import { getPlayerClass } from "./classes";
 
-export const SAVE_VERSION = 28;
+export const SAVE_VERSION = 29;
 const TUTORIAL_SAVE_VERSION = 9;
 const SAVE_ALERT_ID = "save-storage-alert";
 
@@ -661,6 +663,8 @@ export function normalizeSaveData(value: unknown): SaveData | null {
         crafting: normalizeCraftingState(undefined, sourceVersion),
         nautical: normalizeNauticalState(undefined, sourceVersion),
         minigames: normalizeMinigameState(undefined, sourceVersion),
+        puzzles: {},
+        coliseum: createColiseumState(),
         discoveredFeatureIds: [],
         pendingFeatureRevealIds: [],
         debugDiscoveredFeatureIds: [],
@@ -747,6 +751,7 @@ export function normalizeSaveData(value: unknown): SaveData | null {
       data.player.progression.minigames,
       sourceVersion,
     );
+    data.player.progression.puzzles = normalizePuzzleStates(data.player.progression.puzzles);
     const featureDiscovery = sourceVersion < 17
       ? normalizeFeatureDiscoveryProgress({})
       : normalizeFeatureDiscoveryProgress(data.player.progression);
@@ -809,6 +814,10 @@ export function normalizeSaveData(value: unknown): SaveData | null {
     }
 
     normalizePlayerLocation(data.player);
+    data.player.progression.coliseum = normalizeColiseumState(
+      data.player.progression.coliseum,
+      data.player.position,
+    );
     validateMinigameRecovery(data.player);
     replayCodexUnlocks(data.codex, data.player);
     reconcileCraftingRecipes(data.player, data.codex);

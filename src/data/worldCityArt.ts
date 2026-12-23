@@ -1,6 +1,7 @@
 export type WorldCityLandmark =
   | "willow" | "fortress" | "harbor" | "longhouse" | "greatTree" | "bridge"
-  | "stilts" | "orchard" | "furnace" | "oasis" | "beacon" | "causeway" | "lighthouse" | "observatory";
+  | "stilts" | "orchard" | "furnace" | "oasis" | "beacon" | "causeway" | "lighthouse" | "observatory"
+  | "coliseum" | "lagoon" | "clocktower" | "hollowRoots" | "headframe" | "mausoleum" | "drownedDome";
 
 export interface WorldCityHouse {
   readonly x: number;
@@ -81,5 +82,35 @@ export const WORLD_CITY_ART: Readonly<Record<string, WorldCityArtProfile>> = {
   starfall_atoll: {
     columns: 3, rows: 2, landmark: "observatory", stone: 0xa8b5b6, roof: 0x687a9c, accent: 0x9ac4b2,
     houses: [{ x: 9, y: 39, width: 18, height: 14 }, { x: 67, y: 35, width: 20, height: 17 }],
+  },
+  colossea_city: {
+    columns: 4, rows: 2, landmark: "coliseum", stone: 0xd8b98a, roof: 0xa8513f, accent: 0xe8c65e,
+    houses: [{ x: 4, y: 37, width: 19, height: 15 }, { x: 104, y: 36, width: 20, height: 16 }],
+  },
+  serenara_city: {
+    columns: 4, rows: 2, landmark: "lagoon", stone: 0xe6d3bd, roof: 0xb8634c, accent: 0x7fd0cf,
+    houses: [{ x: 6, y: 27, width: 20, height: 20 }, { x: 31, y: 32, width: 18, height: 15 },
+      { x: 98, y: 26, width: 23, height: 21 }],
+  },
+  fogmere_city: {
+    columns: 3, rows: 3, landmark: "clocktower", stone: 0x8c6a5c, roof: 0x3f4652, accent: 0xf2cf7a,
+    houses: [{ x: 5, y: 57, width: 18, height: 27 }, { x: 24, y: 63, width: 15, height: 21 },
+      { x: 62, y: 55, width: 28, height: 29 }],
+  },
+  elderhollow_city: {
+    columns: 4, rows: 3, landmark: "hollowRoots", stone: 0x9a7a55, roof: 0x4f7a45, accent: 0xf0c76f,
+    houses: [],
+  },
+  deepvein_city: {
+    columns: 3, rows: 2, landmark: "headframe", stone: 0x7d7a80, roof: 0x5b4c44, accent: 0x74d3de,
+    houses: [{ x: 7, y: 39, width: 20, height: 14 }, { x: 70, y: 38, width: 19, height: 15 }],
+  },
+  gravenrest_city: {
+    columns: 3, rows: 2, landmark: "mausoleum", stone: 0x9ea3a8, roof: 0x4d4a66, accent: 0x9fe0b0,
+    houses: [{ x: 8, y: 38, width: 17, height: 14 }],
+  },
+  thalassar_city: {
+    columns: 4, rows: 2, landmark: "drownedDome", stone: 0xb7d5d2, roof: 0x3f8f9c, accent: 0xf3b8a8,
+    houses: [{ x: 12, y: 38, width: 18, height: 13 }, { x: 97, y: 37, width: 19, height: 14 }],
   },
 };

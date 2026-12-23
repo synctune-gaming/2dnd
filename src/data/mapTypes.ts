@@ -50,6 +50,20 @@ export enum Terrain {
   CityGate = 41,
   DungeonStairs = 42,
   DungeonBoss = 43,
+  IceHole = 44,
+  Brazier = 45,
+  Bridge = 46,
+  Rail = 47,
+  MineCart = 48,
+  Gondola = 49,
+  MarketStall = 50,
+  Gravestone = 51,
+  Coral = 52,
+  GasLamp = 53,
+  GiantRoot = 54,
+  CityStairs = 55,
+  ArenaGate = 56,
+  Crystal = 57,
 }
 
 export interface TownData {
@@ -94,7 +108,9 @@ export interface DungeonConnection {
 export interface DungeonData {
   id: string;
   name: string;
-  visualTheme?: "crypt" | "ice" | "forge" | "grotto";
+  visualTheme?: "crypt" | "ice" | "forge" | "grotto" | "hedge" | "sand" | "catacomb" | "tower";
+  /** Deeper level indexes are higher floors, so stairs and labels read upwards. */
+  ascending?: boolean;
   entranceChunkX: number;
   entranceChunkY: number;
   entranceTileX: number;
@@ -143,6 +159,10 @@ export interface CityShopData {
   x: number;
   y: number;
   shopItems: string[];
+  /** An open-air stall trades on the street; a hall shares one building with its neighbours. */
+  venue?: "stall" | "hall";
+  /** Storeys of the building that houses this shop, including the ground floor. */
+  floors?: number;
   /** Preserve the original negotiation identity when commerce moves indoors. */
   source?: { chunkIndex: number; x: number; y: number };
 }
@@ -159,6 +179,8 @@ export interface CityBuildingData {
   readonly y: number;
   readonly width: number;
   readonly height: number;
+  /** Storeys drawn on the facade; upper rooms exist only behind an enterable door. */
+  readonly floors?: number;
   /** Closed residences have no connection, interaction or pointer target. */
   readonly door?: { readonly x: number; readonly y: number };
 }
@@ -182,7 +204,9 @@ export interface InteriorPropData {
 
 export interface CityInteriorData {
   readonly id: string;
-  readonly kind: "shop" | "library" | "home";
+  readonly kind: "shop" | "library" | "home" | "upper";
+  /** Storey within the building; the ground floor is zero. */
+  readonly floor: number;
   readonly sourceChunkIndex: number;
   readonly sourceShopIndex?: number;
   readonly sourceX: number;
@@ -207,6 +231,9 @@ export interface CityChunk {
   interior?: CityInteriorData;
 }
 
+/** Settlements built around one idea override their biome's ground, walls and light. */
+export type CityTheme = "arena" | "lagoon" | "gaslight" | "roots" | "mine" | "necropolis" | "abyss";
+
 /** Explicit connection between two chunks within a city. */
 export interface CityConnection {
   fromChunkIndex: number;
@@ -220,6 +247,9 @@ export interface CityConnection {
 export interface CityData {
   id: string;
   name: string;
+  theme?: CityTheme;
+  /** Storeys of the civic buildings; anything not listed keeps one floor. */
+  floors?: { readonly library?: number; readonly home?: number; readonly residence?: number };
   chunkX: number;
   chunkY: number;
   tileX: number;

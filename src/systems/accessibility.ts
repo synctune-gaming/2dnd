@@ -50,6 +50,7 @@ export interface ControlPreferences {
   touchControls: TouchControlVisibility;
   handedness: ControlHandedness;
   promptSource: PromptSourcePreference;
+  vibration: boolean;
 }
 
 export type BattleVitalsMode = "expanded" | "compact";
@@ -96,6 +97,7 @@ const DEFAULT_CONTROL_PREFERENCES: ControlPreferences = {
   touchControls: "auto",
   handedness: "right",
   promptSource: "auto",
+  vibration: true,
 };
 
 const textPresentations = new WeakMap<Phaser.GameObjects.Text, TextPresentation>();
@@ -188,6 +190,7 @@ export function normalizeControlPreferences(
       || promptSource === "touch"
       ? promptSource
       : "auto",
+    vibration: typeof source.vibration === "boolean" ? source.vibration : DEFAULT_CONTROL_PREFERENCES.vibration,
   };
 }
 
@@ -339,6 +342,10 @@ export class GamePreferencesStore {
 
   setControlHandedness(handedness: ControlHandedness): void {
     this.setControls({ handedness });
+  }
+
+  toggleVibration(): void {
+    this.setControls({ vibration: !this.preferences.controls.vibration });
   }
 
   cyclePromptSource(): void {

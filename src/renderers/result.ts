@@ -1,3 +1,4 @@
+import { formatControlPrompt } from "../systems/input";
 import * as Phaser from "phaser";
 import { GAME_HEIGHT, GAME_WIDTH } from "../config";
 import { CAMPAIGN_EPILOGUE_CUTSCENE_ID } from "../data/cutscenes";
@@ -114,7 +115,7 @@ export class ResultRenderer {
     const hint = this.scene.add.text(
       GAME_WIDTH / 2,
       GAME_HEIGHT - 24,
-      "SPACE / ENTER / click to continue  |  ESC to skip",
+      formatControlPrompt("Space / Enter / click to continue  |  Esc to skip"),
       {
         fontSize: "11px",
         fontFamily: "monospace",

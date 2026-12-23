@@ -55,6 +55,7 @@ describe("shared game preferences", () => {
         touchControls: "auto",
         handedness: "right",
         promptSource: "auto",
+        vibration: true,
       },
       dice: { frequency: "all", speed: "normal" },
       battleHud: { vitals: "expanded" },
@@ -72,6 +73,7 @@ describe("shared game preferences", () => {
     store.cycleTouchControls();
     store.setControlHandedness("left");
     store.cyclePromptSource();
+    store.toggleVibration();
 
     const saved = JSON.parse(
       localStorage.getItem(GAME_PREFERENCES_STORAGE_KEY)!,
@@ -95,6 +97,7 @@ describe("shared game preferences", () => {
         touchControls: "on",
         handedness: "left",
         promptSource: "keyboard",
+        vibration: false,
       },
       dice: { frequency: "all", speed: "normal" },
       battleHud: { vitals: "expanded" },
@@ -135,6 +138,7 @@ describe("shared game preferences", () => {
       touchControls: "auto",
       handedness: "right",
       promptSource: "auto",
+      vibration: true,
     });
     expect(localStorage.getItem(GAME_PREFERENCES_STORAGE_KEY)).not.toBeNull();
     expect(localStorage.getItem(LEGACY_AUDIO_PREFERENCES_STORAGE_KEY)).toBeNull();

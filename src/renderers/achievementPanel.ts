@@ -1,3 +1,4 @@
+import { formatControlPrompt } from "../systems/input";
 import * as Phaser from "phaser";
 import { layoutResponsiveGrid, paginateMeasuredItems } from "../systems/layout";
 import { getTextContentSize, syncInteractiveHitArea } from "../managers/layout";
@@ -100,7 +101,7 @@ export function renderAchievementPanel(
   });
   syncInteractiveHitArea(close);
 
-  const hint = text("achievement-hint", "Up/Down select  Left/Right page  / search  Enter equip  Esc close", 8, "#999999");
+  const hint = text("achievement-hint", formatControlPrompt("Up/Down select  Left/Right page  / search  Enter equip  Esc close"), 8, "#999999");
   hint.setPosition(x, py + panelH - 12 - hint.displayHeight);
   const footerActions: AchievementPanelAction[] = [
     { id: "achievement-page-previous", label: "‹ Previous", color: "#b8ddff", activate: content.previousPage },

@@ -7,11 +7,18 @@ import type {
   DesktopApi,
   DesktopPlatform,
   DesktopState,
+  PatchPhase,
+  PatchStatus,
 } from "./contracts.js";
 
 const DESKTOP_CHANNELS = Object.freeze({
   getState: "desktop:get-state",
   toggleFullscreen: "desktop:toggle-fullscreen",
+  getPatchStatus: "desktop:get-patch-status",
+  checkForPatch: "desktop:check-for-patch",
+  applyPatch: "desktop:apply-patch",
+  reportReady: "desktop:report-ready",
+  patchStatusChanged: "desktop:patch-status-changed",
   quitApp: "desktop:quit-app",
   reportError: "desktop:report-error",
   fullscreenChanged: "desktop:fullscreen-changed",
@@ -49,6 +56,22 @@ function readDesktopState(value: unknown): DesktopState {
   };
 }
 
+const PATCH_PHASES: Readonly<Record<PatchPhase, true>> = {
+  off: true, store: true, idle: true, checking: true, current: true,
+  downloading: true, ready: true, installer: true, error: true,
+};
+
+function readPatchStatus(value: unknown): PatchStatus {
+  if (
+    typeof value !== "object" || value === null
+    || !("phase" in value) || typeof value.phase !== "string" || !Object.hasOwn(PATCH_PHASES, value.phase)
+    || !("version" in value) || (value.version !== null && typeof value.version !== "string")
+  ) {
+    throw new Error("Desktop main process returned an invalid patch status");
+  }
+  return { phase: value.phase as PatchPhase, version: value.version };
+}
+
 const desktopApi: DesktopApi = Object.freeze({
   async getState(): Promise<DesktopState> {
     const value: unknown = await ipcRenderer.invoke(DESKTOP_CHANNELS.getState);
@@ -62,6 +85,25 @@ const desktopApi: DesktopApi = Object.freeze({
       throw new Error("Desktop main process returned an invalid fullscreen state");
     }
     return value;
+  },
+  async getPatchStatus(): Promise<PatchStatus> {
+    return readPatchStatus(await ipcRenderer.invoke(DESKTOP_CHANNELS.getPatchStatus));
+  },
+  checkForPatch(): void {
+    ipcRenderer.send(DESKTOP_CHANNELS.checkForPatch);
+  },
+  applyPatch(): void {
+    ipcRenderer.send(DESKTOP_CHANNELS.applyPatch);
+  },
+  reportReady(): void {
+    ipcRenderer.send(DESKTOP_CHANNELS.reportReady);
+  },
+  onPatchStatusChanged(listener: (status: PatchStatus) => void): () => void {
+    const handleChange = (_event: IpcRendererEvent, value: unknown): void => listener(readPatchStatus(value));
+    ipcRenderer.on(DESKTOP_CHANNELS.patchStatusChanged, handleChange);
+    return () => {
+      ipcRenderer.removeListener(DESKTOP_CHANNELS.patchStatusChanged, handleChange);
+    };
   },
   quitApp(): void {
     ipcRenderer.send(DESKTOP_CHANNELS.quitApp);

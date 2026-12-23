@@ -8,6 +8,7 @@
 
 import { Terrain } from "./mapTypes";
 import { TIDEGLASS_GROTTO } from "./islands";
+import { LABYRINTH_DUNGEONS } from "./labyrinths";
 import type { DungeonConnection, DungeonData } from "./mapTypes";
 
 const dW = Terrain.DungeonWall;
@@ -189,4 +190,5 @@ export const DUNGEONS: DungeonData[] = [
       difficultyModifier: 2,
     },
   },
+  ...LABYRINTH_DUNGEONS,
 ];

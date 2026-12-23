@@ -264,6 +264,20 @@ Building facades and roofs are baked into tinted sprites, so they darken with th
 day/night tint; lit windows and lanterns sit on an untinted layer and glow at
 Dusk and Night.
 
+Seven cities add a theme on top of their biome (`CityData.theme`). `systems/cityThemes.ts`
+sets the ground, wall color, light and airborne motes, and `cityArt.ts` adds the
+paving and architecture, including domes, turf mounds and flat parapets. Themed
+canals get stone quays. Gondolas, mine carts, gravestones, coral, gas lamps and
+braziers are ordinary terrains. Frost cities keep fire braziers and fishing
+holes in the ice where other cities have wells.
+
+Depth comes from four rules. Buildings show one row of windows per floor and
+throw a shadow to the side. Tall street props are drawn above their tile and
+sorted against the hero by row. Buildings of several floors split into a base
+and an upper part (`renderers/cityDepth.ts`); the upper part turns translucent
+when the hero walks behind it. Roofs shift by up to three pixels as the hero
+moves, except under reduced motion.
+
 `renderers/ambience.ts` owns every ambient object and tween: chimney smoke,
 windmill sails, footstep puffs (dust, snow or water by terrain) and biome life
 planned by `systems/ambientLife.ts`. Life is deterministic per location, period
@@ -336,3 +350,17 @@ descriptor/cache key. Creation leases the same textures as gameplay scenes and
 releases them after destroying its sprites. Reflow never randomizes or resets
 choices. Schema v28 carries the added optional overrides without changing
 legacy appearance, class ranks, stats, equipment or campaign ownership.
+
+## Camera
+
+`systems/cameraShots.ts` plans every camera move as pure data. Cutscenes travel
+in on their first shot, lean toward whoever is speaking, and drift slowly while a
+line is read; an authored `camera` cue always wins and holds still once it
+arrives. `renderers/cutscene.ts` moves
+a rig around the stage, so shakes and camera moves do not fight.
+
+`managers/dialogueCamera.ts` frames exploration dialogue. It zooms the main
+camera toward the hero and the nearest character, and swaps the lean on each
+page. A second camera draws everything at depth 18 and above at normal size, and
+exists only while the map is away from its resting frame. Reduced motion skips
+both kinds of movement.

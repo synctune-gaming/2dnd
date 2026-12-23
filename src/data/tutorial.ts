@@ -126,7 +126,7 @@ export const CONTROL_GUIDANCE: Record<ControlActionId, ControlGuidance> = {
     label: "World / city map",
     keyboard: "M",
     pointer: "Map controls",
-    gamepad: "Menu, then Map",
+    gamepad: "Left bumper",
     touch: "MENU, then Map",
   },
   equipment: {
@@ -142,7 +142,7 @@ export const CONTROL_GUIDANCE: Record<ControlActionId, ControlGuidance> = {
     label: "Quest journal",
     keyboard: "Q",
     pointer: "Esc menu > Quest Journal",
-    gamepad: "Menu, then Journal",
+    gamepad: "Right bumper",
     touch: "MENU, then Journal",
   },
   codex: {
@@ -182,7 +182,7 @@ export const CONTROL_GUIDANCE: Record<ControlActionId, ControlGuidance> = {
     label: "Party management",
     keyboard: "P",
     pointer: "Party controls",
-    gamepad: "Menu, then Party",
+    gamepad: "Left trigger",
     touch: "PARTY",
   },
   mount: {
@@ -190,7 +190,7 @@ export const CONTROL_GUIDANCE: Record<ControlActionId, ControlGuidance> = {
     label: "Mount / dismount",
     keyboard: "T",
     pointer: "Mount controls",
-    gamepad: "Menu, then Mount",
+    gamepad: "Right trigger",
     touch: "MENU, then Mount",
   },
   battleNavigate: {

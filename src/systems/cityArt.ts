@@ -1,11 +1,19 @@
 import { Terrain } from "../data/mapTypes";
-import type { CityBuildingData } from "../data/mapTypes";
+import type { CityBuildingData, CityTheme } from "../data/mapTypes";
 import { artNoise, mixPixelColors, PixelSurface, shadePixelColor as shade } from "./pixelArt";
 
 /** Street paving by biome; each material tiles seamlessly on the 32px grid. */
-export type CityPathMaterial = "cobble" | "moss" | "sandstone" | "frost" | "boardwalk" | "basalt";
+export type CityPathMaterial =
+  | "cobble" | "moss" | "sandstone" | "frost" | "boardwalk" | "basalt"
+  | "arenaStone" | "marble" | "setts" | "heartwood" | "gravel" | "flagstone" | "coralTile";
 
-export function getCityPathMaterial(biome: Terrain): CityPathMaterial {
+const THEME_PATHS: Readonly<Record<CityTheme, CityPathMaterial>> = {
+  arena: "arenaStone", lagoon: "marble", gaslight: "setts", roots: "heartwood",
+  mine: "gravel", necropolis: "flagstone", abyss: "coralTile",
+};
+
+export function getCityPathMaterial(biome: Terrain, theme?: CityTheme): CityPathMaterial {
+  if (theme) return THEME_PATHS[theme];
   switch (biome) {
     case Terrain.Forest: case Terrain.DeepForest: return "moss";
     case Terrain.Sand: case Terrain.Canyon: return "sandstone";
@@ -23,6 +31,13 @@ const PATH_PALETTE: Readonly<Record<CityPathMaterial, { readonly stone: number; 
   frost: { stone: 0xa7b3bb, mortar: 0x6c7881, curb: 0xdfe7ea },
   boardwalk: { stone: 0x7d6548, mortar: 0x3b3126, curb: 0x9a8160 },
   basalt: { stone: 0x5a524f, mortar: 0x2e2928, curb: 0x7a706a },
+  arenaStone: { stone: 0xc79a63, mortar: 0x8a633c, curb: 0xe6c48b },
+  marble: { stone: 0xe9e0d2, mortar: 0xb3a08c, curb: 0xf6efe2 },
+  setts: { stone: 0x5c5f66, mortar: 0x34363b, curb: 0x8b8e94 },
+  heartwood: { stone: 0x93704a, mortar: 0x4c3825, curb: 0xb08c5e },
+  gravel: { stone: 0x7a7068, mortar: 0x4a433f, curb: 0x958a80 },
+  flagstone: { stone: 0x8b9196, mortar: 0x4a5250, curb: 0xa9b0b2 },
+  coralTile: { stone: 0xbfe0da, mortar: 0x5f9a9b, curb: 0xf0c2b4 },
 };
 
 function drawCobbles(art: PixelSurface, stone: number, variant: number): void {
@@ -112,8 +127,8 @@ function drawBasalt(art: PixelSurface, stone: number, variant: number): void {
 export function drawCityPath(art: PixelSurface, material: CityPathMaterial, variant: number, edges: number): void {
   const palette = PATH_PALETTE[material];
   art.rect(0, 0, 32, 32, palette.mortar);
-  if (material === "cobble") drawCobbles(art, palette.stone, variant);
-  else if (material === "boardwalk") drawBoardwalk(art, palette.stone, variant);
+  if (material === "cobble" || material === "setts" || material === "gravel") drawCobbles(art, palette.stone, variant);
+  else if (material === "boardwalk" || material === "heartwood") drawBoardwalk(art, palette.stone, variant);
   else if (material === "basalt") drawBasalt(art, palette.stone, variant);
   else drawSlabs(art, material, palette.stone, variant);
   const curb = palette.curb;
@@ -214,7 +229,11 @@ export function decorateGround(art: PixelSurface, ground: Terrain, variant: numb
   }
 }
 
+/** Roof silhouettes are the strongest shared cue between cities of one climate. */
+export type CityRoofShape = "gable" | "steep" | "flat" | "dome" | "turf" | "thatch" | "burrow";
+
 export interface CityBuildingStyle {
+  readonly roofShape: CityRoofShape;
   readonly outline: number;
   readonly wall: number;
   readonly wallLight: number;
@@ -229,6 +248,7 @@ export interface CityBuildingStyle {
 }
 
 interface BiomeArchitecture {
+  readonly roofShape: CityRoofShape;
   readonly wall: number;
   readonly mortar: number;
   readonly roofs: readonly number[];
@@ -238,16 +258,24 @@ interface BiomeArchitecture {
   readonly flowers: readonly number[];
 }
 
-const ARCHITECTURE: Readonly<Record<"temperate" | "woodland" | "desert" | "frost" | "marsh" | "ash", BiomeArchitecture>> = {
-  temperate: { wall: 0xe0d2ae, mortar: 0xb9a57f, roofs: [0xa4553f, 0x5b6f88, 0x9a6d50, 0x6f7f4b], beams: 0x6b4a33, logs: false, snow: false, flowers: [0xd65f6a, 0xe9c25b, 0xb27ac9] },
-  woodland: { wall: 0x9c7450, mortar: 0x6f4f35, roofs: [0x5f7a43, 0x7f5a3a, 0x4f6a52], beams: null, logs: true, snow: false, flowers: [0xe9c25b, 0xd7d0e8] },
-  desert: { wall: 0xdcbc8c, mortar: 0xb4935f, roofs: [0xc0663f, 0xb4513a, 0x4f8a8c], beams: null, logs: false, snow: false, flowers: [0xe2723f, 0xf0d56a] },
-  frost: { wall: 0xb4bcc1, mortar: 0x7e898f, roofs: [0x4d5a6c, 0x6b4f4a, 0x56667a], beams: 0x5c4c3e, logs: false, snow: true, flowers: [0x8fb4d6] },
-  marsh: { wall: 0x857761, mortar: 0x5d523f, roofs: [0x9e8b55, 0x7d7046], beams: 0x463a2c, logs: false, snow: false, flowers: [0xc6d06a, 0x9ec7a3] },
-  ash: { wall: 0x6a605b, mortar: 0x433c39, roofs: [0x8c3f2f, 0x5f3a35, 0x3f3f47], beams: null, logs: false, snow: false, flowers: [0xe0743b] },
+const ARCHITECTURE: Readonly<Record<"temperate" | "woodland" | "desert" | "frost" | "marsh" | "ash" | CityTheme, BiomeArchitecture>> = {
+  temperate: { roofShape: "gable", wall: 0xe0d2ae, mortar: 0xb9a57f, roofs: [0xa4553f, 0x5b6f88, 0x9a6d50, 0x6f7f4b], beams: 0x6b4a33, logs: false, snow: false, flowers: [0xd65f6a, 0xe9c25b, 0xb27ac9] },
+  woodland: { roofShape: "turf", wall: 0x9c7450, mortar: 0x6f4f35, roofs: [0x5f7a43, 0x7f5a3a, 0x4f6a52], beams: null, logs: true, snow: false, flowers: [0xe9c25b, 0xd7d0e8] },
+  desert: { roofShape: "flat", wall: 0xdcbc8c, mortar: 0xb4935f, roofs: [0xc0663f, 0xb4513a, 0x4f8a8c], beams: null, logs: false, snow: false, flowers: [0xe2723f, 0xf0d56a] },
+  frost: { roofShape: "steep", wall: 0xb4bcc1, mortar: 0x7e898f, roofs: [0x4d5a6c, 0x6b4f4a, 0x56667a], beams: 0x5c4c3e, logs: false, snow: true, flowers: [0x8fb4d6] },
+  marsh: { roofShape: "thatch", wall: 0x857761, mortar: 0x5d523f, roofs: [0x9e8b55, 0x7d7046], beams: 0x463a2c, logs: false, snow: false, flowers: [0xc6d06a, 0x9ec7a3] },
+  ash: { roofShape: "gable", wall: 0x6a605b, mortar: 0x433c39, roofs: [0x8c3f2f, 0x5f3a35, 0x3f3f47], beams: null, logs: false, snow: false, flowers: [0xe0743b] },
+  arena: { roofShape: "flat", wall: 0xe0bd8a, mortar: 0xa97c4e, roofs: [0xa8432f, 0xb8612f, 0x8f3a3a], beams: null, logs: false, snow: false, flowers: [0xe2b33f, 0xc9483f] },
+  lagoon: { roofShape: "gable", wall: 0xe8c3a6, mortar: 0xc08a6e, roofs: [0xb85f42, 0xc27350, 0xa84f45], beams: null, logs: false, snow: false, flowers: [0xe0568a, 0xf2d06a, 0xb27ac9] },
+  gaslight: { roofShape: "steep", wall: 0x8a5a4c, mortar: 0x5a3a33, roofs: [0x3c424d, 0x47414a, 0x37474f], beams: null, logs: false, snow: false, flowers: [0x9f4a57, 0xd9cfa8] },
+  roots: { roofShape: "burrow", wall: 0x8c6a47, mortar: 0x5b4229, roofs: [0x5e7f3f, 0x4f6f45, 0x7b7d3c], beams: null, logs: true, snow: false, flowers: [0xe88a7a, 0xf4e58a] },
+  mine: { roofShape: "gable", wall: 0x776a60, mortar: 0x4b413b, roofs: [0x6a5140, 0x59606a, 0x7a4d38], beams: 0x4a3526, logs: false, snow: false, flowers: [0x74d3de] },
+  necropolis: { roofShape: "steep", wall: 0x9aa0a5, mortar: 0x646b70, roofs: [0x4a4862, 0x3f5257, 0x57495c], beams: null, logs: false, snow: false, flowers: [0xe9e7f2, 0x9f7fc0] },
+  abyss: { roofShape: "dome", wall: 0xcfe6e2, mortar: 0x84b2b1, roofs: [0x3f8f9c, 0x4f7fb0, 0xd08f86], beams: null, logs: false, snow: false, flowers: [0xf3a899, 0x9ff0e0] },
 };
 
-function getArchitecture(biome: Terrain): BiomeArchitecture {
+function getArchitecture(biome: Terrain, theme?: CityTheme): BiomeArchitecture {
+  if (theme) return ARCHITECTURE[theme];
   switch (biome) {
     case Terrain.Forest: case Terrain.DeepForest: return ARCHITECTURE.woodland;
     case Terrain.Sand: case Terrain.Canyon: return ARCHITECTURE.desert;
@@ -265,12 +293,13 @@ function hashId(id: string): number {
 }
 
 /** Biome culture as repeated rules (wall, roof, trim); per-building variety comes from its stable ID. */
-export function getCityBuildingStyle(biome: Terrain, building: Pick<CityBuildingData, "id" | "kind">): CityBuildingStyle {
-  const architecture = getArchitecture(biome);
+export function getCityBuildingStyle(biome: Terrain, building: Pick<CityBuildingData, "id" | "kind">, theme?: CityTheme): CityBuildingStyle {
+  const architecture = getArchitecture(biome, theme);
   const hash = hashId(building.id);
   const roof = building.kind === "library" ? 0x4f7f7a : architecture.roofs[hash % architecture.roofs.length]!;
   const wall = shade(architecture.wall, (hash >>> 8) % 12 - 6);
   return {
+    roofShape: architecture.roofShape,
     outline: shade(architecture.mortar, -42),
     wall,
     wallLight: mixPixelColors(wall, 0xffffff, 0.22),
@@ -285,9 +314,14 @@ export function getCityBuildingStyle(biome: Terrain, building: Pick<CityBuilding
   };
 }
 
+/** Extra facade height for every storey above the first. */
+export const STOREY_HEIGHT = 24;
+
 /** Chimney top in the same pixel space as the building facade, so smoke can rise from it. */
-export function getChimneyAnchor(bounds: { readonly x: number; readonly y: number; readonly width: number }): { x: number; y: number } {
-  return { x: Math.round(bounds.x + bounds.width * 0.74), y: Math.max(0, bounds.y - 6) + 10 };
+export function getChimneyAnchor(
+  bounds: { readonly x: number; readonly y: number; readonly width: number; readonly rise?: number },
+): { x: number; y: number } {
+  return { x: Math.round(bounds.x + bounds.width * 0.74), y: Math.max(0, bounds.y - (bounds.rise ?? 0) - 6) + 10 };
 }
 
 /** Market pavilion spanning a block of tiles: striped canopy, scalloped valance and wares. */

@@ -22,6 +22,7 @@ on discovering and playing the game.
 ## Focused references
 
 - [Procedural graphics and building exploration](graphics.md)
+- [Puzzles and coliseum](puzzles-and-coliseum.md)
 - [Physical damage and aimed strikes](physical-combat.md)
 - [Companions and gambits](companions.md)
 - [Timed battle decisions](battle-timing.md)

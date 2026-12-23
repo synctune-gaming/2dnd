@@ -33,5 +33,8 @@ describe("tagged desktop release workflow", () => {
     expect(workflow).toContain("gh release upload");
     expect(workflow).toContain("GH_REPO: ${{ github.repository }}");
     expect(workflow).toContain("contents: write");
+    expect(workflow).toContain("node hacks/build-patch.mjs --output patch-assets");
+    expect(workflow).toContain("-name '2dnd-patch*.json' -o -name '2dnd-patch-*.json.gz'");
+    expect(workflow.match(/secrets\.PATCH_SIGNING_KEY/g)).toHaveLength(1);
   });
 });

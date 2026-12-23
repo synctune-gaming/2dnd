@@ -1,3 +1,4 @@
+import { formatControlPrompt } from "../systems/input";
 import * as Phaser from "phaser";
 import type { CityData } from "../data/map";
 import {
@@ -16,6 +17,7 @@ import { layoutVerticalStack } from "../systems/layout";
 import { getReadingTimeMs } from "../systems/typewriter";
 import { UI_COLORS, UI_FONT_BODY, UI_FONT_DISPLAY } from "../systems/uiTheme";
 import { getScaledBounds, subscribeOverlayReflow } from "./layout";
+import type { DialogueCamera } from "./dialogueCamera";
 import { TypewriterText } from "./typewriterText";
 import { createOverlayContainer, createStatusAnnouncer, setOverlayViewport } from "../utils/ui";
 
@@ -67,7 +69,7 @@ export class DialogueSystem {
   private box: TalkBox | null = null;
   private questSequence: QuestSequence | null = null;
 
-  constructor(private readonly scene: Phaser.Scene) {}
+  constructor(private readonly scene: Phaser.Scene, private readonly camera?: DialogueCamera) {}
 
   /** Show a line from a special overworld visitor or story NPC. */
   showSpecialDialogue(speakerName: string, line: string, portraitKey?: string): void {
@@ -140,6 +142,7 @@ export class DialogueSystem {
       box.footer?.setText(this.questPageLabel(sequence.pageIndex, sequence.pages.length));
       box.reflow();
       this.announce(box, sequence.speaker, page);
+      this.camera?.advance();
       this.startReveal(box, page, false);
       return true;
     }
@@ -159,6 +162,7 @@ export class DialogueSystem {
     this.box = null;
     this.questSequence = null;
     if (!box) return;
+    this.camera?.release();
     box.typewriter?.destroy();
     box.closeTimer?.remove(false);
     for (const tween of [box.cueTween, box.fadeTween]) {
@@ -175,7 +179,7 @@ export class DialogueSystem {
 
   private questPageLabel(pageIndex: number, pageCount: number): string {
     const action = pageIndex >= pageCount - 1 ? "Finish" : "Next";
-    return `[SPACE] ${action}  ${pageIndex + 1}/${pageCount}`;
+    return formatControlPrompt(`[SPACE] ${action}  ${pageIndex + 1}/${pageCount}`);
   }
 
   private openTalkBox(options: TalkBoxOptions, ambient: boolean): void {
@@ -254,6 +258,7 @@ export class DialogueSystem {
       container, body, footer, announcer, reflow, typewriter: null, closeTimer: null, cueTween: null, fadeTween: null,
     };
     this.box = box;
+    this.camera?.open();
     const unsubscribe = subscribeOverlayReflow(this.scene, () => {
       if (this.box === box) box.reflow();
     });

@@ -259,6 +259,7 @@ test("hero screenshots change with PlayerState-derived fixtures and remain acces
     animations: "disabled",
     maxDiffPixelRatio: 0.03,
   });
+  await waitForState(page, "Input: ready");
   await page.locator('[data-action="confirm"]').tap();
   await waitForState(page, "OVERWORLD");
 

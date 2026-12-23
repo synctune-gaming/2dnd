@@ -122,6 +122,10 @@ export const BOSS_OVERRIDES: Readonly<Record<string, Partial<BiomeProfile>>> = {
   swampHydra: { baseNote: -8, bpm: 135, scale: DIMINISHED, wave: "sawtooth", padWave: "triangle" },
   volcanicWyrm: { baseNote: -14, bpm: 160, scale: HARMONIC_MINOR, wave: "square", padWave: "sawtooth" },
   canyonDrake: { baseNote: -7, bpm: 145, scale: HARMONIC_MINOR, wave: "sawtooth", padWave: "triangle" },
+  thornMinotaur: { baseNote: -9, bpm: 130, scale: MINOR_PENTA, wave: "square", padWave: "triangle" },
+  sunscarSphinx: { baseNote: -6, bpm: 126, scale: PHRYGIAN_DOM, wave: "triangle", padWave: "sawtooth" },
+  gloamveilRevenant: { baseNote: -13, bpm: 118, scale: HARMONIC_MINOR, wave: "sine", padWave: "square" },
+  stormspireDrake: { baseNote: -7, bpm: 158, scale: NATURAL_MINOR, wave: "sawtooth", padWave: "square" },
   kraken: { baseNote: -15, bpm: 148, scale: DIMINISHED, wave: "sawtooth", padWave: "square" },
 };
 
@@ -182,6 +186,34 @@ export const CITY_OVERRIDES: Readonly<Record<string, Partial<BiomeProfile>>> = {
     baseNote: 7, bpm: 64, scale: MINOR_PENTA, wave: "sine", padWave: "triangle",
     motif: [4, 2, 0, 3, 1, 4, 2, 0, 7, 5, 3, 6, 4, 2, 1, 0],
   },
+  Colossea: {
+    baseNote: 0, bpm: 116, scale: MAJOR_PENTA, wave: "square", padWave: "sawtooth",
+    motif: [0, 0, 2, 0, 3, 3, 4, 2, 5, 5, 7, 5, 4, 3, 2, 0],
+  },
+  Serenara: {
+    baseNote: 3, bpm: 84, scale: HARMONIC_MINOR, wave: "sine", padWave: "triangle",
+    motif: [4, 3, 2, 4, 3, 2, 1, 3, 7, 6, 4, 5, 4, 2, 1, 0],
+  },
+  Fogmere: {
+    baseNote: -4, bpm: 80, scale: HARMONIC_MINOR, wave: "triangle", padWave: "sine",
+    motif: [0, 4, 0, 5, 0, 4, 3, 2, 7, 4, 6, 4, 5, 2, 1, 0],
+  },
+  Elderhollow: {
+    baseNote: -1, bpm: 74, scale: MAJOR_PENTA, wave: "triangle", padWave: "sine",
+    motif: [0, 1, 0, 2, 1, 3, 2, 4, 3, 5, 4, 3, 2, 1, 2, 0],
+  },
+  Deepvein: {
+    baseNote: -6, bpm: 110, scale: MINOR_PENTA, wave: "square", padWave: "triangle",
+    motif: [0, 2, 0, 2, 3, 2, 0, 1, 4, 2, 4, 2, 5, 3, 1, 0],
+  },
+  Gravenrest: {
+    baseNote: -2, bpm: 66, scale: NATURAL_MINOR, wave: "sine", padWave: "sine",
+    motif: [4, 3, 2, 0, 2, 3, 4, 2, 6, 5, 4, 2, 3, 2, 1, 0],
+  },
+  Thalassar: {
+    baseNote: 6, bpm: 62, scale: MAJOR_PENTA, wave: "sine", padWave: "sine",
+    motif: [0, 4, 3, 5, 2, 4, 1, 3, 7, 6, 8, 5, 4, 3, 1, 0],
+  },
 };
 
 export const DUNGEON_PROFILE: BiomeProfile = {
@@ -204,5 +236,21 @@ export const DUNGEON_PROFILES: Readonly<Record<string, BiomeProfile>> = {
   tideglass_grotto: {
     baseNote: -8, scale: MINOR_PENTA, bpm: 70, wave: "triangle", padWave: "sine",
     motif: [0, 3, 4, 2, 0, 1, 3, 2, 5, 7, 4, 6, 3, 2, 1, 0],
+  },
+  briar_labyrinth: {
+    baseNote: -7, scale: DIMINISHED, bpm: 78, wave: "triangle", padWave: "triangle",
+    motif: [0, 2, 3, 1, 2, 4, 3, 5, 6, 4, 5, 3, 4, 2, 1, 0],
+  },
+  sunscar_labyrinth: {
+    baseNote: -4, scale: PHRYGIAN_DOM, bpm: 74, wave: "sawtooth", padWave: "sine",
+    motif: [0, 1, 2, 1, 4, 3, 2, 1, 7, 8, 6, 4, 3, 2, 1, 0],
+  },
+  gloamveil_catacombs: {
+    baseNote: -11, scale: HARMONIC_MINOR, bpm: 56, wave: "sine", padWave: "triangle",
+    motif: [0, 1, 0, 2, 0, 3, 2, 6, 7, 6, 4, 2, 3, 1, 1, 0],
+  },
+  stormspire_tower: {
+    baseNote: -3, scale: NATURAL_MINOR, bpm: 98, wave: "square", padWave: "sine",
+    motif: [0, 1, 2, 3, 2, 3, 4, 5, 4, 5, 6, 7, 6, 4, 2, 0],
   },
 };

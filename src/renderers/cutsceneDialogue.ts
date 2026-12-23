@@ -1,3 +1,4 @@
+import { formatControlPrompt } from "../systems/input";
 import type * as Phaser from "phaser";
 import { GAME_HEIGHT, GAME_WIDTH } from "../config";
 import type { CutsceneStep } from "../data/cutsceneTypes";
@@ -109,7 +110,7 @@ export class CutsceneDialogueRenderer {
     }).setData("layoutId", "cutscene-copy");
     this.bodyText = body;
     const hint = this.scene.add.text(GAME_WIDTH - 34, 0,
-      preferences.advanceMode === "automatic" ? "Automatic  |  Esc skip" : "Space / Enter / click  |  Esc skip",
+      formatControlPrompt(preferences.advanceMode === "automatic" ? "Automatic  |  Esc skip" : "Space / Enter / click  |  Esc skip"),
       { fontSize: "10px", color: preferences.highContrast ? "#ffffff" : "#b7c8c3" },
     ).setOrigin(1, 0).setData("layoutId", "cutscene-advance");
     const headingHeight = this.speaker(step) ? getScaledBounds(heading).height + 8 : 0;

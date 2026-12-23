@@ -15,7 +15,7 @@ authoritative in [`.github/copilot-instructions.md`](.github/copilot-instruction
 | Language | TypeScript 7.0.2, strict, ES2020 |
 | Build/test | Vite 8.4.2, Electron 45.7.0, electron-builder 26.18.0, Vitest 5.1.2, Playwright 1.66.0 |
 | DOM tests | happy-dom 21.0.4 |
-| Save schema | 28 |
+| Save schema | 29 |
 | Deployment | `synctune-gaming/2dnd` Pages showcase at `https://2dnd.synctune.it/`, game at `game.html`; tagged unsigned desktop releases |
 | Assets | Procedural graphics and Web Audio only |
 
@@ -52,6 +52,7 @@ future work until merged.
 | Desktop shell | typed preload contracts | `electron/security.ts` | `electron/main.ts`, `preload.cts` | security Vitest + Electron Playwright |
 | Steam preparation | `steam/config.ts`, placeholder VDFs, emulation recipe | preparation/upload utilities, `hacks/lib/steam-payload.mjs` | existing Electron shell, shared `textEntry.ts` | Steam contracts + Deck/install-lifecycle equivalents |
 | Release command | npm patch or explicit SemVer, manifest/lock/release references, `release.yml` | `hacks/release.mjs` | `scripts/release.sh` entry point | mocked version/commit/main-push/tag/CI/rollback integration |
+| Game patches | signed renderer bundle per release, `src/data/patchNotes.ts` must match the released version, `PATCH_SHELL` for `electron/` changes | `electron/patches.ts`, `hacks/build-patch.mjs` | title **What's New** page | `tests/patches.test.ts`, `electron-tests/patching.spec.ts` |
 
 ## Required workflow
 

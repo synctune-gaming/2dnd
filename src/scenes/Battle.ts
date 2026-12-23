@@ -3274,17 +3274,17 @@ export class BattleScene extends Phaser.Scene {
       this.addLog(`🌟 Found: ${item.name}!`);
     }
     for (const combatant of this.combatants) {
-      if (combatant.monster.isBoss) {
+      if (combatant.monster.isBoss && !this.encounter.exhibition) {
         this.defeatedBosses.add(combatant.monster.id);
       }
     }
     const questResult = recordMonsterDefeats(
       this.player,
       this.defeatedBosses,
-      this.combatants.map((combatant) => combatant.monster.id),
+      this.encounter.exhibition ? [] : this.combatants.map((combatant) => combatant.monster.id),
     );
     this.questUpdates = questResult.updates;
-    recordGroupDefeats(this.codex, this.combatants);
+    if (!this.encounter.exhibition) recordGroupDefeats(this.codex, this.combatants);
     const codexUnlocks = replayCodexUnlocks(this.codex, this.player);
     reconcileAchievements({
       player: this.player,

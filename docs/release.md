@@ -98,9 +98,10 @@ is contained in `main`.
 4. Build and smoke-test the secure Electron shell on macOS, Windows, and Linux.
 5. Package the configured DMG/ZIP, NSIS/portable EXE, and AppImage/tarball
    outputs.
-6. Download the matrix artifacts into one release job.
-7. Create the matching GitHub release with generated notes and attach every
-   desktop package. A rerun repairs an existing release with `--clobber`.
+6. Build and sign the game patch for installed desktop copies.
+7. Download the matrix and patch artifacts into one release job.
+8. Create the matching GitHub release with generated notes and attach every
+   desktop package and the patch. A rerun repairs an existing release with `--clobber`.
 
 Sharding reduces the browser critical path, not the test inventory. It adds
 four Linux job setups and dependency/browser installs per release. The existing
@@ -116,6 +117,32 @@ aligned with the packaged `2D-and-D.app` bundle name. The app-scoped quarantine
 workaround is only for trusted downloads verified as coming from the official
 release page, after copying the app into Applications; never recommend disabling
 Gatekeeper globally.
+
+### Game patches
+
+Set the signing key up once, before the first release that should be patchable:
+
+```bash
+node hacks/generate-patch-key.mjs
+```
+
+It stores the private key as the `PATCH_SIGNING_KEY` repository secret, without
+printing it or writing it to disk, and puts the public key in
+`electron/patchConfig.ts`. Commit that file. Until then releases still work, but
+the game does not look for patches and CI prints a warning. Anyone who can use
+the secret can ship code to players, so limit who can change workflows. GitHub
+never shows it again; if it is lost, `--replace` makes a new key, and players
+must download the game once more.
+
+Before each release:
+
+- Replace the entry in `src/data/patchNotes.ts` with the new version's notes. The
+  release command stops if its version differs from the one being released.
+- Raise `PATCH_SHELL` in `electron/patchConfig.ts` if the game files need changes
+  in `electron/` or a newer Electron.
+
+To withdraw a bad patch, release a higher version. Installed copies never go back
+to an older one.
 
 ### Release command
 

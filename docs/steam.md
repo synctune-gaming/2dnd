@@ -241,7 +241,8 @@ input authority.
 Start from a Steam gamepad-emulation template: D-pad/left stick navigate, south
 confirms, east cancels, west interacts/edits names, north/Menu opens menus,
 View opens Tips, bumpers change Battle targets/Codex categories and triggers
-scroll the Battle log. Right stick moves the existing virtual cursor and R3
+scroll the Battle log. While exploring, bumpers open the map and journal, the
+left trigger opens the party and the right trigger toggles the mount. Right stick moves the existing virtual cursor and R3
 clicks it, including the native fullscreen and transient dice-skip controls.
 Left-stick press skips dice motion without delaying mechanics. Dice frequency
 and speed remain available through the Settings controls. An optional right
@@ -334,7 +335,7 @@ Do not publish until the human publisher approves every field.
 | Description | Single-player retro JRPG: create one of 12 hero classes, recruit companions and complete the Twelvefold Covenant through exploration and turn-based combat |
 | Platforms | Proposed Windows x64, macOS x64/arm64 universal and native Linux x64; advertise only after that platform's install/client gate |
 | Languages / voice | English interface; no recorded spoken voice |
-| Network | No game accounts, telemetry, analytics, DRM check or gameplay network calls; Steam's download/client/overlay uses Valve's services independently |
+| Network | No game accounts, telemetry, analytics, DRM check or gameplay network calls, and the built-in patcher is off in Steam builds; Steam's download/client/overlay uses Valve's services independently |
 | Saves | OS-profile local autosave + three manual slots and validated JSON export/import; no Steam Cloud or account-based syncing |
 | Features | Single player; in-game achievements only; no Steam achievements, multiplayer, Workshop, Cloud or native Steam Input API claim |
 | Controller/accessibility | Built-in gamepad navigation/cursor/text keyboard, adjustable text, high contrast, reduced motion and audio; full controller/Deck claims remain pending client/device/OS file-dialog QA |

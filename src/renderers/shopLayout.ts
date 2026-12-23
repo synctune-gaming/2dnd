@@ -1,3 +1,4 @@
+import { formatControlPrompt } from "../systems/input";
 import * as Phaser from "phaser";
 import { getAccessibilityPreferences } from "../systems/accessibility";
 import type { LayoutRect } from "../systems/layout";
@@ -66,7 +67,7 @@ export class ShopLayoutRenderer {
     if (options.negotiate) this.negotiate = text("Negotiate", 12, "shop-negotiate")
       .setPadding(8, 4).setBackgroundColor("#334351");
     this.message = text("Welcome! Select an item to purchase.", 12, "shop-message", "#a8d6ab").setOrigin(0.5, 0);
-    this.leave = button("Leave [Esc]", "shop-leave", options.leave).setOrigin(1, 0);
+    this.leave = button(formatControlPrompt("Leave [Esc]"), "shop-leave", options.leave).setOrigin(1, 0);
     if (options.innLabel) this.rest = button(options.innLabel, "shop-rest", options.rest);
     this.list = createOverlayContainer(scene, "shop-items", 1, this.listBounds);
     const unsubscribe = subscribeOverlayReflow(scene, () => {
@@ -120,7 +121,7 @@ export class ShopLayoutRenderer {
     };
     const previous = button("Previous", "shop-item-details-previous", () => { page = Math.max(0, page - 1); render(); });
     const next = button("Next", "shop-item-details-next", () => { page++; render(); });
-    const close = button("Close [Esc]", "shop-item-details-close", () => this.closeItemDetails()).setOrigin(1, 0);
+    const close = button(formatControlPrompt("Close [Esc]"), "shop-item-details-close", () => this.closeItemDetails()).setOrigin(1, 0);
     panel.add([background, title, body, previous, next, close]);
     const render = (): void => {
       body.setPosition(24, title.y + title.displayHeight + 12);

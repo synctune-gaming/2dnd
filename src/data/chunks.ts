@@ -1732,7 +1732,7 @@ export const WORLD_CHUNKS: WorldChunk[][] = [
     { name: "Frozen Hollow", mapData: CHUNK_2_0, towns: [], bosses: [] },
     { name: "Frozen Expanse", mapData: CHUNK_3_0, towns: [], bosses: [{ name: "Frost Giant", monsterId: "frostGiant", x: 10, y: 7 }] },
     { name: "Highland Ridge", mapData: CHUNK_4_0, towns: [], bosses: [] },
-    { name: "Highland Crossing", mapData: CHUNK_5_0, towns: [], bosses: [] },
+    { name: "Highland Crossing", mapData: CHUNK_5_0, towns: [{ name: "Serenara", x: 10, y: 7, hasShop: true, shopItems: ["potion", "ether", "silverfin", "chimaeraWing"] }], bosses: [] },
     { name: "Highland Wilds", mapData: CHUNK_6_0, towns: [], bosses: [] },
     { name: "Frozen Flats", mapData: CHUNK_7_0, towns: [], bosses: [] },
     { name: "Frozen Passage", mapData: CHUNK_8_0, towns: [], bosses: [] },
@@ -1745,9 +1745,9 @@ export const WORLD_CHUNKS: WorldChunk[][] = [
     { name: "Ancient Vale", mapData: CHUNK_2_1, towns: [{ name: "Deeproot", x: 10, y: 7, hasShop: true, shopItems: ["potion", "ether", "shortSword", "leatherArmor", "woodenShield"] }], bosses: [] },
     { name: "Mountain Peak", mapData: CHUNK_3_1, towns: [], bosses: [] },
     { name: "Northern Forest", mapData: CHUNK_4_1, towns: [], bosses: [{ name: "Cave Troll", monsterId: "troll", x: 10, y: 7 }] },
-    { name: "Misty Highlands", mapData: CHUNK_5_1, towns: [], bosses: [] },
+    { name: "Misty Highlands", mapData: CHUNK_5_1, towns: [{ name: "Fogmere", x: 13, y: 7, hasShop: true, shopItems: ["potion", "ether", "longSword", "trapKit"] }], bosses: [] },
     { name: "Rocky Crossing", mapData: CHUNK_6_1, towns: [], bosses: [] },
-    { name: "Rocky Wilds", mapData: CHUNK_7_1, towns: [], bosses: [] },
+    { name: "Rocky Wilds", mapData: CHUNK_7_1, towns: [{ name: "Deepvein", x: 10, y: 7, hasShop: true, shopItems: ["potion", "ironOre", "copperOre", "warhammer"] }], bosses: [] },
     { name: "Ancient Flats", mapData: CHUNK_8_1, towns: [], bosses: [] },
     { name: "Frozen Passage", mapData: CHUNK_9_1, towns: [], bosses: [] },
   ],
@@ -1783,7 +1783,7 @@ export const WORLD_CHUNKS: WorldChunk[][] = [
     { name: "Murky Flats", mapData: CHUNK_1_4, towns: [], bosses: [] },
     { name: "Woodland Passage", mapData: CHUNK_2_4, towns: [], bosses: [] },
     { name: "Woodland Frontier", mapData: CHUNK_3_4, towns: [], bosses: [] },
-    { name: "Ancient Reach", mapData: CHUNK_4_4, towns: [], bosses: [] },
+    { name: "Ancient Reach", mapData: CHUNK_4_4, towns: [{ name: "Elderhollow", x: 10, y: 7, hasShop: true, shopItems: ["potion", "ether", "wildHerbs", "elderBark"] }], bosses: [] },
     { name: "Arid Vale", mapData: CHUNK_5_4, towns: [], bosses: [] },
     { name: "Scorched Hollow", mapData: CHUNK_6_4, towns: [{ name: "Ashfall", x: 10, y: 7, hasShop: true, shopItems: ["greaterPotion", "ether", "greatSword", "plateArmor", "towerShield"] }], bosses: [] },
     { name: "Scorched Expanse", mapData: CHUNK_7_4, towns: [], bosses: [] },
@@ -1811,7 +1811,7 @@ export const WORLD_CHUNKS: WorldChunk[][] = [
     { name: "Ancient Flats", mapData: CHUNK_3_6, towns: [], bosses: [] },
     { name: "Rocky Passage", mapData: CHUNK_4_6, towns: [], bosses: [] },
     { name: "Rocky Frontier", mapData: CHUNK_5_6, towns: [], bosses: [] },
-    { name: "Arid Reach", mapData: CHUNK_6_6, towns: [], bosses: [] },
+    { name: "Arid Reach", mapData: CHUNK_6_6, towns: [{ name: "Colossea", x: 10, y: 7, hasShop: true, shopItems: ["greaterPotion", "ether", "greatSword", "plateArmor"] }], bosses: [] },
     { name: "Arid Vale", mapData: CHUNK_7_6, towns: [], bosses: [] },
     { name: "Arid Hollow", mapData: CHUNK_8_6, towns: [], bosses: [] },
     { name: "Rocky Expanse", mapData: CHUNK_9_6, towns: [{ name: "Ridgewatch", x: 10, y: 7, hasShop: true, shopItems: ["greaterPotion", "longSword", "chainMail", "ironShield"] }], bosses: [] },
@@ -1822,7 +1822,7 @@ export const WORLD_CHUNKS: WorldChunk[][] = [
     { name: "Woodland Ridge", mapData: CHUNK_1_7, towns: [], bosses: [] },
     { name: "Murky Crossing", mapData: CHUNK_2_7, towns: [], bosses: [] },
     { name: "Murky Wilds", mapData: CHUNK_3_7, towns: [{ name: "Shadowfen", x: 10, y: 7, hasShop: true, shopItems: ["potion", "ether", "shortSword"] }], bosses: [] },
-    { name: "Murky Flats", mapData: CHUNK_4_7, towns: [], bosses: [] },
+    { name: "Murky Flats", mapData: CHUNK_4_7, towns: [{ name: "Gravenrest", x: 10, y: 7, hasShop: true, shopItems: ["potion", "greaterPotion", "ether"] }], bosses: [] },
     { name: "Arid Passage", mapData: CHUNK_5_7, towns: [], bosses: [] },
     { name: "Arid Frontier", mapData: CHUNK_6_7, towns: [], bosses: [] },
     { name: "Rocky Reach", mapData: CHUNK_7_7, towns: [], bosses: [] },
@@ -1833,7 +1833,7 @@ export const WORLD_CHUNKS: WorldChunk[][] = [
   [
     { name: "Woodland Hollow", mapData: CHUNK_0_8, towns: [], bosses: [] },
     { name: "Murky Expanse", mapData: CHUNK_1_8, towns: [], bosses: [] },
-    { name: "Murky Ridge", mapData: CHUNK_2_8, towns: [], bosses: [] },
+    { name: "Murky Ridge", mapData: CHUNK_2_8, towns: [{ name: "Thalassar", x: 10, y: 7, hasShop: true, shopItems: ["greaterPotion", "ether", "saltfin", "oceanPearl"] }], bosses: [] },
     { name: "Murky Crossing", mapData: CHUNK_3_8, towns: [], bosses: [] },
     { name: "Murky Wilds", mapData: CHUNK_4_8, towns: [], bosses: [] },
     { name: "Arid Flats", mapData: CHUNK_5_8, towns: [], bosses: [] },
@@ -1842,6 +1842,26 @@ export const WORLD_CHUNKS: WorldChunk[][] = [
     { name: "Rocky Reach", mapData: CHUNK_8_8, towns: [], bosses: [] },
     { name: "Rocky Vale", mapData: CHUNK_9_8, towns: [], bosses: [] },
   ],
+];
+
+/**
+ * Entrances stamped after roads and scenery are generated. Scenery comes from one
+ * random stream, so placing these any earlier would rearrange every later region.
+ */
+export const LATE_LANDMARKS: readonly {
+  chunkX: number; chunkY: number; x: number; y: number; terrain: Terrain.Town | Terrain.Dungeon;
+}[] = [
+  { chunkX: 5, chunkY: 0, x: 10, y: 7, terrain: Terrain.Town },
+  { chunkX: 6, chunkY: 0, x: 14, y: 6, terrain: Terrain.Dungeon },
+  { chunkX: 1, chunkY: 1, x: 13, y: 6, terrain: Terrain.Dungeon },
+  { chunkX: 5, chunkY: 1, x: 13, y: 7, terrain: Terrain.Town },
+  { chunkX: 7, chunkY: 1, x: 10, y: 7, terrain: Terrain.Town },
+  { chunkX: 4, chunkY: 4, x: 10, y: 7, terrain: Terrain.Town },
+  { chunkX: 5, chunkY: 4, x: 13, y: 6, terrain: Terrain.Dungeon },
+  { chunkX: 6, chunkY: 6, x: 10, y: 7, terrain: Terrain.Town },
+  { chunkX: 4, chunkY: 7, x: 10, y: 7, terrain: Terrain.Town },
+  { chunkX: 2, chunkY: 8, x: 10, y: 7, terrain: Terrain.Town },
+  { chunkX: 3, chunkY: 8, x: 14, y: 6, terrain: Terrain.Dungeon },
 ];
 
 export function getChunk(cx: number, cy: number): WorldChunk | undefined {

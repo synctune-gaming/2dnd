@@ -182,6 +182,74 @@ export function createWorldCityArt(profile: WorldCityArtProfile): PixelSurface {
         art.rect(x!, y!, 3, 6, accent);
       }
       break;
+    case "coliseum":
+      art.ellipse(cx, 32, 40, 22, outline); art.ellipse(cx, 31, 38, 20, stone);
+      art.ellipse(cx, 26, 30, 13, shade(stone, -42)); art.ellipse(cx, 28, 24, 9, 0xe0c58d);
+      for (let arch = -4; arch <= 4; arch++) {
+        const x = cx + arch * 8 - 2;
+        art.rect(x, 43 - Math.abs(arch), 5, 7, outline);
+      }
+      for (const x of [cx - 34, cx - 12, cx + 10, cx + 32]) {
+        art.line(x, 4, x, 20, outline, 1);
+        art.polygon([{ x, y: 4 }, { x: x + 9, y: 7 }, { x, y: 11 }], roof);
+      }
+      break;
+    case "lagoon":
+      art.ellipse(cx, 50, cx - 8, 9, 0x4d93a3);
+      art.line(20, 49, 108, 52, 0x8fc9cb);
+      tower(58, 6, 40, 12);
+      art.polygon([{ x: 56, y: 7 }, { x: 64, y: 0 }, { x: 72, y: 7 }], roof);
+      for (let x = 74; x < 95; x++) art.rect(x, 44 - Math.round(Math.sin((x - 74) / 20 * Math.PI) * 7), 1, 4, stone);
+      art.polygon([{ x: 32, y: 51 }, { x: 54, y: 51 }, { x: 57, y: 47 }, { x: 50, y: 55 }, { x: 36, y: 55 }], outline);
+      break;
+    case "clocktower":
+      tower(40, 18, 66, 19);
+      art.polygon([{ x: 37, y: 18 }, { x: 49, y: 1 }, { x: 62, y: 18 }], roof);
+      art.ellipse(49, 31, 7, 7, outline); art.ellipse(49, 31, 5, 5, accent);
+      art.line(49, 31, 49, 27, outline); art.line(49, 31, 52, 32, outline);
+      for (const [x, y] of [[10, 45], [29, 52], [70, 42], [82, 42]]) art.rect(x!, y!, 5, 13, shade(stone, -30));
+      break;
+    case "hollowRoots":
+      tree(cx - 26, 20, 19, roof); tree(cx + 27, 20, 20, roof); tree(cx, 14, 25, shade(roof, 16));
+      art.rect(cx - 17, 32, 34, 40, 0x7a5c3e);
+      for (const side of [-1, 1]) {
+        art.line(cx + side * 14, 50, cx + side * 52, 84, 0x7a5c3e, 7);
+        art.line(cx + side * 10, 58, cx + side * 30, 86, 0x94704a, 6);
+      }
+      for (const [x, y] of [[-9, 46], [6, 42], [-28, 73], [27, 72], [38, 79]]) {
+        art.rect(cx + x!, y!, 5, 6, outline); art.rect(cx + x! + 1, y! + 1, 3, 4, accent);
+      }
+      art.ellipse(cx, 72, 9, 12, outline);
+      break;
+    case "headframe":
+      art.polygon([{ x: 14, y: 54 }, { x: 44, y: 15 }, { x: 84, y: 54 }], shade(stone, -18));
+      art.polygon([{ x: 24, y: 54 }, { x: 46, y: 22 }, { x: 60, y: 54 }], stone);
+      for (const side of [-1, 1]) art.line(48, 5, 48 + side * 15, 48, roof, 3);
+      art.line(40, 25, 56, 25, roof, 2); art.ellipse(48, 7, 7, 7, outline); art.ellipse(48, 7, 4, 4, stone);
+      art.rect(41, 40, 15, 14, outline);
+      art.line(4, 57, 92, 57, 0x6b6266, 1);
+      for (const x of [31, 63, 68]) art.polygon([{ x, y: 53 }, { x: x + 3, y: 42 }, { x: x + 6, y: 53 }], accent);
+      break;
+    case "mausoleum":
+      art.rect(33, 25, 34, 28, outline); art.rect(35, 27, 30, 26, stone);
+      art.polygon([{ x: 29, y: 27 }, { x: 50, y: 11 }, { x: 71, y: 27 }], roof);
+      for (let x = 37; x < 64; x += 8) art.rect(x, 30, 3, 21, shade(stone, 24));
+      art.rect(46, 38, 9, 15, outline); art.rect(49, 4, 3, 9, stone); art.rect(46, 6, 9, 3, stone);
+      for (const [x, y] of [[75, 43], [83, 47], [90, 41], [27, 46]]) {
+        art.rect(x!, y!, 5, 9, stone); art.rect(x! + 1, y! - 1, 3, 2, stone);
+      }
+      art.rect(49, 43, 3, 3, accent);
+      break;
+    case "drownedDome":
+      art.ellipse(cx, 32, 44, 27, 0x2f7f94); art.ellipse(cx, 31, 40, 24, 0x69b7bf);
+      art.ellipse(cx, 27, 17, 13, outline); art.ellipse(cx, 26, 15, 11, roof);
+      art.rect(cx - 21, 30, 42, 5, stone);
+      for (let x = -19; x <= 16; x += 7) art.rect(cx + x, 35, 4, 16, stone);
+      art.rect(cx - 23, 50, 46, 4, shade(stone, -20));
+      for (const [x, y] of [[27, 44], [92, 41], [100, 47]]) {
+        art.line(x!, y! + 9, x! - 4, y!, accent, 2); art.line(x!, y! + 9, x! + 4, y! - 2, accent, 2);
+      }
+      break;
   }
   return art;
 }

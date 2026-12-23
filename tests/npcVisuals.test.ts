@@ -52,7 +52,7 @@ describe("shared NPC appearance", () => {
             expect(visual.template.ageGroup).not.toBe("child");
             if (shop.source) {
               const original = getCityChunk(city, shop.source.chunkIndex)!.shops
-                .find((entry) => entry.x === shop.source!.x && entry.y === shop.source!.y)!;
+                .find((entry) => entry.name === shop.name && entry.x === shop.source!.x && entry.y === shop.source!.y)!;
               expect(visual).toEqual(resolveCityShopkeeperVisual(city, shop.source.chunkIndex, original));
             }
           }

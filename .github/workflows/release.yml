@@ -133,9 +133,32 @@ jobs:
             !release/win-unpacked/
             !release/linux-unpacked/
 
+  patch:
+    name: Build game patch
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build:desktop
+      - name: Sign the patch
+        run: node hacks/build-patch.mjs --output patch-assets
+        env:
+          PATCH_SIGNING_KEY: ${{ secrets.PATCH_SIGNING_KEY }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-patch
+          path: patch-assets
+          retention-days: 5
+          if-no-files-found: ignore
+
   release:
     name: Publish GitHub release
-    needs: package
+    needs: [package, patch]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -156,7 +179,8 @@ jobs:
           mapfile -d '' release_files < <(
             find release-assets -type f \
               \( -name '*.dmg' -o -name '*.zip' -o -name '*.exe' \
-                 -o -name '*.AppImage' -o -name '*.tar.gz' \) \
+                 -o -name '*.AppImage' -o -name '*.tar.gz' \
+                 -o -name '2dnd-patch*.json' -o -name '2dnd-patch-*.json.gz' \) \
               -print0 | sort -z
           )
           if (( ${#release_files[@]} == 0 )); then

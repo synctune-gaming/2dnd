@@ -54,6 +54,8 @@ export interface MonsterEncounter {
   surpriseRound?: boolean;
   /** Fleeing is impossible from this encounter (bosses are always inescapable). */
   noEscape?: boolean;
+  /** Conjured opponents: no codex entry, quest kill, boss record or story scene comes from this fight. */
+  exhibition?: boolean;
 }
 
 export const MONSTER_GROUP_TEMPLATES: MonsterGroupTemplate[] = [

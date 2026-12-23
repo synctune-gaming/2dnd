@@ -1,3 +1,4 @@
+import { rumble } from "./rumble";
 import * as Phaser from "phaser";
 import { audioEngine } from "../systems/audio";
 import {
@@ -215,6 +216,7 @@ export class BattlePresentationDirector {
         this.spawnImpact(target.targetId, kind, direction, critical);
       }
     }
+    if (heavyHit) rumble(presentation.critical ? "critical" : "hit");
     if (heavyHit && !isReducedMotionEnabled()) {
       this.scene.cameras.main.shake(presentation.critical ? 160 : 110, presentation.critical ? 0.007 : 0.004);
     }

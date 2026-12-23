@@ -1,3 +1,4 @@
+import { rumble } from "./rumble";
 import * as Phaser from "phaser";
 import { debugLog, debugPanelLog } from "../config";
 import { getDungeon } from "../data/map";
@@ -293,6 +294,7 @@ export class DungeonTrapManager {
     this.renderCurrent(player);
     this.renderer.animateTrigger(trap);
     if (audioEngine.initialized) audioEngine.playTrapSFX(trap.type);
+    rumble("trap");
     if (!isReducedMotionEnabled()) {
       this.scene.cameras.main.shake(260, 0.012);
     }

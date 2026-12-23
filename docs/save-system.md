@@ -7,7 +7,7 @@
 
 | Key | Ownership |
 | --- | --- |
-| `2dnd_save` | Dedicated autosave campaign, schema v28; also the legacy-compatible default-slot key |
+| `2dnd_save` | Dedicated autosave campaign, schema v29; also the legacy-compatible default-slot key |
 | `2dnd_save_slot_manual-1` through `manual-3` | Independent manual campaign slots |
 | slot `:staging`, `:backup`, and `:name` keys | Atomic-write recovery copies and manual display names |
 | `2dnd_save_slots_migrated_v1` | Verified one-time legacy autosave migration marker |
@@ -65,7 +65,20 @@ Building fog is derived without redundant stored tiles. Claim transactions
 save before feedback and roll back every affected ownership domain on failure;
 see [Graphics and buildings](graphics.md).
 
-`SAVE_VERSION` is **28**. Schema v28 extends `player.customAppearance` with
+`SAVE_VERSION` is **29**. Schema v29 adds two progression records:
+
+- `puzzles` maps a touched puzzle ID to `{ progress, solved }`. Unknown puzzles
+  and progress the authored solution cannot reach are dropped, so a damaged
+  record restarts that puzzle. A solved one never pays twice.
+- `coliseum` holds `wonCupIds`, `eternalTier` and the `active` run
+  (`{ leagueId, round, tier }`). Cups are kept only as an unbroken prefix of the
+  league order. A run needs an unlocked league and a hero standing at the
+  coliseum; otherwise it ends without a prize.
+
+Older campaigns gain empty defaults, and New Game+ resets both. See
+[Puzzles and coliseum](puzzles-and-coliseum.md).
+
+Schema v28 extends `player.customAppearance` with
 optional `eyeColor`, `facialHair`, `bodyBuild`, `outfitColor`, `legColor`,
 `accentColor`, `accessory` and `headwear`. `normalizeCustomAppearance()` treats
 input as unknown, validates colors and enumerated choices, and removes malformed
