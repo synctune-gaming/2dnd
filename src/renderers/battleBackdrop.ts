@@ -26,6 +26,7 @@ import {
   type BattleBackdropLayout,
   type BattleBiome,
 } from "./battleDepth";
+import { BattleStage } from "./depth/battleStage";
 
 export interface BattleBackdropConfig {
   readonly biome: string;
@@ -68,6 +69,7 @@ export class BattleBackdropRenderer {
   private frontWeather: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
   private lightningTimer: Phaser.Time.TimerEvent | null = null;
   private config: BattleBackdropConfig | null = null;
+  private stage: BattleStage | null = null;
   private destroyed = false;
   private labelsVisible = false;
 
@@ -95,13 +97,19 @@ export class BattleBackdropRenderer {
     );
     const skyVisible = this.isSkyVisible(biome, config.primaryMonster.id);
 
-    this.drawSky(layout, biome, config.timeStep, skyVisible);
-    this.drawCelestial(layout, config.timeStep, skyVisible);
-    this.drawClouds(layout, biome, config.weather, skyVisible);
-    this.drawDistantScenery(layout, biome, config.primaryMonster.id);
-    this.drawGround(layout, biome);
-    this.drawMidgroundProps(layout, biome, config.primaryMonster.id);
-    this.drawForegroundProps(layout, biome, config.primaryMonster.id);
+    this.stage?.destroy();
+    this.stage = BattleStage.create(this.scene, {
+      biome, enclosed: !skyVisible, timeStep: config.timeStep, weather: config.weather, primaryMonster: config.primaryMonster,
+    });
+    if (!this.stage) {
+      this.drawSky(layout, biome, config.timeStep, skyVisible);
+      this.drawCelestial(layout, config.timeStep, skyVisible);
+      this.drawClouds(layout, biome, config.weather, skyVisible);
+      this.drawDistantScenery(layout, biome, config.primaryMonster.id);
+      this.drawGround(layout, biome);
+      this.drawMidgroundProps(layout, biome, config.primaryMonster.id);
+      this.drawForegroundProps(layout, biome, config.primaryMonster.id);
+    }
     this.drawWeather(layout, config.weather);
     if (this.labelsVisible) this.refreshInspectionLabels();
     this.syncDebugDataset();
@@ -182,6 +190,8 @@ export class BattleBackdropRenderer {
       layer.container.destroy();
     }
     this.layers.clear();
+    this.stage?.destroy();
+    this.stage = null;
     this.config = null;
     if (isLocalDev()) {
       delete this.scene.game.canvas.dataset.battleBackdrop;
