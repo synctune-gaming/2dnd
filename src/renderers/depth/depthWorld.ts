@@ -47,6 +47,7 @@ export class DepthView {
   public readonly image: Phaser.GameObjects.Image;
   private stale = true;
   private still = false;
+  private beforeDraw: (() => void) | null = null;
 
   private constructor(private readonly scene: Phaser.Scene, public readonly world: Phaser.GameObjects.World3D, width: number, height: number, depth: number) {
     this.quality = getDepthQuality(scene);
@@ -68,6 +69,11 @@ export class DepthView {
     this.still = still;
   }
 
+  /** Runs right before each frame, whether or not the picture is drawn again. */
+  public setBeforeDraw(callback: () => void): void {
+    this.beforeDraw = callback;
+  }
+
   public refresh(): void {
     this.stale = true;
   }
@@ -79,6 +85,7 @@ export class DepthView {
   }
 
   private draw(): void {
+    this.beforeDraw?.();
     if (!this.image.visible || (this.still && !this.stale)) return;
     const world = this.world as RenderableWorld;
     world.renderWorld();

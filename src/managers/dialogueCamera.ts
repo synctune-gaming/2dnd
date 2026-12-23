@@ -12,6 +12,11 @@ export interface DialogueSubjects {
   readonly speaker?: Point;
 }
 
+/** A lens that can move through the scene itself, instead of enlarging a flat picture of it. */
+export interface DialogueLens {
+  setFocus(focus: { readonly point: Point; readonly zoom: number } | null): void;
+}
+
 /**
  * Moves the main camera in on a conversation. A second camera draws the interface at its
  * usual size, and exists only until the map is back at its resting frame.
@@ -21,14 +26,16 @@ export class DialogueCamera {
   private tween: Phaser.Tweens.Tween | null = null;
   private subjects: DialogueSubjects | null = null;
   private shot = 0;
+  private lens: DialogueLens | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly getSubjects: () => DialogueSubjects | null,
+    private readonly getLens: () => DialogueLens | null = () => null,
   ) {}
 
   isActive(): boolean {
-    return this.uiCamera !== null;
+    return this.uiCamera !== null || this.lens !== null;
   }
 
   open(): void {
@@ -45,6 +52,7 @@ export class DialogueCamera {
 
   release(): void {
     this.subjects = null;
+    this.releaseLens();
     if (!this.uiCamera) return;
     if (isReducedMotionEnabled()) {
       this.reset();
@@ -55,12 +63,19 @@ export class DialogueCamera {
 
   private move(): void {
     if (!this.subjects) return;
+    const frame = frameDialogue(this.subjects.hero, this.subjects.speaker, this.shot);
+    this.lens = this.getLens();
+    if (this.lens) {
+      const { width, height } = this.scene.cameras.main;
+      this.lens.setFocus({ point: { x: frame.scrollX + width / 2, y: frame.scrollY + height / 2 }, zoom: frame.zoom });
+      return;
+    }
     if (!this.uiCamera) {
       const { width, height } = this.scene.cameras.main;
       this.uiCamera = this.scene.cameras.add(0, 0, width, height, false, "dialogue-ui");
       this.scene.events.on(Phaser.Scenes.Events.PRE_RENDER, this.assignLayers, this);
     }
-    this.tweenTo(frameDialogue(this.subjects.hero, this.subjects.speaker, this.shot), MOVE_MS);
+    this.tweenTo(frame, MOVE_MS);
   }
 
   private tweenTo(
@@ -72,6 +87,11 @@ export class DialogueCamera {
     this.tween = this.scene.tweens.add({
       targets: this.scene.cameras.main, ...frame, duration, ease: "Sine.InOut", onComplete,
     });
+  }
+
+  private releaseLens(): void {
+    this.lens?.setFocus(null);
+    this.lens = null;
   }
 
   private stopTween(): void {
@@ -99,6 +119,7 @@ export class DialogueCamera {
   /** Drop straight back to the resting frame; also the shutdown path. */
   reset(): void {
     this.stopTween();
+    this.releaseLens();
     this.subjects = null;
     const ui = this.uiCamera;
     if (!ui) return;

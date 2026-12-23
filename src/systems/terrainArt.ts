@@ -48,9 +48,11 @@ export interface TerrainArtSpec {
   /** City street surfaces (paving, porches) render differently from rooms and the world map. */
   readonly context?: "street";
   readonly theme?: CityTheme;
+  /** One half of the tile for the 3D world: the floor alone, or the standing art on nothing. */
+  readonly layer?: "ground" | "object";
 }
 
-function groundFor(terrain: Terrain): Terrain {
+export function groundFor(terrain: Terrain): Terrain {
   if (terrain === Terrain.Forest || terrain === Terrain.DeepForest || terrain === Terrain.Mountain
     || terrain === Terrain.House || terrain === Terrain.Town || terrain === Terrain.Flower
     || terrain === Terrain.CityFloor || terrain === Terrain.Well || terrain === Terrain.Fountain
@@ -84,7 +86,19 @@ export function getTerrainArtSpec(map: readonly (readonly Terrain[])[], x: numbe
 }
 
 export function getTerrainArtKey(spec: TerrainArtSpec): string {
-  return `terrain-${spec.terrain}-${spec.ground}-${spec.edges}-${spec.variant}${spec.context ? `-${spec.context}` : ""}${spec.theme ? `-${spec.theme}` : ""}`;
+  return `terrain-${spec.terrain}-${spec.ground}-${spec.edges}-${spec.variant}${spec.context ? `-${spec.context}` : ""}${spec.theme ? `-${spec.theme}` : ""}${spec.layer ? `-${spec.layer}` : ""}`;
+}
+
+const TERRAIN_KEY = /^terrain-(\d+)-(\d+)-(\d+)-(\d+)(-street)?(?:-([a-z]+))?$/;
+
+/** The spec a painted map tile was made from; null for tiles with their own art. */
+export function parseTerrainArtKey(key: string): TerrainArtSpec | null {
+  const match = TERRAIN_KEY.exec(key);
+  if (!match) return null;
+  return {
+    terrain: Number(match[1]), ground: Number(match[2]), edges: Number(match[3]), variant: Number(match[4]),
+    ...(match[5] ? { context: "street" as const } : {}), ...(match[6] ? { theme: match[6] as CityTheme } : {}),
+  };
 }
 
 function paintGround(art: PixelSurface, terrain: Terrain, variant: number, overrideColor?: number): void {
@@ -265,14 +279,11 @@ function drawBridge(art: PixelSurface, edges: number): void {
   if (edges & 2) { art.rect(29, 0, 3, 32, 0x4b3727); art.rect(29, 0, 1, 32, 0xc9a876); }
 }
 
-function drawWall(art: PixelSurface, spec: TerrainArtSpec): void {
+/** Masonry colour, shared by the painted tile and the wall that stands in the 3D world. */
+export function getWallColor(spec: Pick<TerrainArtSpec, "terrain" | "ground" | "theme">): number {
   const dungeon = spec.terrain === Terrain.DungeonWall;
-  if (dungeon && spec.ground === Terrain.DeepForest) {
-    drawHedge(art, spec);
-    return;
-  }
   const theme = getCityThemeLook(spec.theme);
-  const color = dungeon ? spec.ground === Terrain.Tundra ? 0x91b7bb
+  return dungeon ? spec.ground === Terrain.Tundra ? 0x91b7bb
     : spec.ground === Terrain.Volcanic ? 0x946953 : spec.ground === Terrain.Water ? 0x738f91
       : spec.ground === Terrain.Sand ? 0xc79a5e : spec.ground === Terrain.Swamp ? 0x9a9680
         : spec.ground === Terrain.Mountain ? 0x7c88a6 : 0x737467
@@ -280,6 +291,15 @@ function drawWall(art: PixelSurface, spec: TerrainArtSpec): void {
       : spec.ground === Terrain.Tundra ? 0xabbcc0
         : spec.ground === Terrain.Swamp ? 0x888672
           : spec.ground === Terrain.Volcanic ? 0x8d7766 : WORLD_ART_COLORS[Terrain.CityWall];
+}
+
+function drawWall(art: PixelSurface, spec: TerrainArtSpec): void {
+  const dungeon = spec.terrain === Terrain.DungeonWall;
+  if (dungeon && spec.ground === Terrain.DeepForest) {
+    drawHedge(art, spec);
+    return;
+  }
+  const color = getWallColor(spec);
   art.rect(0, 0, 32, 32, dungeon ? 0x283133 : 0x675e4e);
   for (let y = 2; y < 32; y += 7) {
     for (let x = -5 + ((y + spec.variant) % 2) * 7; x < 32; x += 13) {
@@ -535,14 +555,15 @@ export function createTerrainArt(spec: TerrainArtSpec): PixelSurface {
     : spec.ground === Terrain.Volcanic ? 0x78614f : spec.ground === Terrain.Water ? 0x637e81
       : spec.ground === Terrain.DeepForest ? 0x8b7d55 : spec.ground === Terrain.Sand ? 0xb08d58
         : spec.ground === Terrain.Swamp ? 0x5a5c4e : spec.ground === Terrain.Mountain ? 0x5d6780 : undefined : undefined;
-  paintGround(art, object ? spec.ground : terrain, spec.variant,
+  if (spec.layer !== "object") paintGround(art, object ? spec.ground : terrain, spec.variant,
     floorColor ?? (themed && (object || [Terrain.Sand, Terrain.Flower, Terrain.Mushroom].includes(terrain)) ? themed.groundColor : undefined));
+  if (spec.layer === "ground") return art;
   if (terrain === Terrain.Water || terrain === Terrain.River) drawWater(art, spec);
   else if (terrain === Terrain.GiantRoot) drawRootWall(art, spec);
   else if (terrain === Terrain.Bridge) drawBridge(art, spec.edges);
   else if (terrain === Terrain.Rail) drawRails(art, spec.edges);
   else if (terrain === Terrain.MineCart) {
-    drawRails(art, 0);
+    if (spec.layer !== "object") drawRails(art, 0);
     art.ellipse(16, 27, 12, 3, 0x2e2a28);
     art.polygon([{ x: 4, y: 9 }, { x: 28, y: 9 }, { x: 25, y: 24 }, { x: 7, y: 24 }], 0x3c3a3d);
     art.polygon([{ x: 5, y: 10 }, { x: 27, y: 10 }, { x: 24, y: 23 }, { x: 8, y: 23 }], 0x7a5a42);
@@ -550,8 +571,10 @@ export function createTerrainArt(spec: TerrainArtSpec): PixelSurface {
     art.rect(7, 11, 18, 3, 0x2b2422);
     for (const wheel of [10, 22]) { art.ellipse(wheel, 25, 3, 3, 0x2b2a2c); art.pixel(wheel, 25, 0xa9b0b5); }
   } else if (terrain === Terrain.Gondola) {
-    paintGround(art, Terrain.River, spec.variant);
-    drawWater(art, { ...spec, terrain: Terrain.River, edges: 0 });
+    if (spec.layer !== "object") {
+      paintGround(art, Terrain.River, spec.variant);
+      drawWater(art, { ...spec, terrain: Terrain.River, edges: 0 });
+    }
     art.ellipse(16, 23, 14, 3, 0x1f4b66);
     art.polygon([{ x: 1, y: 12 }, { x: 5, y: 17 }, { x: 27, y: 17 }, { x: 31, y: 10 }, { x: 27, y: 23 }, { x: 6, y: 23 }], 0x23242b);
     art.polygon([{ x: 6, y: 18 }, { x: 26, y: 18 }, { x: 24, y: 21 }, { x: 8, y: 21 }], 0x9c3f3a);

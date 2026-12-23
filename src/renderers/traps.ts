@@ -139,6 +139,7 @@ export class TrapRenderer {
     const sprite = this.scene.add
       .sprite(x, y, `trap_${trap.type}`)
       .setDepth(30)
+      .setData("worldSprite", true)
       .setAlpha(1);
     const destroy = (): void => {
       if (sprite.active) sprite.destroy();

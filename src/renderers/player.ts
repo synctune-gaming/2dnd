@@ -94,7 +94,7 @@ export class PlayerRenderer {
       this.boatSprite = this.scene.add.sprite(tileX, tileY, `boat_${boatId}`);
       this.boatSprite.setDepth(9);
       this.playerSprite = this.scene.add.sprite(tileX - 2, tileY - 7, playerKey);
-      this.playerSprite.setScale(0.72);
+      this.playerSprite.setScale(0.72).setData("depthLift", 11);
       this.playerSprite.setDepth(10);
     } else if (isMounted) {
       // Render mount sprite beneath the player
@@ -108,7 +108,7 @@ export class PlayerRenderer {
         tileY - MOUNT_RIDER_OFFSET_Y,
         playerKey
       );
-      this.playerSprite.setDepth(10);
+      this.playerSprite.setDepth(10).setData("depthLift", MOUNT_RIDER_OFFSET_Y);
     } else {
       this.playerSprite = this.scene.add.sprite(tileX, tileY, playerKey);
       this.playerSprite.setDepth(10);

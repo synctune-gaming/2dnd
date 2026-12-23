@@ -53,6 +53,8 @@ import { getSignpostTiles } from "../systems/regions";
 import { getWorldCityArtProfile } from "../systems/worldCityArt";
 import { WorldCityRenderer, getWorldCityGroundTexture } from "./worldCities";
 import { createPixelTexture } from "./pixelTexture";
+import { WorldView, type MapPoint } from "./depth/worldView";
+import type { PlaceSource } from "./depth/worldTiles";
 
 const STREET_LIGHTS: ReadonlyMap<Terrain, number> = new Map([
   [Terrain.GasLamp, 0xffe39a], [Terrain.Brazier, 0xff9a4a], [Terrain.Crystal, 0x9fe6ef],
@@ -183,7 +185,13 @@ export class MapRenderer {
   private placedSignposts = new Set<string>();
   private lastTint = 0xffffff;
 
-  constructor(scene: Phaser.Scene, private readonly interactInterior: (id: string) => void) {
+  /** The lit 3D view of this map, or null where only the flat one can be drawn. */
+  world: WorldView | null = null;
+
+  constructor(
+    scene: Phaser.Scene, private readonly interactInterior: (id: string) => void,
+    private readonly getHero: () => MapPoint | null = () => null,
+  ) {
     this.scene = scene;
     this.interiors = new InteriorRenderer(scene);
     this.dungeonLighting = new DungeonLightingRenderer(scene);
@@ -210,8 +218,10 @@ export class MapRenderer {
       this.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
         this.clearSurfaces();
         this.ambience.destroy();
+        this.closeWorld();
       });
     }
+    this.closeWorld();
     this.clearSurfaces();
     this.placedSignposts.clear();
     this.lifeMap = null;
@@ -250,6 +260,15 @@ export class MapRenderer {
 
     // ── Overworld ──
     this.renderOverworld(player, defeatedBosses, isExplored);
+  }
+
+  private openWorld(source: PlaceSource): void {
+    this.world = WorldView.create(this.scene, source, () => this.tileSprites, this.getHero, () => this.reflowMapLabels());
+  }
+
+  private closeWorld(): void {
+    this.world?.destroy();
+    this.world = null;
   }
 
   private clearSurfaces(): void {
@@ -305,7 +324,15 @@ export class MapRenderer {
 
   private reflowMapLabels(): void {
     const viewport = { x: 0, y: 0, width: MAP_WIDTH * TILE_SIZE, height: MAP_HEIGHT * TILE_SIZE };
-    this.labelRows.forEach(({ object, x, y, maxWidth }) => {
+    const rows = this.labelRows.map((row) => {
+      if (!this.world || row.id.endsWith("-location-name")) return { ...row, shown: true };
+      // Signs hang above the tile they were painted over.
+      const { x, y } = this.world.toScreen({ x: row.x, y: row.y + TILE_SIZE }, 1.35);
+      return { ...row, x, y, shown: x > 0 && x < viewport.width && y > 0 && y < viewport.height };
+    });
+    rows.forEach(({ object, x, y, maxWidth, shown, banner }) => {
+      object.setVisible(shown);
+      banner?.setVisible(shown);
       object.setPosition(x, y);
       if (object instanceof Phaser.GameObjects.Text) {
         object.setWordWrapWidth(
@@ -313,15 +340,15 @@ export class MapRenderer {
         );
       }
     });
-    const layout = layoutAnchoredLabels(this.labelRows.map(({ object, id }) => ({
+    const visible = rows.filter(({ shown }) => shown);
+    const layout = layoutAnchoredLabels(visible.map(({ object, id }) => ({
       id, bounds: getScaledBounds(object),
     })), viewport, 4, this.labelObstructions);
     layout.forEach((item, index) => {
-      const object = this.labelRows[index]!.object;
+      const { object, banner } = visible[index]!;
       const bounds = getScaledBounds(object);
       object.setPosition(object.x + item.bounds.x - bounds.x, object.y + item.bounds.y - bounds.y);
       if (object instanceof Phaser.GameObjects.Image) object.setData("layoutBounds", getScaledBounds(object));
-      const banner = this.labelRows[index]!.banner;
       if (banner) {
         const placed = getScaledBounds(object);
         const contrast = getAccessibilityPreferences().highContrast;
@@ -377,6 +404,7 @@ export class MapRenderer {
     }
     for (const sprite of this.surfaceSprites) sprite.setTint(tint);
     this.lastTint = tint;
+    this.world?.setLight(period, weatherState.current, this.sheltered, this.themeLight === 0xffffff ? undefined : this.themeLight);
     this.ambience.applyPeriod(this.insideRoom ? TimePeriod.Day : period);
     const key = `${this.lifeSeed}|${period}|${weatherState.current}`;
     if (this.lifeMap && key !== this.lifeKey) {
@@ -559,6 +587,9 @@ export class MapRenderer {
     }
 
     this.dungeonLighting.render(levelMap, player.position.dungeonLevel, isExplored);
+    this.openWorld({
+      kind: "dungeon", map: levelMap, ground: getDungeonArtGround(dungeon), level: player.position.dungeonLevel, buildings: [], explored: isExplored,
+    });
 
     // Dungeon name label
     const levelLabel = (dungeon.levels?.length ?? 0) > 0 ? ` (${dungeon.ascending ? "Floor" : "Level"} ${player.position.dungeonLevel + 1})` : "";
@@ -671,6 +702,11 @@ export class MapRenderer {
         this.tileSprites[y][x] = sprite;
       }
     }
+
+    this.openWorld({
+      kind: chunk.interior ? "room" : "city", map: cityMap, ground: cityBiome, theme: city.theme, level: 0,
+      buildings: chunk.buildings ?? [], explored: isExplored,
+    });
 
     // Shop labels and exit label
     for (let y = 0; y < MAP_HEIGHT; y++) {
@@ -824,6 +860,7 @@ export class MapRenderer {
       }
     }
 
+    this.openWorld({ kind: "world", map: chunk.mapData, ground: Terrain.Grass, level: 0, buildings: [], explored: isExplored });
     this.renderWorldCityLandmarks(player, isExplored);
 
     // Boss markers (if not defeated)

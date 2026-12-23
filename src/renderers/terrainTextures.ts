@@ -27,7 +27,7 @@ export function getOrCreateTerrainTexture(scene: Phaser.Scene, map: Terrain[][],
   return getOrCreateArtTexture(scene, spec);
 }
 
-function getOrCreateArtTexture(scene: Phaser.Scene, spec: TerrainArtSpec): string {
+export function getOrCreateArtTexture(scene: Phaser.Scene, spec: TerrainArtSpec): string {
   const key = getTerrainArtKey(spec);
   if (!scene.textures.exists(key)) createPixelTexture(scene, key, createTerrainArt(spec));
   return key;
@@ -52,16 +52,19 @@ export function generateTerrainTextures(scene: Phaser.Scene): void {
   const fog = new PixelSurface(32, 32);
   fog.rect(0, 0, 32, 32, 0x202b30);
   createPixelTexture(scene, "tile_fog", fog);
-  const openChest = createTerrainArt(getTerrainArtSpec([[Terrain.Chest]], 0, 0));
-  openChest.rect(8, 14, 16, 7, 0x3e3830);
-  openChest.rect(8, 8, 16, 5, 0xc49a62);
-  createPixelTexture(scene, "tile_chest_open", openChest);
-  const barrier = createTerrainArt(getTerrainArtSpec([[Terrain.Path]], 0, 0));
-  barrier.rect(3, 12, 26, 4, 0x765941);
-  barrier.rect(3, 22, 26, 4, 0x765941);
-  barrier.rect(6, 8, 3, 22, 0xc4a16a);
-  barrier.rect(23, 8, 3, 22, 0xc4a16a);
-  createPixelTexture(scene, "tile_quest_barrier", barrier);
+  for (const layer of [undefined, "object"] as const) {
+    const suffix = layer ? `_${layer}` : "";
+    const openChest = createTerrainArt({ ...getTerrainArtSpec([[Terrain.Chest]], 0, 0), layer });
+    openChest.rect(8, 14, 16, 7, 0x3e3830);
+    openChest.rect(8, 8, 16, 5, 0xc49a62);
+    createPixelTexture(scene, `tile_chest_open${suffix}`, openChest);
+    const barrier = layer ? new PixelSurface(32, 32) : createTerrainArt(getTerrainArtSpec([[Terrain.Path]], 0, 0));
+    barrier.rect(3, 12, 26, 4, 0x765941);
+    barrier.rect(3, 22, 26, 4, 0x765941);
+    barrier.rect(6, 8, 3, 22, 0xc4a16a);
+    barrier.rect(23, 8, 3, 22, 0xc4a16a);
+    createPixelTexture(scene, `tile_quest_barrier${suffix}`, barrier);
+  }
   for (const ground of [Terrain.Grass, Terrain.Forest, Terrain.DeepForest, Terrain.Sand,
     Terrain.Tundra, Terrain.Swamp, Terrain.Volcanic, Terrain.Canyon]) {
     const spec: TerrainArtSpec = { terrain: Terrain.Town, ground, variant: 0, edges: 0 };
