@@ -52,6 +52,7 @@ future work until merged.
 | Desktop shell | typed preload contracts | `electron/security.ts` | `electron/main.ts`, `preload.cts` | security Vitest + Electron Playwright |
 | Steam preparation | `steam/config.ts`, placeholder VDFs, emulation recipe | preparation/upload utilities, `hacks/lib/steam-payload.mjs` | existing Electron shell, shared `textEntry.ts` | Steam contracts + Deck/install-lifecycle equivalents |
 | Release command | npm patch or explicit SemVer, manifest/lock/release references, `release.yml` | `hacks/release.mjs` | `scripts/release.sh` entry point | mocked version/commit/main-push/tag/CI/rollback integration |
+| Game patches | signed renderer bundle per release, `src/data/patchNotes.ts` must match the released version, `PATCH_SHELL` for `electron/` changes | `electron/patches.ts`, `hacks/build-patch.mjs` | title **What's New** page | `tests/patches.test.ts`, `electron-tests/patching.spec.ts` |
 
 ## Required workflow
 

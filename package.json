@@ -14,7 +14,7 @@
     "generate:desktop-icons": "node hacks/generate-desktop-icons.mjs",
     "package:desktop": "npm run build:desktop && npm run package:desktop:ci",
     "package:desktop:ci": "node hacks/generate-desktop-icons.mjs && node hacks/generate-desktop-notice.mjs && electron-builder --publish never",
-    "package:steam:ci": "node hacks/generate-desktop-icons.mjs && node hacks/generate-desktop-notice.mjs && electron-builder --dir --publish never -c.directories.output=release/steam-build",
+    "package:steam:ci": "node hacks/generate-desktop-icons.mjs && node hacks/generate-desktop-notice.mjs && electron-builder --dir --publish never -c.directories.output=release/steam-build -c.extraMetadata.distribution=steam",
     "steam:prepare": "node hacks/prepare-steam.mjs",
     "benchmark:baseline": "node hacks/measure-performance-baseline.mjs",
     "preview": "vite preview",

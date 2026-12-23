@@ -1,0 +1,38 @@
+/** Shown on the title screen's What's New page. Replace the whole entry for each release; only the latest is kept. */
+export interface PatchNotes {
+  readonly version: string;
+  readonly title: string;
+  readonly changes: readonly { readonly heading: string; readonly items: readonly string[] }[];
+}
+
+export const PATCH_NOTES: PatchNotes = {
+  version: "1.3.0",
+  title: "Living Cities and the Grand Coliseum",
+  changes: [
+    {
+      heading: "New places",
+      items: [
+        "Seven new cities, from sunken Thalassar to the kindly dead of Gravenrest.",
+        "Maze dungeons, puzzles to solve, street markets and buildings with several floors.",
+      ],
+    },
+    {
+      heading: "New challenges",
+      items: [
+        "Fight for cups and prizes at the Grand Coliseum.",
+        "Escaping battle uses initiative, and running away again and again gets harder.",
+      ],
+    },
+    {
+      heading: "Look and feel",
+      items: [
+        "Cities have more depth, and the camera moves during talks and story scenes.",
+        "Controller shortcuts, button hints and vibration.",
+      ],
+    },
+    {
+      heading: "Updates",
+      items: ["The desktop game now downloads its own patches."],
+    },
+  ],
+};

@@ -73,7 +73,7 @@ async function mockPayload(
   await mkdir(join(application, "dist", "assets"), { recursive: true });
   await mkdir(join(application, "dist-electron"));
   await writeFile(join(application, "package.json"), JSON.stringify({
-    name: "2dnd", version: packageMetadata.version, main: "dist-electron/main.js",
+    name: "2dnd", version: packageMetadata.version, main: "dist-electron/main.js", distribution: "steam",
   }));
   await writeFile(join(application, "dist", "game.html"),
     '<!doctype html><title>Mock game</title><link rel="stylesheet" href="./assets/game-mock.css">'
@@ -220,7 +220,7 @@ describe("Steam payload preparation without Steamworks", () => {
     const payload = await mockPayload(root, "linux-x64");
     const application = join(root, "app-linux-x64");
     await writeFile(join(application, "package.json"), JSON.stringify({
-      name: "2dnd", version: "0.0.0", main: "dist-electron/main.js",
+      name: "2dnd", version: "0.0.0", main: "dist-electron/main.js", distribution: "steam",
     }));
     await createPackage(application, join(payload, getSteamDepot("linux-x64").appArchive));
     const result = prepare([

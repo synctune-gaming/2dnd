@@ -147,7 +147,8 @@ test("1280x800 offline controller campaign, reload, exit and cleanup (desktop eq
       width: innerWidth, height: innerHeight, origin: location.origin,
     }))).toEqual({ width: 1280, height: 800, origin: "app://2dnd" });
     expect(await page.evaluate(() => Object.keys(window.desktop ?? {}).sort())).toEqual([
-      "getState", "onFullscreenChanged", "quitApp", "reportError", "toggleFullscreen",
+      "applyPatch", "checkForPatch", "getPatchStatus", "getState", "onFullscreenChanged",
+      "onPatchStatusChanged", "quitApp", "reportError", "reportReady", "toggleFullscreen",
     ]);
     await createControllerCampaign(page, "deck");
     await expect(page.locator("#game-container canvas")).toHaveAttribute("data-text-scale", "1.5");

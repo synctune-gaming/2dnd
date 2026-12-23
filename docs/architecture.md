@@ -316,7 +316,8 @@ game renderer. `electron/main.ts` owns BrowserWindow lifecycle, protocol
 resolution, permissions, remote-request denial, navigation, crash reporting,
 and IPC validation. The sandboxed single-file `electron/preload.cts` exposes
 only typed window/log state, fullscreen control, bounded renderer-error
-reporting, and application quit.
+reporting, patch status, and application quit. `electron/patches.ts` downloads and
+verifies signed game patches; see [Patches](desktop.md#patches).
 
 The renderer remains the same Vite/Phaser application. `window.desktop` is
 optional, so browser builds never depend on Electron. Native code must not

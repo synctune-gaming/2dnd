@@ -113,6 +113,10 @@ unsigned, and macOS packages are not notarized, so the operating system may
 warn or block the first launch. See the [desktop guide](docs/desktop.md) for
 installation, diagnostic logs, security, and packaging details.
 
+After 1.2.0, the desktop game downloads its own patches in the background. The
+title screen's **What's New** page shows the latest changes and the patch status.
+See [how patches work](docs/desktop.md#patches).
+
 ### macOS installation and launch help
 
 Download the macOS **arm64** build for Apple silicon or **x64** for Intel from

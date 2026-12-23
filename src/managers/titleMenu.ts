@@ -11,6 +11,7 @@ export type TitleMenuActionId =
   | "newGame"
   | "saveSlots"
   | "settings"
+  | "whatsNew"
   | "quit";
 
 export interface TitleMenuAction {
@@ -43,6 +44,7 @@ const ACTION_LAYOUT_IDS: Readonly<Record<TitleMenuActionId, string>> = {
   newGame: "title-new-game",
   saveSlots: "title-save-slots",
   settings: "title-settings",
+  whatsNew: "title-whats-new",
   quit: "title-quit-desktop",
 };
 
@@ -137,6 +139,10 @@ export class TitleMenuManager {
     this.container?.destroy();
     this.container = null;
     this.buttons = [];
+  }
+
+  setLabel(id: TitleMenuActionId, label: string): void {
+    this.buttons.find(({ action }) => action.id === id)?.label.setText(label);
   }
 
   getSelectedActionId(): TitleMenuActionId | null {

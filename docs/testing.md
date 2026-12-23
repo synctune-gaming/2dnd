@@ -342,6 +342,11 @@ animation frames and asserts the exact dock/exit tile before interacting.
 Host-time sleeps and separate CDP round trips can keep a direction held through
 repeated movement on a loaded runner.
 
+`tests/patches.test.ts` covers patch signatures, tampering, downgrades, stalls and
+rollback. `electron-tests/patching.spec.ts` patches the real app from a loopback
+release, including a broken patch, and checks that Steam builds stay unpatched.
+`e2e/whats-new.spec.ts` covers the What's New page.
+
 `electron-tests/deck.spec.ts` adds a production-like 1280x800 controller
 equivalent: hero naming/creation, exploration/Battle, Codex search, manual
 save/rename/relaunch/recovery, title exit, right-stick fullscreen, reconnect,

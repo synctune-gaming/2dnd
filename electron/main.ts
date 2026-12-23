@@ -11,13 +11,18 @@ import {
   type IpcMainInvokeEvent,
   type WebContents,
 } from "electron";
-import { isAbsolute, join, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { DESKTOP_CHANNELS } from "./channels.cjs";
 import type {
   DesktopPlatform,
   DesktopState,
+  PatchStatus,
 } from "./contracts.js";
+import { PATCH_PUBLIC_KEY, PATCH_RELEASES_URL, PATCH_SHELL } from "./patchConfig.js";
+import { parsePatchPublicKey } from "./patchFormat.js";
+import { PatchManager } from "./patches.js";
 import {
   createContentSecurityPolicy,
   DESKTOP_APP_HOST,
@@ -26,6 +31,8 @@ import {
   hasNoIpcArguments,
   isAllowedDevelopmentUrl,
   isAllowedExternalUrl,
+  isAllowedPatchUrl,
+  getAssetContentType,
   isAllowedRendererNavigation,
   isAllowedRendererResource,
   resolveAppAssetPath,
@@ -50,9 +57,15 @@ const REMOTE_REQUEST_FILTER = {
   ],
 };
 const MAX_RENDERER_ERROR_LENGTH = 4_096;
+const PATCH_CHECK_INTERVAL_MS = 4 * 60 * 60 * 1_000;
 
 let mainWindow: BrowserWindow | null = null;
 let desktopLogger: DesktopLogger | null = null;
+let patches: PatchManager | null = null;
+/** True until the new page commits, so late signals from the old page are not blamed on the new files. */
+let switchingGame = false;
+let gameSwitches = 0;
+let unpatchedPhase: "off" | "store" = "off";
 
 function formatError(error: unknown): string {
   if (error instanceof Error) return error.stack ?? error.message;
@@ -102,6 +115,93 @@ function configureTestUserData(): void {
   app.setPath("userData", resolve(candidate));
 }
 
+interface PatchSource {
+  readonly publicKey: string;
+  readonly releasesUrl: string;
+}
+
+/** Tests serve their own releases from loopback; test mode never contacts the real ones. */
+function readPatchSource(): PatchSource | null {
+  if (process.env["ELECTRON_TEST_MODE"] !== "1") {
+    return PATCH_PUBLIC_KEY ? { publicKey: PATCH_PUBLIC_KEY, releasesUrl: PATCH_RELEASES_URL } : null;
+  }
+  const releasesUrl = process.env["ELECTRON_PATCH_RELEASES_URL"];
+  const publicKey = process.env["ELECTRON_PATCH_PUBLIC_KEY"];
+  if (!releasesUrl || !publicKey) return null;
+  if (!isAllowedDevelopmentUrl(releasesUrl)) throw new Error("ELECTRON_PATCH_RELEASES_URL must be a loopback URL");
+  return { publicKey, releasesUrl };
+}
+
+function isStoreBuild(): boolean {
+  const manifest = JSON.parse(readFileSync(join(app.getAppPath(), "package.json"), "utf8")) as { distribution?: unknown };
+  return manifest.distribution === "steam";
+}
+
+function configurePatches(developmentUrl: string | undefined): void {
+  try {
+    if (isStoreBuild()) {
+      unpatchedPhase = "store";
+      return;
+    }
+    const source = developmentUrl ? null : readPatchSource();
+    if (!source) return;
+    // The game's own session blocks every remote request, so downloads get a separate one.
+    const downloads = session.fromPartition("2dnd-patches");
+    downloads.webRequest.onBeforeRequest((details, callback) => {
+      callback({ cancel: !isAllowedPatchUrl(details.url, source.releasesUrl) });
+    });
+    const manager = new PatchManager({
+      directory: join(app.getPath("userData"), "patches"),
+      bundledVersion: app.getVersion(),
+      shell: PATCH_SHELL,
+      publicKey: parsePatchPublicKey(source.publicKey),
+      releasesUrl: source.releasesUrl,
+      fetch: (url, signal) => downloads.fetch(url, { signal, cache: "no-store", credentials: "omit" }),
+      info: reportDesktopInfo,
+      error: reportDesktopError,
+      onStatus: sendPatchStatus,
+    });
+    manager.start();
+    patches = manager;
+  } catch (error) {
+    reportDesktopError("Patches are unavailable", error);
+  }
+}
+
+function getPatchStatus(): PatchStatus {
+  return patches?.status ?? { phase: unpatchedPhase, version: null };
+}
+
+function sendPatchStatus(status: PatchStatus): void {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send(DESKTOP_CHANNELS.patchStatusChanged, status);
+  }
+}
+
+function loadGame(window: BrowserWindow): void {
+  switchingGame = true;
+  gameSwitches += 1;
+  window.loadURL(DESKTOP_APP_URL)
+    .catch((error: unknown) => reportDesktopError("Failed to load the game", error))
+    .finally(() => { switchingGame = false; });
+}
+
+/** A patch that breaks before the title screen is replaced at once, not left as a blank window. */
+function recoverFromBrokenPatch(): void {
+  if (!switchingGame && patches?.recoverFromFailure() && mainWindow && !mainWindow.isDestroyed()) loadGame(mainWindow);
+}
+
+function handleRendererSignal(channel: string, act: (window: BrowserWindow) => void): void {
+  ipcMain.on(channel, (event: IpcMainEvent, ...args: unknown[]): void => {
+    try {
+      if (!hasNoIpcArguments(args)) throw new Error(`${channel} does not accept arguments`);
+      act(assertTrustedSender(event));
+    } catch (error) {
+      reportDesktopError(`Rejected ${channel}`, error);
+    }
+  });
+}
+
 function getDesktopPlatform(): DesktopPlatform {
   if (process.platform === "darwin") return "macos";
   if (process.platform === "win32") return "windows";
@@ -148,21 +248,29 @@ function registerIpcHandlers(): void {
       return nextFullscreen;
     },
   );
-  ipcMain.on(
-    DESKTOP_CHANNELS.quitApp,
-    (event: IpcMainEvent, ...args: unknown[]): void => {
-      try {
-        if (!hasNoIpcArguments(args)) {
-          throw new Error("desktop:quit-app does not accept arguments");
-        }
-        assertTrustedSender(event);
-        reportDesktopInfo("Quit requested by renderer");
-        app.quit();
-      } catch (error) {
-        reportDesktopError("Rejected desktop quit request", error);
+  ipcMain.handle(
+    DESKTOP_CHANNELS.getPatchStatus,
+    (event: IpcMainInvokeEvent, ...args: unknown[]): PatchStatus => {
+      if (!hasNoIpcArguments(args)) {
+        throw new Error("desktop:get-patch-status does not accept arguments");
       }
+      assertTrustedSender(event);
+      return getPatchStatus();
     },
   );
+  handleRendererSignal(DESKTOP_CHANNELS.checkForPatch, () => { void patches?.check(); });
+  handleRendererSignal(DESKTOP_CHANNELS.applyPatch, (window) => {
+    if (patches?.status.phase !== "ready") throw new Error("No patch is ready");
+    patches.start();
+    loadGame(window);
+  });
+  handleRendererSignal(DESKTOP_CHANNELS.reportReady, () => {
+    if (!switchingGame) patches?.markReady();
+  });
+  handleRendererSignal(DESKTOP_CHANNELS.quitApp, () => {
+    reportDesktopInfo("Quit requested by renderer");
+    app.quit();
+  });
   ipcMain.on(
     DESKTOP_CHANNELS.reportError,
     (event: IpcMainEvent, ...args: unknown[]): void => {
@@ -177,6 +285,7 @@ function registerIpcHandlers(): void {
           throw new Error("desktop:report-error requires one bounded string");
         }
         reportDesktopError("Renderer error", args[0]);
+        recoverFromBrokenPatch();
       } catch (error) {
         reportDesktopError("Rejected renderer error report", error);
       }
@@ -277,6 +386,13 @@ async function registerAppProtocol(): Promise<void> {
     if (!assetPath || request.method !== "GET") {
       return new Response("Not found", { status: 404 });
     }
+    const patched = patches?.files;
+    if (patched) {
+      const path = relative(rendererRoot, assetPath).split(sep).join("/");
+      const content = patched.get(path);
+      if (!content) return new Response("Not found", { status: 404 });
+      return new Response(new Uint8Array(content), { headers: { "Content-Type": getAssetContentType(path) } });
+    }
     try {
       return await net.fetch(pathToFileURL(assetPath).toString());
     } catch (error) {
@@ -311,12 +427,17 @@ async function createMainWindow(
   window.webContents.on("preload-error", (_event, preloadPath, error) => {
     reportDesktopError(`Preload failed (${preloadPath})`, error);
   });
+  // A broken patch cannot report its own errors, so the shell watches for them.
+  window.webContents.on("console-message", ({ level, message }) => {
+    if (level === "error" && message.startsWith("Uncaught")) recoverFromBrokenPatch();
+  });
+  window.webContents.on("did-navigate", () => { switchingGame = false; });
   window.webContents.on(
     "render-process-gone",
-    (_event, details) => reportDesktopError(
-      `Renderer process exited (${details.reason})`,
-      `exitCode=${details.exitCode}`,
-    ),
+    (_event, details) => {
+      reportDesktopError(`Renderer process exited (${details.reason})`, `exitCode=${details.exitCode}`);
+      recoverFromBrokenPatch();
+    },
   );
   window.webContents.on(
     "did-fail-load",
@@ -331,7 +452,11 @@ async function createMainWindow(
     reportDesktopInfo("Renderer ready");
     window.show();
   });
-  await window.loadURL(rendererUrl);
+  const switchesBefore = gameSwitches;
+  await window.loadURL(rendererUrl).catch((error: unknown) => {
+    // Falling back from a broken patch interrupts this first load on purpose.
+    if (gameSwitches === switchesBefore) throw error;
+  });
 }
 
 protocol.registerSchemesAsPrivileged([
@@ -373,8 +498,13 @@ app.whenReady()
     Menu.setApplicationMenu(null);
     configureDefaultSession(developmentUrl);
     registerIpcHandlers();
+    configurePatches(developmentUrl);
     await registerAppProtocol();
     await createMainWindow(developmentUrl);
+    if (patches) {
+      void patches.check();
+      setInterval(() => { void patches?.check(); }, PATCH_CHECK_INTERVAL_MS);
+    }
     app.on("activate", () => {
       if (BrowserWindow.getAllWindows().length === 0) {
         void createMainWindow(developmentUrl).catch((error: unknown) => {

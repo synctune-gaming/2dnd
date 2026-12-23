@@ -5,6 +5,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
+const notesPath = "src/data/patchNotes.ts";
 const workflowPath = ".github/workflows/release.yml";
 const args = process.argv.slice(2);
 const env = {
@@ -280,6 +281,11 @@ async function release() {
   }
   const shouldBump = requested !== version;
   const targetVersion = requested ?? nextVersion;
+  const notes = /^ {2}version: "([^"]+)",$/m.exec(await readFile(join(root, notesPath), "utf8"))?.[1];
+  if (notes !== targetVersion) {
+    throw new Error(`${notesPath} describes ${notes ?? "no version"}, not ${targetVersion}. `
+      + `Replace the notes for ${targetVersion} first, or release v${notes ?? "VERSION"}.`);
+  }
   tag = `v${targetVersion}`;
   checked("git", ["check-ref-format", `refs/tags/${tag}`]);
   const fetchUrl = checked("git", ["remote", "get-url", "origin"]);

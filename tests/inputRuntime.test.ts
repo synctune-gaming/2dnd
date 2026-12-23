@@ -119,6 +119,8 @@ describe("semantic runtime focus and modal ownership", () => {
     const desktop: DesktopApi = {
       getState: async () => ({ appVersion: "mock", isFullscreen: false, logPath: "mock.log", platform: "other" }),
       toggleFullscreen: async () => false,
+      getPatchStatus: async () => ({ phase: "off", version: null }),
+      checkForPatch: vi.fn(), applyPatch: vi.fn(), reportReady: vi.fn(), onPatchStatusChanged: () => () => {},
       quitApp: vi.fn(), reportError: vi.fn(), onFullscreenChanged: () => () => {},
     };
     Object.defineProperty(window, "desktop", { configurable: true, value: desktop });

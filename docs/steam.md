@@ -335,7 +335,7 @@ Do not publish until the human publisher approves every field.
 | Description | Single-player retro JRPG: create one of 12 hero classes, recruit companions and complete the Twelvefold Covenant through exploration and turn-based combat |
 | Platforms | Proposed Windows x64, macOS x64/arm64 universal and native Linux x64; advertise only after that platform's install/client gate |
 | Languages / voice | English interface; no recorded spoken voice |
-| Network | No game accounts, telemetry, analytics, DRM check or gameplay network calls; Steam's download/client/overlay uses Valve's services independently |
+| Network | No game accounts, telemetry, analytics, DRM check or gameplay network calls, and the built-in patcher is off in Steam builds; Steam's download/client/overlay uses Valve's services independently |
 | Saves | OS-profile local autosave + three manual slots and validated JSON export/import; no Steam Cloud or account-based syncing |
 | Features | Single player; in-game achievements only; no Steam achievements, multiplayer, Workshop, Cloud or native Steam Input API claim |
 | Controller/accessibility | Built-in gamepad navigation/cursor/text keyboard, adjustable text, high contrast, reduced motion and audio; full controller/Deck claims remain pending client/device/OS file-dialog QA |

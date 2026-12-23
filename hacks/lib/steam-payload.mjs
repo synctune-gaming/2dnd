@@ -106,6 +106,8 @@ function inspectAppArchive(path, expectedVersion) {
   if (
     metadata.name !== "2dnd" || metadata.main !== "dist-electron/main.js"
     || metadata.version !== expectedVersion
+    // Steam updates its own files; the built-in patcher must stay off there.
+    || metadata.distribution !== "steam"
     || Object.keys(metadata.dependencies ?? {}).length !== 0
   ) {
     throw new Error("Packaged application version or metadata does not match reviewed source");

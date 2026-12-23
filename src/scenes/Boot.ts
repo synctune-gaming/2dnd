@@ -46,6 +46,7 @@ import { openMobileTextInput } from "../managers/input";
 import { FACE_BUTTON_ICONS, getInputPromptSource } from "../systems/input";
 import { SaveSlotManager } from "../managers/saveSlots";
 import { NewGamePlusManager } from "../managers/newGamePlus";
+import { WhatsNewManager, getWhatsNewLabel } from "../managers/whatsNew";
 import { listSaveSlots } from "../systems/saveSlots";
 import {
   TitleMenuManager,
@@ -84,6 +85,7 @@ export class BootScene extends Phaser.Scene {
   private saveSlotManager!: SaveSlotManager;
   private newGamePlusManager!: NewGamePlusManager;
   private titleMenuManager: TitleMenuManager | null = null;
+  private whatsNewManager!: WhatsNewManager;
   private titleSettingsContainer: Phaser.GameObjects.Container | null = null;
   private difficultyManager!: DifficultyOverlayManager;
   private newGameDifficulty: DifficultySelection = STANDARD_DIFFICULTY_SELECTION;
@@ -118,6 +120,10 @@ export class BootScene extends Phaser.Scene {
     performance.clearMarks(BOOT_TEXTURE_END_MARK);
     this.newGamePlusManager = new NewGamePlusManager(this,
       (slotId) => this.continueGame(slotId), () => this.updateTitleDebugState());
+    this.whatsNewManager = new WhatsNewManager(this, {
+      onStateChange: () => this.updateTitleDebugState(),
+      onStatusChange: (status) => this.titleMenuManager?.setLabel("whatsNew", getWhatsNewLabel(status)),
+    });
     this.saveSlotManager = new SaveSlotManager(this, {
       newGamePlus: (slotId) => {
         this.saveSlotManager.close();
@@ -135,6 +141,7 @@ export class BootScene extends Phaser.Scene {
       this.titleMenuManager?.destroy();
       this.saveSlotManager.destroy();
       this.newGamePlusManager.close();
+      this.whatsNewManager.destroy();
       this.characterAppearanceManager?.destroy();
       this.characterAppearanceManager = null;
       this.unsubscribeCreationReflow?.();
@@ -299,6 +306,12 @@ export class BootScene extends Phaser.Scene {
         color: "#aabbcc",
         activate: () => this.showTitleSettings(),
       },
+      {
+        id: "whatsNew",
+        label: getWhatsNewLabel(this.whatsNewManager.status),
+        color: "#ffe08a",
+        activate: () => this.whatsNewManager.open(),
+      },
     );
     if (listSaveSlots(true).some((slot) => slot.metadata?.campaignStatus === "Complete"
       || slot.metadata?.campaignStatus === "Post-game")) {
@@ -324,10 +337,12 @@ export class BootScene extends Phaser.Scene {
         !this.saveSlotManager.isOpen()
         && !this.newGamePlusManager.isOpen()
         && !this.titleSettingsContainer
+        && !this.whatsNewManager.isOpen()
         && !this.sceneTransitions.isPending,
       onSelectionChange: () => this.updateTitleDebugState(),
     });
     this.titleMenuManager.open();
+    window.desktop?.reportReady();
   }
 
   private updateTitleDebugState(): void {
@@ -336,7 +351,8 @@ export class BootScene extends Phaser.Scene {
       `BOOT | Screen: title`
       + `${selectedAction ? ` [TITLE_ACTION:${selectedAction}]` : ""}`
       + `${this.saveSlotManager?.getDebugState() ?? ""}`
-      + `${this.newGamePlusManager?.getDebugState() ?? ""}`,
+      + `${this.newGamePlusManager?.getDebugState() ?? ""}`
+      + `${this.whatsNewManager?.isOpen() ? " [WHATS_NEW]" : ""}`,
     );
   }
 
