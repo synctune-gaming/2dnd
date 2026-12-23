@@ -359,6 +359,7 @@ export class OverworldScene extends Phaser.Scene {
   private cityRenderer!: CityRenderer;
   private playerRenderer!: PlayerRenderer;
   private dialogueSystem!: DialogueSystem;
+  private dialogueCamera!: DialogueCamera;
   private specialNpcManager!: SpecialNpcManager;
   private overlayManager!: OverlayManager;
   private questJournal!: QuestJournalManager;
@@ -411,7 +412,8 @@ export class OverworldScene extends Phaser.Scene {
       this,
       this.worldPresentation,
     );
-    this.dialogueSystem = new DialogueSystem(this, new DialogueCamera(this, () => this.getDialogueSubjects()));
+    this.dialogueCamera = new DialogueCamera(this, () => this.getDialogueSubjects());
+    this.dialogueSystem = new DialogueSystem(this, this.dialogueCamera);
     this.specialNpcManager = new SpecialNpcManager(this);
     this.questJournal = new QuestJournalManager(
       this,
@@ -712,6 +714,7 @@ export class OverworldScene extends Phaser.Scene {
       this.achievementNotifications.clear();
       this.worldEventManager.clear();
       this.coliseumManager.clear();
+      this.dialogueCamera.reset();
       this.puzzleManager.clear();
       this.gatheringManager.clear();
       this.minigameManager.clear();
@@ -1501,7 +1504,7 @@ export class OverworldScene extends Phaser.Scene {
           : city.name;
       }
       if (terrain === Terrain.ArenaGate) {
-        return isNightTime(this.timeStep) ? "Grand Coliseum  Closed until dawn" : "Grand Coliseum  [SPACE] Enter a cup";
+        return getTimePeriod(this.timeStep) === TimePeriod.Night ? "Grand Coliseum  Closed until dawn" : "Grand Coliseum  [SPACE] Enter a cup";
       }
       const puzzlePrompt = this.puzzleManager.getActionPrompt(this.player);
       if (puzzlePrompt) return puzzlePrompt;
@@ -2805,7 +2808,7 @@ export class OverworldScene extends Phaser.Scene {
       }
 
       if (terrain === Terrain.ArenaGate && !this.isMoving) {
-        if (isNightTime(this.timeStep)) this.showMessage("The coliseum gates are closed until dawn.", "#ff8888");
+        if (getTimePeriod(this.timeStep) === TimePeriod.Night) this.showMessage("The coliseum gates are closed until dawn.", "#ff8888");
         else this.coliseumManager.open(this.player);
         return;
       }

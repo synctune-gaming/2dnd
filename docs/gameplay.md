@@ -9,7 +9,7 @@ combat, and a complete campaign. Create a hero from 12 classes, travel through
 the 90-chunk world, recruit up to three active companions, restore three
 keystones, and return to Elowen to complete the Twelvefold Covenant.
 
-The campaign includes seven chapters, 12 mainland cities, connected districts,
+The campaign includes seven chapters, 19 mainland cities, connected districts,
 three campaign dungeons, story and boss cutscenes, optional objectives, an
 epilogue, credits, Chronicle replay, and post-game continuation. Tidehaven and
 the Deepwake Kraken form an optional island and sea-navigation arc.
@@ -221,8 +221,9 @@ plus-sign, automatic search prompt or minimap marker. Walk-through buildings
 have decorative rugs without changing movement. See
 [Graphics and building exploration](graphics.md) for controls and persistence.
 
-The world contains 90 legacy-compatible chunks, 13 cities including optional
-Tidehaven, and four multi-level dungeons including Tideglass Grotto. Exploration
+The world contains 90 legacy-compatible chunks, 20 cities including optional
+Tidehaven, and eight multi-level dungeons: three campaign dungeons, Tideglass
+Grotto, the Briar, Sunscar and Gloamveil mazes, and Stormspire Tower. Exploration
 includes the additional secret Starfall Atoll only in New Game+. Exploration
 features:
 
@@ -243,6 +244,15 @@ features:
 - signposts at road junctions: stand on one to read the two nearest towns with
   a compass direction and a rough distance (secret places are never named)
 - ambient life and footsteps that change with biome, weather and time of day
+
+Some shops trade from open-air stalls: stand beside one to browse. Trade halls
+put several shops in one building. Stairs inside taller buildings lead to more
+floors, and carts in Deepvein and gondolas in Serenara carry the hero between
+districts. Colossea holds the coliseum, and a few places hide a puzzle; see
+[Puzzles and coliseum](puzzles-and-coliseum.md).
+
+When a conversation starts, the camera moves in on the speakers and shifts as
+pages turn. Reduced motion keeps it still.
 
 ## Gathering, crafting, and sailing
 

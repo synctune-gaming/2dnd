@@ -1080,7 +1080,12 @@ Use `FogOfWar.exploredKey()`; level/chunk zero formats preserve existing saves.
 
 ## Save system
 
-Save schema version is 28.
+Save schema version is 29.
+
+Schema v29 adds `progression.puzzles` and `progression.coliseum`. Puzzle state is
+kept only when the authored solution can reach it; cups are an unbroken prefix of
+the league order, and a run survives only at the coliseum in an unlocked league.
+Older saves gain empty defaults and New Game+ resets both.
 
 Schema v28 adds optional validated eye color, facial hair, body build, outfit/
 trouser/trim colors, accessories and class headwear to `customAppearance`.

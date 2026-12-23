@@ -15,7 +15,7 @@ authoritative in [`.github/copilot-instructions.md`](.github/copilot-instruction
 | Language | TypeScript 7.0.2, strict, ES2020 |
 | Build/test | Vite 8.4.2, Electron 45.7.0, electron-builder 26.18.0, Vitest 5.1.2, Playwright 1.66.0 |
 | DOM tests | happy-dom 21.0.4 |
-| Save schema | 28 |
+| Save schema | 29 |
 | Deployment | `synctune-gaming/2dnd` Pages showcase at `https://2dnd.synctune.it/`, game at `game.html`; tagged unsigned desktop releases |
 | Assets | Procedural graphics and Web Audio only |
 

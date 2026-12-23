@@ -332,6 +332,30 @@ export function drawWorldBuilding(art: PixelSurface, roofColor: number, temple =
   }
 }
 
+/** Cemetery railing: spikes seen from the front, a rail seen from above along the sides. */
+function drawIronRailing(art: PixelSurface, edges: number): void {
+  const iron = 0x2c3038;
+  const shine = 0x737c88;
+  if ((edges & 10) !== 0 && (edges & 5) === 0) {
+    art.rect(13, 0, 6, 32, 0x7f858a);
+    art.rect(13, 0, 1, 32, 0xa9afb3);
+    for (let y = 2; y < 32; y += 8) {
+      art.rect(15, y - 2, 2, 8, iron);
+      art.pixel(15, y - 2, shine);
+    }
+    return;
+  }
+  art.rect(0, 26, 32, 5, 0x7f858a);
+  art.rect(0, 26, 32, 1, 0xa9afb3);
+  for (let x = 2; x < 32; x += 6) {
+    art.rect(x, 7, 2, 20, iron);
+    art.rect(x, 7, 1, 20, shine);
+    art.polygon([{ x: x - 1, y: 7 }, { x: x + 1, y: 2 }, { x: x + 3, y: 7 }], iron);
+  }
+  art.rect(0, 11, 32, 2, iron);
+  art.rect(0, 22, 32, 2, iron);
+}
+
 /** Low part of a street prop; anything taller rises in its own sprite (see createStreetPropArt). */
 function drawProp(art: PixelSurface, terrain: Terrain, variant: number): void {
   const stone = 0xb1ae98;
@@ -512,7 +536,7 @@ export function createTerrainArt(spec: TerrainArtSpec): PixelSurface {
       : spec.ground === Terrain.DeepForest ? 0x8b7d55 : spec.ground === Terrain.Sand ? 0xb08d58
         : spec.ground === Terrain.Swamp ? 0x5a5c4e : spec.ground === Terrain.Mountain ? 0x5d6780 : undefined : undefined;
   paintGround(art, object ? spec.ground : terrain, spec.variant,
-    floorColor ?? (themed && (object || terrain === Terrain.Sand) ? themed.groundColor : undefined));
+    floorColor ?? (themed && (object || [Terrain.Sand, Terrain.Flower, Terrain.Mushroom].includes(terrain)) ? themed.groundColor : undefined));
   if (terrain === Terrain.Water || terrain === Terrain.River) drawWater(art, spec);
   else if (terrain === Terrain.GiantRoot) drawRootWall(art, spec);
   else if (terrain === Terrain.Bridge) drawBridge(art, spec.edges);
@@ -618,7 +642,8 @@ export function createTerrainArt(spec: TerrainArtSpec): PixelSurface {
     art.ellipse(24, 28, 9, 3, 0x536f68);
     art.line(6, 15, 4, 8, 0xb1a770);
     art.line(9, 15, 10, 9, 0xb1a770);
-  } else drawProp(art, terrain, spec.variant);
+  } else if (terrain === Terrain.Fence && spec.theme === "necropolis") drawIronRailing(art, spec.edges);
+  else drawProp(art, terrain, spec.variant);
   if (terrain === Terrain.Path) {
     const border = WORLD_ART_COLORS[spec.ground];
     for (let y = 0; y < 32; y++) {

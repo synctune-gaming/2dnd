@@ -692,7 +692,7 @@ export class MapRenderer {
           const connection = getCityConnectionAt(city, player.position.cityChunkIndex, x, y);
           const label = getPassageLabel(passage, chunk, connection && getCityChunk(city, connection.toChunkIndex));
           this.scene.add
-            .text(x * TILE_SIZE + TILE_SIZE / 2, y * TILE_SIZE + TILE_SIZE + 4, label, {
+            .text((x + 0.5) * TILE_SIZE, y === MAP_HEIGHT - 1 ? y * TILE_SIZE - 14 : (y + 1) * TILE_SIZE + 4, label, {
               fontSize: "8px",
               fontFamily: "monospace",
               color: "#ffd966",

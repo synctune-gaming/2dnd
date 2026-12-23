@@ -25,9 +25,7 @@ export class DialogueCamera {
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly getSubjects: () => DialogueSubjects | null,
-  ) {
-    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.reset());
-  }
+  ) {}
 
   isActive(): boolean {
     return this.uiCamera !== null;
@@ -98,7 +96,8 @@ export class DialogueCamera {
     }
   }
 
-  private reset(): void {
+  /** Drop straight back to the resting frame; also the shutdown path. */
+  reset(): void {
     this.stopTween();
     this.subjects = null;
     const ui = this.uiCamera;

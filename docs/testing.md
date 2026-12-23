@@ -62,6 +62,10 @@ blocked shop facades and reachable doors; `cityAnimals.test.ts` protects animal
 spawns. `cityServiceIcons.test.ts` checks distinct, readable pictograms and
 explored-only accessible descriptions.
 
+`puzzles.test.ts` solves every puzzle from its spawn without crossing the seal.
+`coliseum.test.ts` covers league order, prizes, endless tiers and damaged runs,
+and `cameraShots.test.ts` keeps speakers and painted scenery in frame.
+
 Tests in `tests/*.test.ts` own Phaser-free behavior:
 
 - combat, physical/elemental profiles, sizes/anatomy, aimed parts, statuses,
@@ -129,6 +133,10 @@ source notices/archives, private files/VDFs and workflow commits must stop befor
 SDK invocation. No partner IDs, login or real upload is involved.
 
 ## Playwright responsibilities
+
+`e2e/living-cities.spec.ts` solves a puzzle, enters a cup, resumes it after a
+reload and into battle, and compares the map before, during and after a
+conversation with and without reduced motion.
 
 `e2e/graphics-overhaul.spec.ts` captures actual world, city, library and dungeon
 scenes at every supported text scale, exercises physical shop doors, offered

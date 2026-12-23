@@ -16,7 +16,7 @@
 | happy-dom | 21.0.4 |
 | Electron | 45.7.0 |
 | electron-builder | 26.18.0 |
-| Campaign save schema | 28 |
+| Campaign save schema | 29 |
 
 The development/build Node.js pin is separate from Electron's embedded Node.js,
 which follows the Electron dependency rather than `.nvmrc`.
