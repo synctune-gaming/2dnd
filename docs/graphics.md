@@ -355,7 +355,8 @@ legacy appearance, class ranks, stats, equipment or campaign ownership.
 
 `systems/cameraShots.ts` plans every camera move as pure data. Cutscenes travel
 in on their first shot, lean toward whoever is speaking, and drift slowly while a
-line is read; an authored `camera` cue always wins. `renderers/cutscene.ts` moves
+line is read; an authored `camera` cue always wins and holds still once it
+arrives. `renderers/cutscene.ts` moves
 a rig around the stage, so shakes and camera moves do not fight.
 
 `managers/dialogueCamera.ts` frames exploration dialogue. It zooms the main

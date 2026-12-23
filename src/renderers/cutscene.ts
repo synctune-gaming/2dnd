@@ -490,7 +490,7 @@ export class CutsceneRenderer implements CutscenePresentationAdapter {
       duration: move.settleMs,
       ease: "Sine.InOut",
       onComplete: () => {
-        if (this.disposed || version !== this.presentationVersion) return;
+        if (!move.drift || this.disposed || version !== this.presentationVersion) return;
         this.trackTween(this.scene.tweens.add({
           targets: this.cameraRig, ...move.drift, duration: move.driftMs, ease: "Sine.Out",
         }));

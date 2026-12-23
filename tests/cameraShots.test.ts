@@ -18,10 +18,9 @@ describe("cutscene camera", () => {
     }
   });
 
-  it("centers an authored focus at its authored zoom", () => {
+  it("keeps the framing an authored cue was composed with", () => {
     const { settle, settleMs } = planCutsceneMove({ focus: "right", zoom: 1.2, durationMs: 450 }, "left", 3);
-    expect(screenX(settle, STAGE_SLOT_X.right)).toBeCloseTo(GAME_WIDTH / 2);
-    expect(settle.scale).toBe(1.2);
+    expect(settle).toEqual({ x: STAGE_SLOT_X.center - STAGE_SLOT_X.right, y: 0, scale: 1.2 });
     expect(settleMs).toBe(450);
   });
 
@@ -32,8 +31,9 @@ describe("cutscene camera", () => {
       for (const cue of [undefined, ...zooms.map((zoom) => ({ focus: slot ?? "center", zoom }) as const)]) {
         const move = planCutsceneMove(cue, slot, index);
         expect(move.from !== undefined).toBe(index === 0);
-        expect(getMovePeakScale(move)).toBeGreaterThan(move.settle.scale);
-        for (const shot of [move.settle, move.drift, ...(move.from ? [move.from] : [])]) {
+        expect(move.drift === undefined).toBe(cue !== undefined);
+        expect(getMovePeakScale(move)).toBeGreaterThanOrEqual(move.settle.scale);
+        for (const shot of [move.settle, ...(move.drift ? [move.drift] : []), ...(move.from ? [move.from] : [])]) {
           expect(screenX(shot, -GAME_WIDTH / 2)).toBeLessThanOrEqual(0);
           expect(screenX(shot, GAME_WIDTH * 1.5)).toBeGreaterThanOrEqual(GAME_WIDTH);
           expect(shot.y).toBeLessThanOrEqual(0);

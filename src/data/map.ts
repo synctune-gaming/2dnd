@@ -42,12 +42,12 @@ export {
   getCityChunkCount, getCityDistrictCount, getCityChunk, getCityChunkMap, getCityChunkSpawn, getCityChunkShops,
   getCityChunkShopAt, getCityChunkShopNearby, getCityChunkNames, getCityConnectionAt,
 } from "./cities";
-export { WORLD_CHUNKS, REGION_COLORS, getChunk, getTerrainAt, getAllTowns, getAllBosses } from "./chunks";
+export { LATE_LANDMARKS, WORLD_CHUNKS, REGION_COLORS, getChunk, getTerrainAt, getAllTowns, getAllBosses } from "./chunks";
 
 import { Terrain, MAP_WIDTH, MAP_HEIGHT, WORLD_WIDTH, WORLD_HEIGHT } from "./mapTypes";
 import type { ChestData, ChestLocation, DungeonConnection, DungeonData } from "./mapTypes";
 import { DUNGEONS } from "./dungeons";
-import { WORLD_CHUNKS, getChunk } from "./chunks";
+import { LATE_LANDMARKS, WORLD_CHUNKS, getChunk } from "./chunks";
 
 /** Colors for each terrain type (used for procedural rendering). */
 export const TERRAIN_COLORS: Record<Terrain, number> = {
@@ -517,7 +517,9 @@ function diversifyRoads(): void {
       }
 
       // ── Interior variety for empty chunks (no towns/bosses) ──
-      if (chunk.towns.length > 0 || chunk.bosses.length > 0) continue;
+      const isSettled = chunk.towns.some((town) => !LATE_LANDMARKS.some((landmark) =>
+        landmark.chunkX === cx && landmark.chunkY === cy && landmark.x === town.x && landmark.y === town.y));
+      if (isSettled || chunk.bosses.length > 0) continue;
 
       const seed = (cx * 31 + cy * 17 + cx * cy * 7) % 7;
       switch (seed) {
@@ -717,7 +719,15 @@ function placeBiomeDecorations(): void {
   }
 }
 
+function placeLateLandmarks(): void {
+  for (const { chunkX, chunkY, x, y, terrain } of LATE_LANDMARKS) {
+    WORLD_CHUNKS[chunkY]![chunkX]!.mapData[y]![x] = terrain;
+    SPARKLE_POSITIONS.delete(`${chunkX},${chunkY},${x},${y}`);
+  }
+}
+
 // Execute at module load
 diversifyRoads();
 placeBiomeDecorations();
 placeMinorTreasures();
+placeLateLandmarks();

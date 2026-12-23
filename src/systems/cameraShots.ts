@@ -19,8 +19,8 @@ export interface CutsceneMove {
   readonly from?: StageShot;
   readonly settle: StageShot;
   readonly settleMs: number;
-  /** Slow travel that keeps the shot alive while its line is read. */
-  readonly drift: StageShot;
+  /** Slow travel that keeps the shot alive while its line is read. Authored cues hold still instead. */
+  readonly drift?: StageShot;
   readonly driftMs: number;
 }
 
@@ -44,16 +44,17 @@ export function planCutsceneMove(
   const side = index % 2 === 0 ? 1 : -1;
   return {
     ...(index === 0 ? { from: stage(focusX - 90, scale + 0.14) } : {}),
-    settle: stage(focusX, scale),
+    // Authored zooms were composed around the top of the stage, so keep that framing.
+    settle: cue ? { x: center - focusX, y: 0, scale } : stage(focusX, scale),
     settleMs: cue?.durationMs ?? (index === 0 ? 900 : 420),
-    drift: stage(focusX + side * 12, scale + DRIFT_ZOOM),
+    ...(cue ? {} : { drift: stage(focusX + side * 12, scale + DRIFT_ZOOM) }),
     driftMs: 7000,
   };
 }
 
 /** Largest scale the move reaches, so actors can be kept clear of the text panel throughout. */
 export function getMovePeakScale(move: CutsceneMove): number {
-  return Math.max(move.settle.scale, move.drift.scale);
+  return Math.max(move.settle.scale, move.drift?.scale ?? 0);
 }
 
 export interface Point {

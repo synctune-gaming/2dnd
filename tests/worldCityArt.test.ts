@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { CITIES } from "../src/data/cities";
 import { WORLD_CITY_ART } from "../src/data/worldCityArt";
 import { createWorldCityArt, getWorldCityArtTiles } from "../src/systems/worldCityArt";
-import { getChunk } from "../src/data/chunks";
+import { getChunk } from "../src/data/map";
 import { Terrain } from "../src/data/mapTypes";
 
 describe("distinct multi-tile world city landmarks", () => {
