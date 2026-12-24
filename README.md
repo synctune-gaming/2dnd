@@ -13,7 +13,7 @@ and D&D 5E-inspired, turn-based combat.**
 Build a hero, recruit a party, cross a 90-chunk world, and complete
 the seven-chapter Twelvefold Covenant campaign.
 
-![A party facing a goblin raiding group in 2D&D](public/screenshots/showcase-battle.png)
+![A party facing a goblin raiding group in 2D&D](public/screenshots/showcase-battle.webp)
 
 **[Visit the showcase](https://2dnd.synctune.it/)** |
 **[Play 2D&D now](https://2dnd.synctune.it/game.html)** |
