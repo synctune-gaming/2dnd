@@ -260,34 +260,36 @@ test("animated dice conceal exact faces until stopping and keep the same result 
   expect(errors).toEqual([]);
 });
 
-test("every monster family uses its defined in-game silhouette and action texture family", async ({ page }) => {
-  test.setTimeout(120_000);
-  const errors = minigameBrowserErrors(page);
-  await page.goto("game.html", { waitUntil: "domcontentloaded" });
-  const fixture = campaign();
-  const map = getCity("willowdale_city")!.mapData;
-  const approach = [{ x: 10, y: 13 }, { x: 11, y: 13 }].find(({ x, y }) => isWalkable(map[y]![x]!))!;
-  Object.assign(fixture.player.position, approach);
-  await seedMinigamePage(page, fixture, "keyboard", { highContrast: false });
-  for (const family of MONSTER_FAMILY_IDS) {
-    const monster = ALL_MONSTERS.find((entry) => entry.family === family && !entry.isBoss)
-      ?? ALL_MONSTERS.find((entry) => entry.family === family)!;
-    await debugCommand(page, `/spawn ${monster.id}`);
-    await expect(page.locator("#debug-state")).toContainText("BATTLE");
-    await expectGroundedMonsters(page);
-    await capture(page, `family-${family}`);
-    await debugCommand(page, "/kill");
-    await expect(page.locator("#debug-state")).toContainText("OVERWORLD");
+const FAMILY_MONSTERS = MONSTER_FAMILY_IDS.map((family) =>
+  ALL_MONSTERS.find((entry) => entry.family === family && !entry.isBoss)
+    ?? ALL_MONSTERS.find((entry) => entry.family === family)!);
+const BOSS_MONSTERS = ALL_MONSTERS.filter((entry) => entry.isBoss);
+
+// Every battle takes seconds, so one test for all of them runs out of time on a slow machine.
+for (const [group, roster] of [["family", FAMILY_MONSTERS], ["boss", BOSS_MONSTERS]] as const) {
+  const half = Math.ceil(roster.length / 2);
+  for (const [part, monsters] of [roster.slice(0, half), roster.slice(half)].entries()) {
+    test(`every monster ${group} uses its defined in-game silhouette and action textures (${part + 1}/2)`, async ({ page }) => {
+      test.setTimeout(120_000);
+      const errors = minigameBrowserErrors(page);
+      await page.goto("game.html", { waitUntil: "domcontentloaded" });
+      const fixture = campaign();
+      const map = getCity("willowdale_city")!.mapData;
+      const approach = [{ x: 10, y: 13 }, { x: 11, y: 13 }].find(({ x, y }) => isWalkable(map[y]![x]!))!;
+      Object.assign(fixture.player.position, approach);
+      await seedMinigamePage(page, fixture, "keyboard", { highContrast: false });
+      for (const monster of monsters) {
+        await debugCommand(page, `/spawn ${monster.id}`);
+        await expect(page.locator("#debug-state")).toContainText("BATTLE");
+        await expectGroundedMonsters(page);
+        if (group === "family") await capture(page, `family-${monster.family}`);
+        await debugCommand(page, "/kill");
+        await expect(page.locator("#debug-state")).toContainText("OVERWORLD");
+      }
+      expect(errors).toEqual([]);
+    });
   }
-  for (const monster of ALL_MONSTERS.filter((entry) => entry.isBoss)) {
-    await debugCommand(page, `/spawn ${monster.id}`);
-    await expect(page.locator("#debug-state")).toContainText("BATTLE");
-    await expectGroundedMonsters(page);
-    await debugCommand(page, "/kill");
-    await expect(page.locator("#debug-state")).toContainText("OVERWORLD");
-  }
-  expect(errors).toEqual([]);
-});
+}
 
 for (const reducedMotion of [false, true]) {
   test(`front and back monsters stay planted throughout real combat with reduced motion ${reducedMotion}`, async ({ page }) => {
