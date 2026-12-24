@@ -7,7 +7,8 @@ export const GAME_HEIGHT = 528; // 480 map + 48 HUD message bar
 export const TILE_SIZE = 32;
 
 /**
- * Debug mode — toggled via the [debug mode] checkbox above the game canvas.
+ * Debug mode: toggled via the [debug mode] checkbox above the game canvas, or
+ * Ctrl/Cmd+Shift+D, which is the only way in the desktop app.
  * When enabled: shows a debug panel below the game with full action logs
  * and live state, prints to the browser console, and enables cheat keys
  * in battle (K = kill monster, H = full heal, P = restore MP,
@@ -20,6 +21,11 @@ export function isLocalDev(): boolean {
     || host === "127.0.0.1"
     || host === "[::1]"
     || host.endsWith(".localhost");
+}
+
+/** The packaged desktop game, as opposed to the public website. */
+export function isDesktopApp(): boolean {
+  return globalThis.location?.origin === "app://2dnd";
 }
 
 let _debug = false;
@@ -125,8 +131,8 @@ export function setDebugCommandHandler(handler: DebugCommandHandler | null): voi
   _debugCommandHandler = handler;
 }
 
-/** Initialize the debug command input listener (called once on startup). */
-export function initDebugCommandInput(): void {
+/** Initialize the debug command input (called once on startup). Global commands work in every scene. */
+export function initDebugCommandInput(globalCommands: ReadonlyMap<string, (args: string) => void> = new Map()): void {
   const input = document.getElementById("debug-cmd") as HTMLInputElement | null;
   if (!input) return;
   input.addEventListener("keydown", (e) => {
@@ -145,7 +151,10 @@ export function initDebugCommandInput(): void {
       const parts = raw.slice(1).split(/\s+/);
       const cmd = parts[0].toLowerCase();
       const args = parts.slice(1).join(" ");
-      if (_debugCommandHandler) {
+      const globalCommand = globalCommands.get(cmd);
+      if (globalCommand) {
+        globalCommand(args);
+      } else if (_debugCommandHandler) {
         _debugCommandHandler(cmd, args);
       } else {
         debugPanelLog(`No active command handler.`, true);

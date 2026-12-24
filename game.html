@@ -99,6 +99,21 @@
         margin-left: 4px;
         flex-shrink: 0;
       }
+      #debug-jump-row {
+        display: flex;
+        gap: 4px;
+        padding: 6px 8px;
+      }
+      #debug-jump-row > * {
+        min-width: 0;
+        flex: 1;
+        padding: 4px 6px;
+        border: 1px solid #1a3a1a;
+        background: #0d1a0d;
+        color: #00dd00;
+        font: inherit;
+        cursor: pointer;
+      }
       #controls-panel {
         width: 200px;
         min-height: 0;
@@ -440,6 +455,10 @@
       <div id="debug-panel">
         <div id="debug-state"></div>
         <output id="layout-report" aria-hidden="true"></output>
+        <div id="debug-jump-row">
+          <select id="debug-jump-phase" aria-label="Story phase"></select>
+          <button id="debug-jump" type="button">Random campaign</button>
+        </div>
         <input id="debug-cmd" type="text" placeholder="/gold 1000, /exp 500, /item flameBlade..." autocomplete="off" />
         <div id="debug-log"></div>
       </div>

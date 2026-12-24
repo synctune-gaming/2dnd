@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { isLocalDev } from "../config";
+import { isDesktopApp, isLocalDev } from "../config";
 import { gamePreferences } from "../systems/accessibility";
 import { inputPromptSource } from "../systems/input";
 import {
@@ -285,7 +285,7 @@ export function auditSceneLayout(scene: Phaser.Scene): {
 }
 
 export function publishSceneLayoutReport(scene: Phaser.Scene): void {
-  if (!isLocalDev() && globalThis.location?.origin !== "app://2dnd") return;
+  if (!isLocalDev() && !isDesktopApp()) return;
   const report = auditSceneLayout(scene);
   const dataset = scene.game.canvas.dataset;
   const overlapCount = String(report.overlapCount);
@@ -305,8 +305,7 @@ export function publishSceneLayoutReport(scene: Phaser.Scene): void {
 }
 
 export function installSceneLayoutAudit(scene: Phaser.Scene): void {
-  const localDesktop = globalThis.location?.origin === "app://2dnd";
-  if ((!isLocalDev() && !localDesktop) || installedScenes.has(scene)) return;
+  if ((!isLocalDev() && !isDesktopApp()) || installedScenes.has(scene)) return;
   installedScenes.add(scene);
   let lastAudit = 0;
   let pending = false;
