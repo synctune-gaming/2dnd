@@ -3,6 +3,7 @@ import { TILE_SIZE } from "../../config";
 import { MAP_HEIGHT, MAP_WIDTH } from "../../data/mapTypes";
 import type { LayoutRect } from "../../systems/layout";
 import { getWorldCityArtProfile } from "../../systems/worldCityArt";
+import { DENSE_FRAME } from "../pixelTexture";
 import { getSoftTexture } from "./depthWorld";
 
 type Drawable = Phaser.GameObjects.Sprite | Phaser.GameObjects.Image;
@@ -142,13 +143,13 @@ export class WorldMirror {
     const lift = sprite.getData("depthLift") as number | undefined ?? 0;
     const state = `${sprite.x},${sprite.y},${sprite.displayWidth},${sprite.displayHeight},${sprite.originX},${sprite.originY},${sprite.alpha},${sprite.angle},${sprite.flipX},${sprite.flipY},${sprite.tintTopLeft},${visible},${lift},${sprite.depth},${offsetX},${offsetY}`;
     const texture = sprite.texture.key;
-    const frame = sprite.frame.name;
+    const frame = sprite.texture.has(DENSE_FRAME) ? DENSE_FRAME : sprite.frame.name;
     if (twin && twin.state === state && twin.texture === texture && twin.frame === frame) {
       twin.seen = this.tick;
       return false;
     }
     if (!twin) {
-      twin = this.create(sprite, role);
+      twin = this.create(sprite, role, frame);
       this.twins.set(sprite, twin);
     } else if (twin.texture !== texture || twin.frame !== frame) twin.mesh.setTexture(sprite.texture, frame);
     Object.assign(twin, { state, texture, frame, seen: this.tick });
@@ -156,13 +157,13 @@ export class WorldMirror {
     return true;
   }
 
-  private create(sprite: Drawable, role: Role): Twin {
+  private create(sprite: Drawable, role: Role, frame: string | number): Twin {
     const lit = !GLOWING.test(sprite.name);
     if (role === "ground") {
       return { role, texture: "", frame: "", state: "", seen: 0, shadow: null, fire: null,
-        mesh: this.world.addPlane(0, 0, 0, 1, 1, sprite.texture, sprite.frame.name).setTransparent(true) };
+        mesh: this.world.addPlane(0, 0, 0, 1, 1, sprite.texture, frame).setTransparent(true) };
     }
-    const mesh = this.world.addBillboard(0, 0, 0, sprite.texture, sprite.frame.name).setLighting(lit && role !== "air").setCastShadow(role === "stand");
+    const mesh = this.world.addBillboard(0, 0, 0, sprite.texture, frame).setLighting(lit && role !== "air").setCastShadow(role === "stand");
     if (role === "air") mesh.setTransparent(true);
     if (!lit) mesh.setBlendMode(Phaser.BlendModes.ADD);
     const shadow = role === "stand" ? this.world.addPlane(0, 0, 0, 1, 1, getSoftTexture(this.scene, "blob")).setTransparent(true).setLighting(false) : null;

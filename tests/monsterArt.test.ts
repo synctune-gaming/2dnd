@@ -22,7 +22,7 @@ describe("defined procedural creature families", () => {
     const rng = vi.spyOn(Math, "random");
     for (const monster of ALL_MONSTERS) {
       const art = createMonsterArt(monster);
-      expect(art.width).toBe(monster.isBoss ? 64 : 48);
+      expect(art.width).toBe(monster.isBoss ? 128 : 96);
       expect(art.pixels).toEqual(createMonsterArt(monster).pixels);
       expect(createMonsterArt(monster, "fallen").pixels).not.toEqual(art.pixels);
       expect(createMonsterArt(monster, "blink").pixels).not.toEqual(art.pixels);

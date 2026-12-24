@@ -817,6 +817,7 @@ export class BattleScene extends Phaser.Scene {
     this.heroTextureLease = acquireHeroTexture(
       this,
       resolveHeroVisualDescriptor(this.player),
+      "side",
     );
     const heroPlacement = getBattlePartyPlacement(battlefield, "hero");
     this.playerSprite = this.add.sprite(heroPlacement.x, heroPlacement.footY, this.heroTextureLease.key)
@@ -1881,6 +1882,7 @@ export class BattleScene extends Phaser.Scene {
     const nextLease = acquireHeroTexture(
       this,
       resolveHeroVisualDescriptor(this.player),
+      "side",
     );
     this.playerSprite.setTexture(nextLease.key);
     this.heroTextureLease?.release();

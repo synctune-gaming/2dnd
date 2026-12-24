@@ -1,7 +1,7 @@
 import type * as Phaser from "phaser";
 import type { HeroFacing, HeroPose, HeroVisualDescriptor } from "../systems/heroVisuals";
 import { getHeroVisualTextureKey } from "../systems/heroVisuals";
-import { createHeroArt, type CharacterArtPose } from "../systems/humanoidArt";
+import { CHARACTER_ART_DENSITY, createHeroArt, type CharacterArtPose } from "../systems/humanoidArt";
 import type { ActorAnimationState } from "../systems/animation";
 import { createPixelTexture } from "./pixelTexture";
 
@@ -67,8 +67,8 @@ export function acquireHeroTexture(
   const frames = pose === "standard" ? Object.entries(HERO_FRAME_POSES).flatMap(([state, poses]) =>
     poses.map((framePose, index) => ({ key: `${key}_${state}_${index}`, pose: framePose }))) : [];
   return registry.acquire(key, () => scene.textures.exists(key), () => {
-    createPixelTexture(scene, key, createHeroArt(descriptor, facing, pose));
-    for (const frame of frames) createPixelTexture(scene, frame.key, createHeroArt(descriptor, facing, frame.pose));
+    createPixelTexture(scene, key, createHeroArt(descriptor, facing, pose), CHARACTER_ART_DENSITY);
+    for (const frame of frames) createPixelTexture(scene, frame.key, createHeroArt(descriptor, facing, frame.pose), CHARACTER_ART_DENSITY);
   }, () => {
     for (const frame of frames) if (scene.textures.exists(frame.key)) scene.textures.remove(frame.key);
     scene.textures.remove(key);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PLAYER_CLASSES } from "../src/systems/classes";
-import { createHumanoidArt } from "../src/systems/humanoidArt";
+import { CHARACTER_ART_DENSITY, CHARACTER_ART_HEIGHT, CHARACTER_ART_WIDTH, createHumanoidArt } from "../src/systems/humanoidArt";
 
 describe("recognizable humanoid art", () => {
   const options = {
@@ -9,11 +9,12 @@ describe("recognizable humanoid art", () => {
   };
   it("keeps faces, separate arms, boots and transparent silhouette space", () => {
     const art = createHumanoidArt(options);
-    expect(art.width).toBe(32);
-    expect(art.height).toBe(40);
+    expect(art.width).toBe(CHARACTER_ART_WIDTH);
+    expect(art.height).toBe(CHARACTER_ART_HEIGHT);
+    expect([art.width / CHARACTER_ART_DENSITY, art.height / CHARACTER_ART_DENSITY]).toEqual([32, 40]);
     expect(art.pixels[3]).toBe(0);
-    expect(art.pixels[(37 * 32 + 16) * 4 + 3]).toBe(0);
-    const colors = new Set(Array.from({ length: 32 * 40 }, (_, index) =>
+    expect(art.pixels[(76 * CHARACTER_ART_WIDTH + 32) * 4 + 3]).toBe(0);
+    const colors = new Set(Array.from({ length: art.width * art.height }, (_, index) =>
       [...art.pixels.slice(index * 4, index * 4 + 4)].join(",")));
     expect(colors.size).toBeGreaterThan(18);
   });

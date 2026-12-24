@@ -1,11 +1,16 @@
 import type { HeroFacing, HeroPose, HeroVisualDescriptor } from "./heroVisuals";
 import type { WeaponSpriteType } from "../data/items";
 import type { PlayerClass } from "./classes";
-import { PixelSurface, shadePixelColor as shade } from "./pixelArt";
+import { drawHead } from "./humanoidHead";
+import { drawHeldShield, drawHeldWeapon } from "./humanoidGear";
+import { type PixelPoint, type PixelSurface, shadePixelColor as shade } from "./pixelArt";
+import { getSculptTone, layDown, SculptSurface } from "./sculptArt";
 import type { AppearanceAccessory, BodyBuild } from "./appearance";
 
-export const CHARACTER_ART_WIDTH = 32;
-export const CHARACTER_ART_HEIGHT = 40;
+/** Real pixels per figure; the density keeps its place on the map at 32 by 40. */
+export const CHARACTER_ART_WIDTH = 64;
+export const CHARACTER_ART_HEIGHT = 80;
+export const CHARACTER_ART_DENSITY = 2;
 export type CharacterArtPose = HeroPose | "ready" | "strike" | "cast" | "hurt" | "fallen" | "blink";
 
 export interface HumanoidArtOptions {
@@ -29,257 +34,258 @@ export interface HumanoidArtOptions {
   readonly headwear?: boolean;
 }
 
-function drawWeapon(art: PixelSurface, family: string, color: number, accent: number, pose: CharacterArtPose, left = false): void {
-  const x = left ? 3 : 27;
-  const raised = pose === "ready" || pose === "cast";
-  if (pose === "strike") {
-    art.line(19, 20, 31, 12, color, 2);
-    art.line(22, 20, 26, 23, accent, 2);
-    return;
-  }
-  const top = raised ? 5 : 13;
-  if (family === "bow") {
-    art.line(x, top, x + 2, top + 5, accent, 2);
-    art.line(x + 2, top + 5, x + 2, top + 15, accent, 2);
-    art.line(x + 2, top + 15, x, top + 21, accent, 2);
-    art.line(x, top, x, top + 21, 0xd8caa3);
-  } else if (family === "staff") {
-    art.line(x, top + 3, x, 34, color, 2);
-    art.volume(x, top + 1, 3, 3, accent, 0x30323c);
-    art.pixel(x - 1, top, 0xe9e9b7);
-  } else if (family === "fist") {
-    art.volume(x - 2, top + 13, 3, 3, accent);
-  } else if (family === "axe" || family === "mace") {
-    art.line(x, top + 3, x, 34, color, 2);
-    if (family === "mace") art.volume(x, top + 3, 3, 4, accent);
-    else art.polygon([{ x: x - 4, y: top }, { x: x + 3, y: top + 2 },
-      { x: x + 4, y: top + 9 }, { x: x - 3, y: top + 7 }], accent);
-  } else {
-    const length = family === "dagger" ? 9 : 18;
-    art.line(x, top, x, top + length, 0x283039, 3);
-    art.line(x + 1, top, x + 1, top + length - 3, color);
-    art.line(x - 2, top + length - 2, x + 3, top + length - 2, accent, 2);
-    art.rect(x, top + length, 2, 3, 0x65513c);
+interface HeldGear { readonly family: string; readonly primary: number; readonly accent: number }
+interface Outfit {
+  readonly main?: HeldGear;
+  readonly off?: HeldGear;
+  readonly shield?: HeldGear;
+  readonly cloak?: HeldGear;
+  readonly armor?: HeldGear;
+}
+
+const INK = 0x1c1a2b;
+
+/** Joints of one pose. The far hand is on the left of the picture, the near one holds the weapon. */
+interface Rig {
+  readonly lean: number;
+  readonly drop: number;
+  readonly farFoot: PixelPoint;
+  readonly nearFoot: PixelPoint;
+  readonly farHand: PixelPoint;
+  readonly nearHand: PixelPoint;
+  readonly weaponAngle: number;
+  readonly eyesShut: boolean;
+}
+
+const FLOOR = 75;
+
+function getRig(pose: CharacterArtPose, side: boolean): Rig {
+  const rest: Rig = {
+    lean: 0, drop: 0, farFoot: { x: 25, y: FLOOR }, nearFoot: { x: side ? 38 : 39, y: FLOOR },
+    farHand: { x: side ? 21 : 17, y: 53 }, nearHand: { x: side ? 45 : 47, y: 52 }, weaponAngle: -1.15, eyesShut: false,
+  };
+  switch (pose) {
+    case "standard": return rest;
+    case "blink": return { ...rest, drop: 1, eyesShut: true };
+    case "strideLeft": return side
+      ? { ...rest, drop: 1, farFoot: { x: 21, y: FLOOR - 3 }, nearFoot: { x: 43, y: FLOOR }, farHand: { x: 29, y: 53 }, nearHand: { x: 40, y: 52 } }
+      : { ...rest, farFoot: { x: 25, y: FLOOR - 5 }, farHand: { x: 18, y: 50 }, nearHand: { x: 46, y: 55 } };
+    case "strideRight": return side
+      ? { ...rest, drop: 1, farFoot: { x: 40, y: FLOOR }, nearFoot: { x: 25, y: FLOOR - 3 }, farHand: { x: 17, y: 51 }, nearHand: { x: 48, y: 51 } }
+      : { ...rest, nearFoot: { x: 39, y: FLOOR - 5 }, farHand: { x: 18, y: 55 }, nearHand: { x: 46, y: 50 } };
+    case "mounted": return { ...rest, farFoot: { x: 21, y: 68 }, nearFoot: { x: 43, y: 68 } };
+    case "ready": return {
+      ...rest, lean: -2, drop: 3, farFoot: { x: 20, y: FLOOR }, nearFoot: { x: 42, y: FLOOR },
+      farHand: { x: 22, y: 47 }, nearHand: { x: 45, y: 43 }, weaponAngle: -1.75,
+    };
+    case "strike": return {
+      ...rest, lean: 4, drop: 4, farFoot: { x: 17, y: FLOOR }, nearFoot: { x: 46, y: FLOOR },
+      farHand: { x: 18, y: 49 }, nearHand: { x: 45, y: 47 }, weaponAngle: -0.42,
+    };
+    case "cast": return {
+      ...rest, lean: 0, drop: -1, farHand: { x: 14, y: 30 }, nearHand: { x: 50, y: 30 }, weaponAngle: -1.45,
+    };
+    case "hurt":
+    case "fallen": return {
+      ...rest, lean: -4, drop: 3, farFoot: { x: 22, y: FLOOR }, nearFoot: { x: 41, y: FLOOR },
+      farHand: { x: 16, y: 44 }, nearHand: { x: 47, y: 46 }, weaponAngle: -0.7, eyesShut: true,
+    };
   }
 }
 
-function drawShield(art: PixelSurface, primary: number, accent: number): void {
-  art.polygon([{ x: 1, y: 19 }, { x: 10, y: 17 }, { x: 10, y: 29 }, { x: 6, y: 33 }, { x: 1, y: 28 }], 0x29323a);
-  art.polygon([{ x: 2, y: 20 }, { x: 8, y: 19 }, { x: 8, y: 28 }, { x: 5, y: 31 }, { x: 2, y: 27 }], primary);
-  art.line(5, 20, 5, 29, accent);
-  art.line(3, 24, 7, 24, accent);
-  art.pixel(3, 21, 0xdad9bf);
+/** An elbow that bends outward, so sleeves read as arms rather than sticks. */
+function bend(from: PixelPoint, to: PixelPoint, outward: number): PixelPoint {
+  return { x: (from.x + to.x) / 2 + outward, y: (from.y + to.y) / 2 + 1 };
+}
+
+function drawLeg(art: SculptSurface, hip: PixelPoint, foot: PixelPoint, color: number, heavy: boolean, back: boolean, side: boolean): void {
+  const knee = { x: (hip.x + foot.x) / 2 + (side ? 1.5 : 0), y: (hip.y + foot.y) / 2 };
+  art.material = "cloth";
+  art.limb(hip.x, hip.y, knee.x, knee.y, 4.4, 3.5, back ? shade(color, -16) : color, INK);
+  art.limb(knee.x, knee.y, foot.x, foot.y - 4, 3.4, 2.8, back ? shade(color, -16) : color, INK);
+  const boot = heavy ? 0x7d8794 : 0x5b4331;
+  art.material = heavy ? "metal" : "smooth";
+  art.limb(foot.x, foot.y - 9, foot.x, foot.y - 3, 3.4, 3.4, boot, INK);
+  art.limb(foot.x - 1, foot.y - 1.4, foot.x + (side ? 3.5 : 1), foot.y - 1.4, 2.4, 2.2, shade(boot, -14), INK);
+  art.limb(foot.x - 3, foot.y - 10, foot.x + 3, foot.y - 10, 1, 1, shade(boot, 34), null);
+}
+
+function drawArm(
+  art: SculptSurface, shoulder: PixelPoint, hand: PixelPoint, outward: number, sleeve: number, skin: number, options: HumanoidArtOptions,
+): void {
+  const elbow = bend(shoulder, hand, outward);
+  const bare = options.clothingStyle === "bare";
+  const wide = options.clothingStyle === "robe" || options.clothingStyle === "vestment";
+  art.material = bare ? "skin" : "cloth";
+  art.limb(shoulder.x, shoulder.y + 1, elbow.x, elbow.y, 3.8, 3.1, bare ? skin : sleeve, INK);
+  art.limb(elbow.x, elbow.y, hand.x, hand.y - 1, 3, wide ? 4.4 : 2.7, bare ? skin : sleeve, INK);
+  if (!wide) {
+    const heavy = options.clothingStyle === "heavy";
+    art.material = heavy ? "metal" : "smooth";
+    art.limb((elbow.x + hand.x) / 2, (elbow.y + hand.y) / 2, hand.x, hand.y - 2, 3.2, 3, heavy ? 0x9aa6b5 : 0x6b4f38, INK);
+  }
+  art.material = "skin";
+  art.volume(hand.x, hand.y, 2.6, 2.6, skin, INK);
+  art.material = "smooth";
+}
+
+function drawTorso(
+  art: SculptSurface, chest: PixelPoint, hipY: number, half: number, options: HumanoidArtOptions, accent: number, armor: HeldGear | undefined, side: boolean,
+): void {
+  const { x, y } = chest;
+  const { bodyColor: body, skinColor: skin, clothingStyle: style } = options;
+  const front = options.facing !== "back";
+  const turn = side ? 2 : 0;
+  const waist = half - 3;
+  const trunk: readonly PixelPoint[] = [
+    { x: x - half, y: y - 1 }, { x: x - 4, y: y - 5 }, { x: x + 4, y: y - 5 }, { x: x + half, y: y - 1 },
+    { x: x + half - 1, y: y + 8 }, { x: x + waist, y: hipY }, { x: x - waist, y: hipY }, { x: x - half + 1, y: y + 8 },
+  ];
+  art.material = style === "heavy" ? "metal" : style === "leather" ? "bark" : "cloth";
+  art.polygon(trunk, style === "bare" ? skin : body, INK);
+  art.material = "smooth";
+  if (front) {
+    const mid = x + turn;
+    if (style === "heavy") {
+      art.material = "metal";
+      art.polygon([{ x: mid - 7, y: y - 1 }, { x: mid + 7, y: y - 1 }, { x: mid + 6, y: y + 8 }, { x: mid, y: y + 12 }, { x: mid - 6, y: y + 8 }], shade(body, 38), shade(body, -48));
+      art.limb(mid, y, mid, y + 10, 0.8, 0.8, accent, null);
+      art.volume(mid, y + 3, 2, 2, accent, INK);
+      for (let row = 0; row < 2; row++) art.line(x - waist, hipY - 4 + row * 3, x + waist, hipY - 4 + row * 3, shade(body, -40));
+    } else if (style === "vestment") {
+      art.polygon([{ x: mid - 4, y: y - 4 }, { x: mid + 4, y: y - 4 }, { x: mid + 4, y: hipY }, { x: mid - 4, y: hipY }], 0xf0e4bd, shade(accent, -60));
+      art.limb(mid, y + 2, mid, y + 10, 0.9, 0.9, accent, null);
+      art.limb(mid - 2, y + 5, mid + 2, y + 5, 0.9, 0.9, accent, null);
+    } else if (style === "bare") {
+      art.line(mid - 5, y + 5, mid - 1, y + 6, getSculptTone(skin, -0.45));
+      art.line(mid + 1, y + 6, mid + 5, y + 5, getSculptTone(skin, -0.45));
+      art.line(mid, y + 7, mid, hipY - 3, getSculptTone(skin, -0.35));
+      art.material = "fur";
+      art.limb(x - half + 1, y - 1, x + waist, hipY - 2, 1.8, 1.8, 0x7a5a3c, INK);
+    } else if (style === "leather") {
+      art.limb(x - half + 2, y, x + waist, hipY - 2, 1.4, 1.4, 0xcaa56b, INK);
+      art.volume(mid, y + 6, 1.8, 1.8, accent, INK);
+      art.line(mid + 3, y - 2, mid + 3, hipY - 3, shade(body, -46));
+    } else if (style === "wrap") {
+      art.polygon([{ x: mid - 3, y: y - 4 }, { x: mid + 3, y: y - 4 }, { x: mid, y: y + 5 }], skin, shade(body, -50));
+      art.limb(mid - 4, y - 4, mid + 5, hipY - 3, 1.2, 1.2, shade(body, 62), null);
+      art.limb(mid + 4, y - 4, mid - 1, y + 4, 1.2, 1.2, shade(body, 62), null);
+    } else {
+      art.limb(mid, y - 3, mid, hipY, 1.1, 1.1, accent, null);
+      for (let row = 0; row < 3; row++) art.pixel(mid, y + row * 5, 0xfff3c4);
+      art.polygon([{ x: mid - 6, y: y - 5 }, { x: mid + 6, y: y - 5 }, { x: mid + 3, y: y }, { x: mid - 3, y: y }], shade(body, 46), INK);
+    }
+    if (armor) {
+      art.material = armor.family === "mail" ? "scales" : "metal";
+      art.polygon([{ x: mid - 7, y: y - 3 }, { x: mid + 7, y: y - 3 }, { x: mid + 7, y: y + 8 }, { x: mid, y: y + 13 }, { x: mid - 7, y: y + 8 }], armor.primary, shade(armor.primary, -70));
+      art.limb(mid - 6, y - 2, mid + 6, y - 2, 0.8, 0.8, armor.accent, null);
+      if (armor.family !== "mail") art.limb(mid, y, mid, y + 9, 0.8, 0.8, armor.accent, null);
+    }
+  }
+  art.material = "smooth";
+  art.limb(x - waist, hipY, x + waist, hipY, 1.9, 1.9, 0x6a4a31, INK);
+  if (front) {
+    art.volume(x + turn, hipY, 2.2, 1.8, accent, INK);
+    art.volume(x - waist + 2, hipY + 3, 2.2, 2.4, 0x8a6442, INK);
+  }
+}
+
+function drawSkirt(art: SculptSurface, x: number, hipY: number, half: number, rig: Rig, options: HumanoidArtOptions, accent: number): void {
+  const hem = FLOOR - 7;
+  const left = Math.min(x - half - 2, rig.farFoot.x - 5), right = Math.max(x + half + 2, rig.nearFoot.x + 5);
+  art.material = "cloth";
+  art.polygon([{ x: x - half + 3, y: hipY - 1 }, { x: x + half - 3, y: hipY - 1 }, { x: right, y: hem }, { x: x + 4, y: hem + 2 },
+    { x: x - 3, y: hem }, { x: left, y: hem + 1 }], options.bodyColor, INK);
+  for (const [offset, tone] of [[-0.55, -0.4], [-0.1, 0.28], [0.45, -0.45]] as const) {
+    art.line(x + offset * 6, hipY + 3, x + offset * (right - left) / 1.5, hem - 2, getSculptTone(options.bodyColor, tone));
+  }
+  art.limb(left + 1, hem - 0.5, right - 1, hem - 1, 0.9, 0.9, accent, null);
+  art.material = "smooth";
+}
+
+function drawCloak(art: SculptSurface, x: number, y: number, half: number, rig: Rig, gear: HeldGear, over: boolean): void {
+  const sway = rig.lean * -1.2;
+  art.material = gear.family === "pelt" ? "fur" : "cloth";
+  art.polygon([{ x: x - half - 1, y: y - 3 }, { x: x + half + 1, y: y - 3 }, { x: x + half + 4 + sway, y: FLOOR - 6 },
+    { x: x + 3 + sway, y: FLOOR - 3 }, { x: x - 4 + sway, y: FLOOR - 6 }, { x: x - half - 6 + sway, y: FLOOR - 4 }], gear.primary, INK);
+  if (over) {
+    for (const fold of [-0.5, 0, 0.5]) art.line(x + fold * half, y + 4, x + fold * (half + 8) + sway, FLOOR - 9, getSculptTone(gear.primary, -0.45));
+  }
+  art.limb(x - half, y - 2, x + half, y - 2, 1.4, 1.4, gear.accent, INK);
+  art.material = "smooth";
+}
+
+function paintHumanoid(options: HumanoidArtOptions, outfit: Outfit): PixelSurface {
+  const facing = options.facing ?? "front";
+  const pose = options.pose ?? "standard";
+  const side = facing === "side", back = facing === "back";
+  const art = new SculptSurface(CHARACTER_ART_WIDTH, CHARACTER_ART_HEIGHT);
+  const rig = getRig(pose, side);
+  const accent = options.accentColor ?? 0xe5c781;
+  const broad = options.bodyBuild === "broad" || options.broad;
+  const half = (broad ? 12 : options.bodyBuild === "light" ? 9 : 10) - (side ? 1 : 0);
+  const x = 32 + rig.lean, chest = { x, y: 38 + rig.drop }, hipY = 55 + rig.drop;
+  const robed = ["robe", "vestment", "performer"].includes(options.clothingStyle) && pose !== "mounted";
+  const heavy = options.clothingStyle === "heavy";
+  const farShoulder = { x: x - half + 1, y: chest.y }, nearShoulder = { x: x + half - 1, y: chest.y };
+  const sleeve = options.clothingStyle === "wrap" ? shade(options.bodyColor, 24) : options.bodyColor;
+  const weapon = (gear: HeldGear, hand: PixelPoint, near: boolean): void => drawHeldWeapon(
+    art, gear.family, hand, near ? rig.weaponAngle : -Math.PI - rig.weaponAngle, gear.primary, gear.accent, near,
+  );
+
+  if (outfit.cloak && !back) drawCloak(art, x, chest.y, half, rig, outfit.cloak, false);
+  if (side || back) {
+    drawArm(art, farShoulder, rig.farHand, -2, shade(sleeve, -14), options.skinColor, options);
+    if (outfit.off) weapon(outfit.off, rig.farHand, false);
+  }
+  const legHip = hipY + 2;
+  drawLeg(art, { x: x - 4, y: legHip }, rig.farFoot, options.legColor, heavy, true, side);
+  drawLeg(art, { x: x + 4, y: legHip }, rig.nearFoot, options.legColor, heavy, false, side);
+  drawTorso(art, chest, hipY, half, options, accent, outfit.armor, side);
+  if (robed) drawSkirt(art, x, hipY, half, rig, options, accent);
+  if (back && outfit.main) weapon(outfit.main, rig.nearHand, true);
+  if (!side && !back) {
+    drawArm(art, farShoulder, rig.farHand, -2.5, sleeve, options.skinColor, options);
+    if (outfit.off) weapon(outfit.off, rig.farHand, false);
+  }
+  art.limb(x, chest.y - 6, x + (side ? 1 : 0), chest.y - 3, 3.2, 3.6, shade(options.skinColor, -18), INK);
+  drawHead(art, { x: x + rig.lean * 0.4 + (side ? 2 : 0), y: 21 + rig.drop }, { ...options, facing, eyesShut: rig.eyesShut, hurt: pose === "hurt", accent });
+  if (!back && outfit.main) weapon(outfit.main, rig.nearHand, true);
+  drawArm(art, nearShoulder, rig.nearHand, 2, sleeve, options.skinColor, options);
+  if (heavy || outfit.armor?.family === "plate") {
+    art.material = "metal";
+    for (const [shoulder, tint] of [[farShoulder, 22], [nearShoulder, 40]] as const) {
+      art.volume(shoulder.x, shoulder.y, 5, 4, shade(outfit.armor?.primary ?? options.bodyColor, tint), INK);
+      art.limb(shoulder.x - 4, shoulder.y + 3, shoulder.x + 4, shoulder.y + 3, 0.8, 0.8, accent, null);
+    }
+    art.material = "smooth";
+  }
+  if (outfit.cloak && back) drawCloak(art, x, chest.y, half, rig, outfit.cloak, true);
+  if (outfit.shield && !back) drawHeldShield(art, { x: Math.max(10, rig.farHand.x), y: rig.farHand.y }, outfit.shield.primary, outfit.shield.accent);
+  return pose === "fallen"
+    ? layDown(art.surface, (px, py) => ({ x: 2 + py * 0.76, y: 54 + px * 0.34 })) : art.surface;
 }
 
 export function createHumanoidArt(options: HumanoidArtOptions): PixelSurface {
-  const art = new PixelSurface(CHARACTER_ART_WIDTH, CHARACTER_ART_HEIGHT);
-  const facing = options.facing ?? "front";
-  const pose = options.pose ?? "standard";
-  const outline = 0x283039;
-  const body = options.bodyColor;
-  const skin = options.skinColor;
-  const accent = options.accentColor ?? 0xe5c781;
-  const side = facing === "side";
-  const broad = options.bodyBuild === "broad" || options.broad;
-  const light = options.bodyBuild === "light";
-  const left = broad ? 7 : side ? 11 : light ? 10 : 9;
-  const right = broad ? 24 : side ? 21 : light ? 21 : 22;
-  const stride = pose === "strideLeft" ? -2 : pose === "strideRight" ? 2 : 0;
-  const cloak = options.clothingStyle === "robe" || options.clothingStyle === "vestment" || options.clothingStyle === "performer";
-  if (cloak) {
-    art.polygon([{ x: left - 1, y: 16 }, { x: right + 1, y: 16 },
-      { x: right + 3 + stride, y: 34 }, { x: left - 2 - stride, y: 34 }], outline);
-    art.polygon([{ x: left, y: 17 }, { x: right, y: 17 },
-      { x: right + 1 + stride, y: 33 }, { x: left - stride, y: 33 }], shade(body, -32));
-    art.line(left + 2, 20, left + 1 - stride, 31, shade(body, 15));
-  }
-  art.rect(10, 28 + stride, 5, pose === "mounted" ? 5 : 10, outline);
-  art.rect(18, 28 - stride, 5, pose === "mounted" ? 5 : 10, outline);
-  art.rect(11, 28 + stride, 3, 7, options.legColor);
-  art.rect(19, 28 - stride, 3, 7, shade(options.legColor, -15));
-  art.rect(9, 35 + stride, 6, 3, 0x473d34);
-  art.rect(18, 35 - stride, 6, 3, 0x473d34);
-  art.line(10, 35 + stride, 13, 35 + stride, 0xa8956b);
-  art.line(19, 35 - stride, 22, 35 - stride, 0xa8956b);
-  art.polygon([{ x: left, y: 16 }, { x: right, y: 16 }, { x: right + 1, y: 22 },
-    { x: right - 2, y: 29 }, { x: left + 2, y: 29 }, { x: left - 1, y: 22 }], outline);
-  art.polygon([{ x: left + 1, y: 17 }, { x: right - 1, y: 17 }, { x: right, y: 22 },
-    { x: right - 3, y: 28 }, { x: left + 3, y: 28 }, { x: left, y: 22 }], body);
-  art.line(left + 2, 18, left + 3, 25, shade(body, 38), 2);
-  const armTop = pose === "cast" ? 14 : pose === "ready" ? 16 : 18;
-  const handY = pose === "cast" ? 14 : armTop + 9;
-  art.rect(left - 3, armTop + stride, 4, 9, outline);
-  art.rect(right, armTop - stride, 4, 9, outline);
-  art.rect(left - 2, armTop + 1 + stride, 3, 6, shade(body, -12));
-  art.rect(right, armTop + 1 - stride, 3, 6, shade(body, 15));
-  art.volume(left - 1, handY + stride, 2, 2, skin, outline);
-  art.volume(right + 1, handY - stride, 2, 2, skin, outline);
-  art.rect(left + 1, 26, right - left - 1, 2, 0x69513d);
-  art.rect(15, 26, 3, 2, accent);
-  if (options.clothingStyle === "heavy") {
-    art.volume(left, 18, 4, 3, shade(body, 40), outline);
-    art.volume(right, 18, 4, 3, shade(body, 20), outline);
-    art.rect(13, 18, 7, 6, shade(body, 26));
-    art.line(14, 18, 18, 18, 0xd3dbd4);
-    art.rect(15, 20, 2, 4, 0xdac183);
-  } else if (options.clothingStyle === "vestment") {
-    art.line(13, 18, 13, 29, 0xdfd4aa, 2);
-    art.line(19, 18, 19, 29, 0xdfd4aa, 2);
-    art.rect(15, 20, 3, 3, 0xe5c477);
-  } else if (options.clothingStyle === "bare") {
-    art.rect(12, 18, 9, 8, skin);
-    art.line(13, 22, 19, 22, shade(skin, -32));
-    art.line(11, 18, 21, 27, 0x7a6146, 2);
-  } else if (options.clothingStyle === "leather") {
-    art.line(12, 18, 20, 25, 0xcbad75, 2);
-    art.rect(19, 25, 3, 4, 0x493d33);
-  } else if (options.clothingStyle === "wrap") {
-    art.line(11, 19, 21, 26, shade(body, 54), 2);
-    art.line(11, 23, 21, 19, shade(body, 35));
-  }
-  art.volume(side ? 17 : 16, 10, side ? 5 : 6, 7, skin, outline);
-  art.rect(side ? 20 : 10, 10, 2, 3, shade(skin, -10));
-  if (side) art.rect(22, 10, 2, 3, skin);
-  if (facing !== "back") {
-    if (pose === "blink") {
-      art.line(side ? 19 : 12, 10, side ? 21 : 14, 10, outline);
-      if (!side) art.line(18, 10, 20, 10, outline);
-    } else {
-      art.rect(side ? 19 : 12, 9, 2, 3, 0xf0e4c8);
-      art.pixel(side ? 20 : 13, 10, options.eyeColor ?? outline);
-      if (!side) {
-        art.rect(18, 9, 2, 3, 0xf0e4c8);
-        art.pixel(18, 10, options.eyeColor ?? outline);
-      }
-    }
-    art.pixel(side ? 22 : 16, 12, shade(skin, -40));
-    art.line(side ? 19 : 14, 14, side ? 21 : 17, 14, 0x80594e);
-  }
-  if ((options.hairStyle > 0 && options.hairStyle < 4) || facing === "back") {
-    const hair = options.hairStyle === 0 ? shade(skin, -24) : options.hairColor;
-    art.polygon([{ x: side ? 12 : 9, y: 7 }, { x: 12, y: 3 }, { x: 20, y: 3 },
-      { x: 23, y: 7 }, { x: 21, y: facing === "back" ? 14 : 8 },
-      { x: 17, y: 6 }, { x: 13, y: 9 }], hair);
-    art.line(12, 4, 18, 4, shade(hair, 33));
-    if (options.hairStyle > 1) art.rect(9, 7, 3, options.hairStyle === 3 ? 13 : 6, shade(hair, -16));
-    if (options.hairStyle === 3 && !side) art.rect(21, 7, 3, 13, hair);
-  }
-  const hair = options.hairColor;
-  if (options.hairStyle === 4) {
-    for (const [x, y] of [[10, 7], [13, 4], [18, 4], [22, 7]]) art.volume(x!, y!, 3, 3, hair, shade(hair, -25));
-  } else if (options.hairStyle === 5) {
-    art.rect(10, 4, 13, 4, hair);
-    for (const x of [9, 22]) for (let y = 8; y < 22; y += 3) {
-      art.rect(x, y, 3, 3, shade(hair, y % 2 ? 18 : -16));
-      art.pixel(x + 1, y + 2, accent);
-    }
-  } else if (options.hairStyle === 6) {
-    art.rect(10, 4, 13, 4, hair);
-    art.rect(side ? 10 : 22, 8, 4, 12, shade(hair, -12));
-    art.rect(side ? 9 : 22, 8, 5, 2, accent);
-  } else if (options.hairStyle === 7) {
-    art.rect(14, 1, 5, 7, hair);
-    art.rect(15, 0, 3, 2, shade(hair, 29));
-    art.rect(14, 7, 4, 2, shade(hair, -20));
-  } else if (options.hairStyle === 8) {
-    art.rect(11, 4, 11, 3, hair);
-    art.line(12, 4, 20, 4, shade(hair, 26));
-  }
-  if (facing !== "back" && options.facialHair) {
-    const x = side ? 18 : 12;
-    if (options.facialHair === 2) {
-      art.polygon([{ x, y: 13 }, { x: x + 8, y: 13 }, { x: x + 6, y: 19 }, { x: x + 2, y: 18 }], hair);
-      art.line(x + 1, 15, x + 6, 15, shade(hair, 25));
-    } else if (options.facialHair === 3) {
-      art.rect(x, 13, 8, 2, hair);
-      art.pixel(x - 1, 14, hair);
-    } else {
-      for (let index = 0; index < 5; index++) art.pixel(x + index * 2, 15 + index % 2, shade(hair, 20));
-    }
-  }
-  if (facing !== "back" && options.accessory === "spectacles") {
-    for (const x of side ? [18] : [11, 18]) {
-      art.rect(x, 8, 5, 5, accent);
-      art.rect(x + 1, 9, 3, 3, 0x9caeaa);
-      art.pixel(x + 2, 10, options.eyeColor ?? outline);
-    }
-    if (!side) art.rect(15, 9, 3, 1, accent);
-  } else if (facing !== "back" && options.accessory === "earring") {
-    art.rect(side ? 12 : 22, 12, 2, 3, accent);
-  }
-  if (options.headwear !== false && options.classId === "wizard") {
-    art.polygon([{ x: 8, y: 7 }, { x: 16, y: 0 }, { x: 22, y: 7 }], shade(body, -20));
-    art.rect(7, 7, 18, 2, body);
-    art.rect(12, 5, 7, 1, 0xdac183);
-  } else if (options.headwear !== false && (options.classId === "warlock" || options.classId === "rogue")) {
-    art.line(9, 6, 12, 2, shade(body, -16), 2);
-    art.line(12, 2, 20, 2, body, 2);
-    art.line(21, 3, 23, 8, shade(body, -26), 2);
-  } else if (options.headwear !== false && (options.classId === "ranger" || options.classId === "bard")) {
-    art.rect(9, 4, 13, 3, shade(body, -20));
-    art.line(21, 4, 25, 0, 0xdcc79d, 2);
-  } else if (options.headwear !== false && options.classId === "monk") {
-    art.rect(10, 6, 13, 2, 0xe5c581);
-    art.line(21, 7, 26, 12, body, 2);
-  }
-  if (options.weapon && facing !== "back") drawWeapon(art, options.weapon, 0xc8d2cc, 0xd6b77b, pose);
-  if (options.shield && facing !== "back") drawShield(art, 0x7c8d91, 0xe4c98d);
-  if (pose === "hurt") art.rect(10, 22, 13, 1, 0xeac0ac);
-  return pose === "fallen" ? collapseCharacterArt(art) : art;
-}
-
-function collapseCharacterArt(art: PixelSurface): PixelSurface {
-  const fallen = new PixelSurface(32, 40);
-  for (let y = 0; y < 40; y++) {
-    for (let x = 0; x < 32; x++) {
-      const index = (y * 32 + x) * 4;
-      if (art.pixels[index + 3]) fallen.pixel(Math.round(1 + y * 0.75), 26 + Math.round(x * 0.35),
-        (art.pixels[index]! << 16) | (art.pixels[index + 1]! << 8) | art.pixels[index + 2]!);
-    }
-  }
-  return fallen;
+  return paintHumanoid(options, {
+    main: options.weapon ? { family: options.weapon, primary: 0xc8d2dc, accent: 0xd6b065 } : undefined,
+    shield: options.shield ? { family: "metalShield", primary: 0x7c8d9c, accent: 0xe4c98d } : undefined,
+  });
 }
 
 export function createHeroArt(descriptor: HeroVisualDescriptor, facing: HeroFacing, pose: CharacterArtPose): PixelSurface {
-  if (pose === "fallen") return collapseCharacterArt(createHeroArt(descriptor, facing, "hurt"));
-  const body = createHumanoidArt({
+  const { appearance } = descriptor;
+  const gear = (slot: "back" | "body" | "mainHand" | "offHand" | "shield"): HeldGear | undefined => {
+    const layer = descriptor.equipmentLayers.find((entry) => entry.slot === slot);
+    return layer && { family: layer.family, primary: layer.primaryColor, accent: layer.accentColor };
+  };
+  return paintHumanoid({
     bodyColor: descriptor.bodyColor, legColor: descriptor.legColor,
-    skinColor: descriptor.appearance.skinColor, hairColor: descriptor.appearance.hairColor,
-    hairStyle: descriptor.appearance.hairStyle, clothingStyle: descriptor.clothingStyle,
+    skinColor: appearance.skinColor, hairColor: appearance.hairColor,
+    hairStyle: appearance.hairStyle, clothingStyle: descriptor.clothingStyle,
     classId: descriptor.classId, facing, pose, bodyBuild: descriptor.bodyBuild,
-    eyeColor: descriptor.appearance.eyeColor, facialHair: descriptor.appearance.facialHair,
-    accentColor: descriptor.appearance.accentColor, accessory: descriptor.appearance.accessory,
-    headwear: descriptor.appearance.headwear,
-  });
-  const art = new PixelSurface(32, 40);
-  const back = descriptor.equipmentLayers.find((layer) => layer.slot === "back");
-  if (back) {
-    art.polygon([{ x: 7, y: 16 }, { x: 24, y: 16 }, { x: 28, y: 34 }, { x: 4, y: 34 }], back.primaryColor);
-    art.line(8, 18, 6, 31, back.accentColor, 2);
-    art.line(23, 18, 26, 31, back.accentColor, 2);
-  }
-  for (let y = 0; y < 40; y++) {
-    for (let x = 0; x < 32; x++) {
-      const index = (y * 32 + x) * 4;
-      if (body.pixels[index + 3]) art.pixel(x, y,
-        (body.pixels[index]! << 16) | (body.pixels[index + 1]! << 8) | body.pixels[index + 2]!);
-    }
-  }
-  for (const layer of descriptor.equipmentLayers) {
-    if (layer.slot === "body") {
-      art.rect(12, 18, 9, 7, layer.primaryColor);
-      art.line(12, 18, 19, 18, layer.accentColor);
-      if (layer.family === "mail") {
-        for (let y = 20; y < 25; y += 2) for (let x = 13; x < 21; x += 3) art.pixel(x, y, layer.accentColor);
-      } else art.line(16, 19, 16, 24, layer.accentColor);
-    } else if (layer.slot === "back" && facing === "back") {
-      art.polygon([{ x: 10, y: 17 }, { x: 22, y: 17 }, { x: 24, y: 33 }, { x: 8, y: 33 }], layer.primaryColor);
-      art.line(13, 18, 11, 31, layer.accentColor);
-    } else if (layer.slot === "mainHand" && facing !== "back") {
-      drawWeapon(art, layer.family, layer.primaryColor, layer.accentColor, pose);
-    } else if (layer.slot === "offHand" && facing !== "back") {
-      drawWeapon(art, layer.family, layer.primaryColor, layer.accentColor, pose, true);
-    } else if (layer.slot === "shield" && facing !== "back") drawShield(art, layer.primaryColor, layer.accentColor);
-  }
-  return art;
+    eyeColor: appearance.eyeColor, facialHair: appearance.facialHair,
+    accentColor: appearance.accentColor, accessory: appearance.accessory,
+    headwear: appearance.headwear,
+  }, { main: gear("mainHand"), off: gear("offHand"), shield: gear("shield"), cloak: gear("back"), armor: gear("body") });
 }
