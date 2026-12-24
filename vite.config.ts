@@ -33,6 +33,7 @@ export default defineConfig(({ command, mode }) => {
           : {
             landing: resolve(import.meta.dirname, "index.html"),
             game: resolve(import.meta.dirname, "game.html"),
+            privacy: resolve(import.meta.dirname, "privacy.html"),
           },
         output: {
           strictExecutionOrder: true,

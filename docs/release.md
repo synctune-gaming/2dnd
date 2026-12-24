@@ -259,8 +259,13 @@ Pull requests to `main` use `.github/workflows/pr.yml`:
 - full Playwright suite
 - production build
 
+Pull requests that change only the landing pages (`index.html`, `privacy.html`,
+`src/landing.css`, `public/screenshots/`) or Markdown skip these checks, the
+desktop artifacts and CodeQL. `.github/workflows/website.yml` type-checks and
+builds landing page changes instead.
+
 `.github/workflows/codeql.yml` analyzes GitHub Actions and
-JavaScript/TypeScript on every existing PR, main-push and weekly event.
+JavaScript/TypeScript on other PRs and on every main-push and weekly event.
 Only superseded runs of the same PR may be cancelled; main-push and scheduled
 scans have unique concurrency groups and retain both language analyses.
 The release is not ready while any required PR, browser,
