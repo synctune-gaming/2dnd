@@ -9,7 +9,7 @@ authoritative in [`.github/copilot-instructions.md`](.github/copilot-instruction
 
 | Contract | Current value |
 | --- | --- |
-| Product | Browser/Electron JRPG, release v1.2.0 |
+| Product | Browser/Electron JRPG, release v2.0.0 |
 | Development/CI Node | 26.12.1, pinned in `.nvmrc`; embedded Node remains Electron-owned |
 | Runtime | Phaser 4.3.0 |
 | Language | TypeScript 7.0.2, strict, ES2020 |

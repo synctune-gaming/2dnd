@@ -1,6 +1,6 @@
 {
   "name": "2dnd",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "description": "2D&D - A browser and desktop JRPG with Dragon Quest gameplay and D&D mechanics",
   "type": "module",
   "main": "dist-electron/main.js",
