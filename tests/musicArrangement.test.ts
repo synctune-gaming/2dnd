@@ -93,9 +93,12 @@ describe("procedural music arrangement", () => {
       ...Object.values(CITY_PROFILES),
       BATTLE_PROFILE, TITLE_PROFILE, ENDING_PROFILE, DEFEAT_PROFILE,
     ];
+    // One expect per note is slow enough to time out on CI, so collect the offenders instead.
+    const invalid: string[] = [];
     for (const profile of profiles) {
       for (const isNight of [false, true]) {
-        for (let index = 0; index < 64; index++) {
+        // Two verses: after the soloists have swapped once, the arrangement repeats.
+        for (let index = 0; index < 32; index++) {
           const bar = buildMusicBar(profile, index, {
             ...DAY, kind: "boss", isNight, pressure: 1, weather: WeatherType.Storm,
           });
@@ -103,19 +106,17 @@ describe("procedural music arrangement", () => {
           expect(bar.notes.length).toBeLessThanOrEqual(80);
           let previous = 0;
           for (const note of bar.notes) {
-            expect(note.pitch).toBeGreaterThanOrEqual(28);
-            expect(note.pitch).toBeLessThanOrEqual(100);
-            expect(note.velocity).toBeGreaterThan(0);
-            expect(note.velocity).toBeLessThanOrEqual(1);
-            expect(note.offsetBeats).toBeGreaterThanOrEqual(previous);
-            expect(note.offsetBeats).toBeLessThan(bar.beats);
-            expect(note.durationBeats).toBeGreaterThan(0);
-            expect(note.durationBeats).toBeLessThanOrEqual(4);
+            const valid = note.pitch >= 28 && note.pitch <= 100
+              && note.velocity > 0 && note.velocity <= 1
+              && note.offsetBeats >= previous && note.offsetBeats < bar.beats
+              && note.durationBeats > 0 && note.durationBeats <= 4;
+            if (!valid) invalid.push(`key ${profile.key} night ${isNight} bar ${index}: ${JSON.stringify(note)}`);
             previous = note.offsetBeats;
           }
         }
       }
     }
+    expect(invalid).toEqual([]);
   });
 
   it("keeps the melody above its accompaniment and in the hands of two soloists", () => {
