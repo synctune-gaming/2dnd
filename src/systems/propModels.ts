@@ -1,4 +1,5 @@
 import { Terrain, type InteriorPropKind } from "../data/mapTypes";
+import { buildSign } from "./citySigns";
 import { ModelBuilder, type SolidModel } from "./modelBuilder";
 import { artNoise, shadePixelColor as shade } from "./pixelArt";
 import type { TerrainArtSpec } from "./terrainArt";
@@ -485,6 +486,7 @@ export function getPropModelKey(texture: string, widthTiles: number, heightTiles
   if (pavilionArt) return `terrain|${Terrain.Casino}||${pavilionArt[3]}|${pavilionArt[1]}x${pavilionArt[2]}`;
   const city = /^world-city-(?!ground-)(.+)$/.exec(texture);
   if (city) return `city|${city[1]}||0|1x1`;
+  if (texture.startsWith("sign_")) return `sign|${texture}||0|1x1`;
   const vessel = /^boat_([a-z]+)/i.exec(texture);
   if (vessel) return `boat|${vessel[1]}||0|1x1`;
   if (texture === "prop_fountain") return `terrain|${Terrain.Fountain}||0|${size}`;
@@ -505,7 +507,7 @@ export function createPropModel(key: string): SolidModel {
   const [family = "", id = "", state = "", variant = "0", size = "1x1"] = key.split("|");
   if (family === "city") return createWorldCityModel(id);
   const [width = 1, height = 1] = size.split("x").map(Number);
-  const paint: Paint | undefined = family === "boat" ? (model) => boat(model, id === "stormcutter" ? 0x8db9cc : 0xeee1b5) : family === "interior" ? INTERIOR[id as keyof typeof INTERIOR] : family === "puzzle" ? PUZZLES[id]
+  const paint: Paint | undefined = family === "sign" ? (model) => buildSign(model, id) : family === "boat" ? (model) => boat(model, id === "stormcutter" ? 0x8db9cc : 0xeee1b5) : family === "interior" ? INTERIOR[id as keyof typeof INTERIOR] : family === "puzzle" ? PUZZLES[id]
     : family === "terrain" ? TERRAINS[Number(id) as Terrain] : OBJECTS[id];
   if (!paint) throw new Error(`[props] No model for ${key}.`);
   const model = new ModelBuilder();

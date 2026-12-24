@@ -27,9 +27,8 @@ import { getBlockedQuestEntranceAt } from "../systems/quests";
 import { getSecretIslands } from "../systems/islandAccess";
 import { WeatherType, WEATHER_TINT, type WeatherState } from "../systems/weather";
 import { isReducedMotionEnabled } from "../systems/accessibility";
-import { getCityServiceId, getCityShopSignLabel } from "../systems/cityServices";
-import { createCityServiceSignArt } from "../systems/cityServiceIcons";
 import { getWalkthroughRugTiles } from "../systems/citySurface";
+import { renderCitySigns } from "./citySigns";
 import { getMinimapBounds } from "../systems/minimap";
 import type { PlayerState } from "../systems/player";
 import type { CityRenderer } from "./city";
@@ -49,7 +48,7 @@ import { createSignpostArt } from "../systems/cityArt";
 import { getSignpostTiles } from "../systems/regions";
 import { getWorldCityArtProfile } from "../systems/worldCityArt";
 import { WorldCityRenderer, getWorldCityGroundTexture } from "./worldCities";
-import { createPixelTexture, createSmoothTexture } from "./pixelTexture";
+import { createPixelTexture } from "./pixelTexture";
 import { WorldView, type MapPoint } from "./depth/worldView";
 import type { PlaceSource } from "./depth/worldTiles";
 import { MapLabels } from "./mapLabels";
@@ -664,21 +663,6 @@ export class MapRenderer {
         }
       }
     }
-    for (const shop of chunk.interior ? [] : shops) {
-      if (isExplored(shop.x, shop.y)) {
-        const service = getCityServiceId(shop);
-        const key = `city-service-${service}`;
-        createSmoothTexture(this.scene, key, createCityServiceSignArt(service));
-        const icon = this.scene.add
-          .image(shop.x * TILE_SIZE + TILE_SIZE / 2, shop.y * TILE_SIZE - 6, key)
-          .setOrigin(0.5, 1)
-          .setDepth(15)
-          .setName("city-service-sign")
-          .setData("accessibleLabel", getCityShopSignLabel(shop));
-        this.labels.add(icon, `city-shop-${shop.x}-${shop.y}`, 24, true);
-      }
-    }
-
     if (chunk.interior) {
       this.interiors.render(player, chunk, this.interactInterior);
       cityRenderer.spawnInteriorShopkeepers(city, chunk, this.interactInterior);
@@ -698,6 +682,7 @@ export class MapRenderer {
     this.surfaceSprites.push(
       ...this.cityDepth.renderTowers(buildings, isExplored, cityBiome, city.theme, (name) => this.claimBakedTexture(name)),
       ...this.cityDepth.renderProps(cityMap, isExplored),
+      ...this.cityDepth.trackSigns(renderCitySigns(this.scene, city, chunk, isExplored)),
     );
     this.cityDepth.update(player.position.x, player.position.y, true);
     this.ambience.addCityBuildings(buildings, cityBiome, isExplored, city.theme);

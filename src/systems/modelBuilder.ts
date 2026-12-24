@@ -128,6 +128,28 @@ export class ModelBuilder {
     return this.face([at(-w, 0, -d), at(w, 0, -d), at(w, 0, d), at(-w, 0, d)], gable, material);
   }
 
+  /** A thin upright board cut to a convex outline, facing the lens; `z` is its back. */
+  public plate(outline: readonly (readonly [number, number])[], z: number, thickness: number, color: number, material: Material = "wood"): this {
+    const area = outline.reduce((sum, [x, y], index) => {
+      const [nextX, nextY] = outline[(index + 1) % outline.length]!;
+      return sum + x * nextY - nextX * y;
+    }, 0);
+    const points = area < 0 ? [...outline].reverse() : outline;
+    const front = z + thickness;
+    const [originX, originY] = [Math.min(...points.map(([x]) => x)), Math.min(...points.map(([, y]) => y))];
+    const first = this.colors.length;
+    for (const [x, y] of points) {
+      const [u, v] = this.uv(material, (x - originX) / CELL_TILES, (y - originY) / CELL_TILES);
+      this.vertex([x, y, front], u, v, color);
+    }
+    for (let index = 2; index < points.length; index++) this.indices.push(first, first + index - 1, first + index);
+    points.forEach(([x, y], index) => {
+      const [nextX, nextY] = points[(index + 1) % points.length]!;
+      this.face([[x, y, z], [nextX, nextY, z], [nextX, nextY, front], [x, y, front]], shade(color, -22), material);
+    });
+    return this;
+  }
+
   /** Turns an outline of radius and height around an upright axis; `colors` may differ per band. */
   public turn(x: number, y: number, z: number, outline: readonly (readonly [number, number])[], color: number | readonly number[], material: Material = "stone", sides = 10, turn: Turn = {}, smooth = false): this {
     const at = this.turned(x, y, z, turn);

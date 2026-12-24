@@ -59,7 +59,7 @@ merchant palettes across indoor relocation. City surface tests prove rugs are
 deterministic and leave map tiles unchanged. Minimap tests exclude optional
 loot while permitting explicit story guidance. `cityInteriors.test.ts` checks
 blocked shop facades and reachable doors; `cityAnimals.test.ts` protects animal
-spawns. `cityServiceIcons.test.ts` checks distinct, readable pictograms and
+spawns. `citySigns.test.ts` checks distinct, readable emblems, town styles and
 explored-only accessible descriptions.
 
 `puzzles.test.ts` solves every puzzle from its spawn without crossing the seal.
@@ -176,7 +176,7 @@ selection, and clicking another visible command cannot spend an action.
 Use `data-battle-commands-enabled="true"` for command-readiness waits; visibility
 alone also covers pending target selection.
 
-`city-presentation.spec.ts` also checks exterior pictograms at 100%/125%/150%
+`city-presentation.spec.ts` also checks minimap pins at 100%/125%/150%
 text, solid facades and walk-through floors, Night doorway and clerk rejection,
 safe exits, 24-hour primary/district inns, retained clerks after paid rest, and
 ordinary unmarked discoveries that remain claimable.

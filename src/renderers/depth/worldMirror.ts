@@ -273,7 +273,8 @@ export class WorldMirror {
       // Windows hang on the inner face of the side walls.
       const left = middle < MAP_WIDTH / 2;
       solid.place(middle + (left ? 0.5 : -0.5), 0, front - 1, left ? Math.PI / 2 : -Math.PI / 2);
-    } else solid.place(middle, this.surfaceAt(middle, front - 0.5) + lift / TILE_SIZE, front, 0, sprite.name === "puzzle-element" ? sprite.scaleX : 1);
+    } else if (sprite.name === "city-sign") solid.place(middle, 0, sprite.getData("signFoot") as number);
+    else solid.place(middle, this.surfaceAt(middle, front - 0.5) + lift / TILE_SIZE, front, 0, sprite.name === "puzzle-element" ? sprite.scaleX : 1);
   }
 
   /** The nearest interactive sprite drawn under a point of the screen. */

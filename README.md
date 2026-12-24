@@ -30,8 +30,8 @@ Pixel-art combat impacts accompany resolved actions without delaying their
 outcomes. A small portrait turn timeline, decision-only commands, fading action
 feedback, collapsible portrait HP/MP cards, grounded monsters, shaded terrain,
 full-size enterable buildings, furnished interiors, clerk-run shops with
-category pictograms, 24-hour inns, unmarked one-time discoveries, and a fog-aware
-exploration minimap share the
+carved signs in each town's own style, 24-hour inns, unmarked one-time discoveries, and a fog-aware
+minimap that pins shops, homes and temples share the
 [procedural graphics pipeline](docs/graphics.md). Story and boss cutscenes have distinct illustrated settings, including
 changed aftermaths, live character portraits, and the epilogue. Distinct
 multi-tile city landmarks appear in exploration and the world atlas.

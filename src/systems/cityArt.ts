@@ -258,7 +258,10 @@ interface BiomeArchitecture {
   readonly flowers: readonly number[];
 }
 
-const ARCHITECTURE: Readonly<Record<"temperate" | "woodland" | "desert" | "frost" | "marsh" | "ash" | CityTheme, BiomeArchitecture>> = {
+/** The building tradition of a town: its theme, or the climate around it. */
+export type ArchitectureId = "temperate" | "woodland" | "desert" | "frost" | "marsh" | "ash" | CityTheme;
+
+const ARCHITECTURE: Readonly<Record<ArchitectureId, BiomeArchitecture>> = {
   temperate: { roofShape: "gable", wall: 0xe0d2ae, mortar: 0xb9a57f, roofs: [0xa4553f, 0x5b6f88, 0x9a6d50, 0x6f7f4b], beams: 0x6b4a33, logs: false, snow: false, flowers: [0xd65f6a, 0xe9c25b, 0xb27ac9] },
   woodland: { roofShape: "turf", wall: 0x9c7450, mortar: 0x6f4f35, roofs: [0x5f7a43, 0x7f5a3a, 0x4f6a52], beams: null, logs: true, snow: false, flowers: [0xe9c25b, 0xd7d0e8] },
   desert: { roofShape: "flat", wall: 0xdcbc8c, mortar: 0xb4935f, roofs: [0xc0663f, 0xb4513a, 0x4f8a8c], beams: null, logs: false, snow: false, flowers: [0xe2723f, 0xf0d56a] },
@@ -274,15 +277,15 @@ const ARCHITECTURE: Readonly<Record<"temperate" | "woodland" | "desert" | "frost
   abyss: { roofShape: "dome", wall: 0xcfe6e2, mortar: 0x84b2b1, roofs: [0x3f8f9c, 0x4f7fb0, 0xd08f86], beams: null, logs: false, snow: false, flowers: [0xf3a899, 0x9ff0e0] },
 };
 
-function getArchitecture(biome: Terrain, theme?: CityTheme): BiomeArchitecture {
-  if (theme) return ARCHITECTURE[theme];
+export function getArchitectureId(biome: Terrain, theme?: CityTheme): ArchitectureId {
+  if (theme) return theme;
   switch (biome) {
-    case Terrain.Forest: case Terrain.DeepForest: return ARCHITECTURE.woodland;
-    case Terrain.Sand: case Terrain.Canyon: return ARCHITECTURE.desert;
-    case Terrain.Tundra: return ARCHITECTURE.frost;
-    case Terrain.Swamp: return ARCHITECTURE.marsh;
-    case Terrain.Volcanic: return ARCHITECTURE.ash;
-    default: return ARCHITECTURE.temperate;
+    case Terrain.Forest: case Terrain.DeepForest: return "woodland";
+    case Terrain.Sand: case Terrain.Canyon: return "desert";
+    case Terrain.Tundra: return "frost";
+    case Terrain.Swamp: return "marsh";
+    case Terrain.Volcanic: return "ash";
+    default: return "temperate";
   }
 }
 
@@ -294,7 +297,7 @@ function hashId(id: string): number {
 
 /** Biome culture as repeated rules (wall, roof, trim); per-building variety comes from its stable ID. */
 export function getCityBuildingStyle(biome: Terrain, building: Pick<CityBuildingData, "id" | "kind">, theme?: CityTheme): CityBuildingStyle {
-  const architecture = getArchitecture(biome, theme);
+  const architecture = ARCHITECTURE[getArchitectureId(biome, theme)];
   const hash = hashId(building.id);
   const roof = building.kind === "library" ? 0x4f7f7a : architecture.roofs[hash % architecture.roofs.length]!;
   const wall = shade(architecture.wall, (hash >>> 8) % 12 - 6);

@@ -7,7 +7,7 @@ import {
 import { getMinigameVenue } from "../src/data/minigames";
 import { getMonster } from "../src/data/monsters";
 import { getMonsterTextureKey } from "../src/data/monsterFamilies";
-import { auditLayout } from "../src/systems/layout";
+import { getCityServiceId } from "../src/systems/cityServices";
 import { acquireBoat } from "../src/systems/nauticalOwnership";
 import { getItem } from "../src/data/items";
 import { reconcileFeatureDiscovery } from "../src/systems/featureDiscovery";
@@ -45,8 +45,11 @@ async function capture(page: Page, name: string): Promise<void> {
   await test.info().attach(name, { path, contentType: "image/png" });
 }
 
+const readPins = (page: Page): Promise<string[]> => page.locator("#game-container canvas").evaluate((canvas) =>
+  (JSON.parse((canvas as HTMLElement).dataset.explorationMinimap ?? "{\"pins\":[]}") as { pins: string[] }).pins);
+
 for (const textScale of [1, 1.25, 1.5] as const) {
-  test(`all shop banners remain visible from across the district at ${textScale * 100}% text`, async ({ page }) => {
+  test(`the minimap points to every shop of the district at ${textScale * 100}% text`, async ({ page }) => {
     const errors = minigameBrowserErrors(page);
     await page.goto("game.html", { waitUntil: "domcontentloaded" });
     const fixture = minigameFixture("willowdaleRange");
@@ -54,23 +57,11 @@ for (const textScale of [1, 1.25, 1.5] as const) {
     fixture.player.progression.seenCutsceneIds = [...CUTSCENE_IDS];
     Object.assign(fixture.player.position, { x: 10, y: 13 });
     await seedMinigamePage(page, fixture, "keyboard", { textScale, highContrast: textScale === 1.5 });
-    await expect(page.locator("#layout-report")).toContainText("city-shop-3-4");
-    const report = await readLayoutReport(page);
-    const ids = report.groups["map-labels"]!.items.map(({ id }) => id);
-    for (const shop of city.shops) {
-      expect(ids).toContain(`city-shop-${shop.x}-${shop.y}`);
-      expect(ids).toContain(`city-shop-${shop.x}-${shop.y}-banner`);
-    }
-    const minimap = report.groups["exploration-minimap"]!.items.find(({ id }) => id === "minimap-panel");
-    if (!minimap) throw new Error("Missing actual minimap bounds.");
-    const signs = report.groups["map-labels"]!.items
-      .filter(({ id }) => id.startsWith("city-shop-") && !id.endsWith("-banner"));
+    await expect.poll(() => readPins(page)).toEqual([...new Set(city.shops.map(getCityServiceId))].sort());
     await expect(page.locator("#exploration-minimap-summary"))
       .toHaveAttribute("aria-label", /WEAPONS:.*ARMOR:.*GENERAL:.*INN 24H:.*MOUNTS:/);
-    expect(auditLayout([...signs, minimap], { x: 0, y: 0, width: 640, height: 480 }))
-      .toEqual({ overlaps: [], clipping: [] });
     await expectCleanLayout(page);
-    await capture(page, `all-service-banners-${textScale * 100}`);
+    await capture(page, `town-minimap-${textScale * 100}`);
     if (textScale === 1.5) {
       await stepGameTile(page, "D", 11, 13);
       for (let y = 12; y >= 5; y--) await stepGameTile(page, "W", 11, y);
@@ -78,14 +69,9 @@ for (const textScale of [1, 1.25, 1.5] as const) {
       await stepGameTile(page, "W", 16, 4);
       await expect.poll(async () => (await readLayoutReport(page))
         .groups["exploration-minimap"]!.items.find(({ id }) => id === "minimap-panel")?.bounds.x).toBe(8);
-      const moved = await readLayoutReport(page);
-      const movedMinimap = moved.groups["exploration-minimap"]!.items.find(({ id }) => id === "minimap-panel")!;
-      expect(movedMinimap.bounds.x).toBe(8);
-      const movedSigns = moved.groups["map-labels"]!.items
-        .filter(({ id }) => id.startsWith("city-shop-") && !id.endsWith("-banner"));
-      expect(auditLayout([...movedSigns, movedMinimap], { x: 0, y: 0, width: 640, height: 480 }))
-        .toEqual({ overlaps: [], clipping: [] });
-      await capture(page, "service-banners-clear-relocated-minimap-150");
+      await expectCleanLayout(page);
+      expect(await readPins(page)).toContain("weapon");
+      await capture(page, "relocated-minimap-150");
     }
     expect(errors).toEqual([]);
   });

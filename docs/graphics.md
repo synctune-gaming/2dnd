@@ -263,11 +263,16 @@ Initial rendering and every movement reveal share `citySurface.ts` and
 furniture retains wooden floors and wall decorations retain masonry. Movement
 cannot restore the obsolete miniature house tiles behind a full-size facade.
 
-Every explored shop or inn displays a distinct exterior pictogram, even from the
-far side of the district: a sword, shield, potion, bag, bed, bank, horse or
-boat. Icons are scenery, not entrances or interaction targets. The accessible
-minimap describes explored services by category, name and location. Measured
-placement keeps icons clear of the minimap when it moves between corners.
+Every explored shop, inn and library has a carved wooden sign: crossed swords, a
+shield, a potion, a sack, a bed, a bank, a horseshoe, a boat or a book. It hangs
+over the door, stands on a stall's awning, or has its own post where there is no
+building. `systems/citySigns.ts` gives each building tradition its own board,
+wood, fittings and trim, such as round shields in the arena town or snow-capped
+gables in the north, and each town keeps one paint color. The pictures live in
+`systems/cityEmblems.ts` as flat convex shapes, which the 3D sign, the flat map
+and the minimap all draw. Signs are scenery, not entrances or interaction
+targets. The accessible minimap describes explored services by category, name
+and location.
 
 Use the existing interact control on a building door to enter its room.
 Move around counters, stock shelves, reading tables, beds and hearths. Interact
@@ -371,7 +376,10 @@ motion removes animated life immediately and nothing respawns until it is off.
 
 The exploration HUD includes a north-up, circular local minimap. It follows the
 hero, moves away from the upper-right map edge when needed, and marks known
-doors, stairs and landmarks, not ordinary loot or optional books. Fogged terrain
+doors, stairs and landmarks, not ordinary loot or optional books. In towns,
+roofs are colored in and pins show shops, homes, libraries and temples; anything
+but a home that lies outside the map waits on its rim, in the right direction.
+Fogged terrain
 and markers are absent from its output. Its accessible description exposes the same known information
 without announcing every movement step. Menus and dialogue hide the minimap.
 

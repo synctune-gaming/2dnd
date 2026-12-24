@@ -3,13 +3,16 @@ import type { PlayerState } from "../systems/player";
 import {
   getChunk, getCity, getCityChunk, getDungeon, getDungeonLevelMap,
 } from "../data/map";
+import type { CityChunk, CityData } from "../data/mapTypes";
 import { getAccessibilityPreferences } from "../systems/accessibility";
 import { getVisibleCityServiceDescriptions } from "../systems/cityServices";
+import { getCityGround } from "../systems/cityThemes";
 import { layoutVerticalStack } from "../systems/layout";
-import { createMinimapPlan, getMinimapBounds, type MinimapMarker } from "../systems/minimap";
+import { createMinimapPlan, getMinimapBounds, getMinimapStreet, type MinimapMarker, type MinimapStreet } from "../systems/minimap";
 import { getScaledBounds, subscribeOverlayReflow } from "../managers/layout";
 import { createOverlayContainer, paintPanel } from "../utils/ui";
 import { isLocalDev } from "../config";
+import { drawMinimapPin } from "./minimapMarkers";
 import { PartyCardRenderer } from "./partyCard";
 
 /** Keep event-driven messages separate from location prompts and the persistent minimap. */
@@ -33,6 +36,8 @@ export function layoutHudMessages(
   paintPanel(background.clear(), 1, top + 1, width - 2, height - top - 2, 0.95);
 }
 
+const PIN_RADIUS = 7;
+
 export class HUDRenderer {
   private group: Phaser.GameObjects.Container | null = null;
   private graphics: Phaser.GameObjects.Graphics | null = null;
@@ -41,6 +46,7 @@ export class HUDRenderer {
   private player: PlayerState | null = null;
   private isExplored: ((x: number, y: number) => boolean) | null = null;
   private bosses: ReadonlySet<string> = new Set();
+  private street: { readonly room: CityChunk; readonly plan: MinimapStreet } | null = null;
   private lastKey = "";
   private visible = false;
   private dataset = "";
@@ -95,6 +101,13 @@ export class HUDRenderer {
     this.partyCard.setVisible(visible);
   }
 
+  private getStreet(city: CityData, room: CityChunk): MinimapStreet {
+    if (this.street?.room === room) return this.street.plan;
+    const plan = getMinimapStreet(room, getCityGround(city), city.theme);
+    this.street = { room, plan };
+    return plan;
+  }
+
   private redraw(): void {
     const player = this.player;
     if (!player || !this.isExplored || !this.graphics || !this.title) return;
@@ -107,7 +120,8 @@ export class HUDRenderer {
     if (!map) throw new Error("[minimap] The current location has no canonical map.");
     const markers = new Map<string, MinimapMarker | undefined>();
     for (const boss of chunk?.bosses ?? []) if (this.bosses.has(boss.monsterId)) markers.set(`${boss.x},${boss.y}`, undefined);
-    const plan = createMinimapPlan(map, position.x, position.y, this.isExplored, markers);
+    const plan = createMinimapPlan(map, position.x, position.y, this.isExplored, markers,
+      city && room && !room.interior ? this.getStreet(city, room) : undefined);
     const services = room && !room.interior ? getVisibleCityServiceDescriptions(room.shops, this.isExplored) : [];
     const description = plan.description + (services.length ? ` Services: ${services.join("; ")}.` : "");
     const bounds = getMinimapBounds({ x: 0, y: 0, width: this.scene.cameras.main.width,
@@ -129,6 +143,7 @@ export class HUDRenderer {
       const x = cx + cell.dx * cellSize - cellSize / 2;
       const y = cy + cell.dy * cellSize - cellSize / 2;
       graphics.fillStyle(contrast && cell.explored ? 0xbfc5bb : cell.color).fillRect(x, y, cellSize, cellSize);
+      if (cell.marker === "town" || cell.marker === "dungeon") continue;
       if (cell.marker) {
         const color = cell.marker === "boss" ? 0xdd8b7b : 0xf1d49a;
         graphics.lineStyle(1, contrast ? 0xffffff : color).strokeRect(x + 1, y + 1, 5, 5);
@@ -138,13 +153,22 @@ export class HUDRenderer {
       }
     }
     graphics.lineStyle(2, contrast ? 0xffffff : 0xc4ad7c).strokeCircle(cx, cy, radius);
+    for (const { dx, dy, marker } of plan.cells) {
+      if (marker === "town" || marker === "dungeon") {
+        drawMinimapPin(graphics, marker === "town" ? "home" : "dungeon", cx + dx * cellSize, cy + dy * cellSize, PIN_RADIUS, contrast);
+      }
+    }
+    for (const { dx, dy, emblem, rim } of [...plan.pins].reverse()) {
+      drawMinimapPin(graphics, emblem, cx + dx * cellSize, cy + dy * cellSize, rim ? PIN_RADIUS * 0.94 : PIN_RADIUS, contrast);
+    }
     graphics.fillStyle(0x202c37).fillTriangle(cx, cy - 6, cx - 5, cy + 5, cx + 5, cy + 5);
     graphics.fillStyle(0xffffff).fillTriangle(cx, cy - 4, cx - 3, cy + 3, cx + 3, cy + 3);
     graphics.fillStyle(0xe7d7af).fillRect(cx - 1, bounds.y + 23, 2, 4);
     this.title.setPosition(cx, bounds.y + 6);
     if (this.summary) this.summary.setAttribute("aria-label", description);
     if (isLocalDev()) {
-      this.dataset = JSON.stringify({ bounds, cells: plan.cells.length, explored: plan.cells.filter((cell) => cell.explored).length });
+      this.dataset = JSON.stringify({ bounds, cells: plan.cells.length, explored: plan.cells.filter((cell) => cell.explored).length,
+        pins: plan.pins.map(({ emblem }) => emblem).sort() });
       this.scene.game.canvas.dataset.explorationMinimap = this.dataset;
     }
   }
