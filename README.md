@@ -19,7 +19,7 @@ the seven-chapter Twelvefold Covenant campaign.
 **[Play 2D&D now](https://2dnd.synctune.it/game.html)** |
 **[Download desktop builds](https://github.com/synctune-gaming/2dnd/releases/latest)**
 
-Current release: **v1.2.0**
+Current release: **v2.0.0**
 
 The browser game and Electron desktop app share the same Phaser game.
 Pixel-art textures are generated at runtime, and music and sound effects use
