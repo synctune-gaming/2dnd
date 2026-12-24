@@ -275,8 +275,8 @@ with deterministic standard-gamepad stubs. It covers 1280x800, text
 100%/125%/150%, high contrast/reduced motion, named character creation,
 exploration and a normal random battle, Codex search, manual save/rename,
 relaunch/recovery, controller-only title exit, cursor fullscreen, reconnect,
-focus loss and 1920x1080-to-1280x800 resizing. No test cheats are enabled in the
-packaged renderer. Preference/RNG/corruption fixtures are test setup, not
+focus loss and 1920x1080-to-1280x800 resizing. It never turns on debug mode, which
+the packaged game hides behind a [shortcut](development.md#debug-tools). Preference/RNG/corruption fixtures are test setup, not
 proof of a physical controller or a Steam service.
 
 `electron-tests/installLifecycle.spec.ts` additionally copies the inspected
