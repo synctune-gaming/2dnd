@@ -36,7 +36,18 @@ export function getDepthQuality(scene: Phaser.Scene): DepthQuality {
 
 type RenderableWorld = Phaser.GameObjects.World3D & { renderWorld(): void; renderedFrame: number };
 
+/** Samples per pixel along each side. A processor pays for every sample, so a moving world gets fewer than a still stage. */
+const SAMPLES: Readonly<Record<DepthQuality, { readonly still: number; readonly moving: number }>> = {
+  full: { still: 2, moving: 2 },
+  lite: { still: 1, moving: 0.5 },
+};
 const LITE_INTERVAL_MS = 80;
+const LITE_MAX_INTERVAL_MS = 400;
+
+/** Time to leave between two pictures, so drawing them takes at most about a third of a slow processor. */
+export function getLiteInterval(pictureMs: number): number {
+  return Math.min(LITE_MAX_INTERVAL_MS, Math.max(LITE_INTERVAL_MS, pictureMs * 3));
+}
 
 /**
  * A 3D world and the picture that shows it.
@@ -51,6 +62,8 @@ export class DepthView {
   private still = false;
   private beforeDraw: (() => void) | null = null;
   private drawnAt = -Infinity;
+  private pictureMs = 0;
+  private slowestFrame = 0;
 
   private constructor(private readonly scene: Phaser.Scene, public readonly world: Phaser.GameObjects.World3D, width: number, height: number, depth: number) {
     this.quality = getDepthQuality(scene);
@@ -61,9 +74,9 @@ export class DepthView {
   }
 
   /** Null when the renderer cannot draw 3D; callers keep their flat scenery then. */
-  public static create(scene: Phaser.Scene, width: number, height: number, depth: number): DepthView | null {
+  public static create(scene: Phaser.Scene, width: number, height: number, depth: number, motion: "still" | "moving"): DepthView | null {
     if (!isDepthWorldSupported(scene)) return null;
-    const samples = getDepthQuality(scene) === "full" ? 2 : 1;
+    const samples = SAMPLES[getDepthQuality(scene)][motion];
     return new DepthView(scene, scene.add.world3D(0, 0, width * samples, height * samples), width, height, depth);
   }
 
@@ -88,9 +101,15 @@ export class DepthView {
   }
 
   private draw(): void {
-    const { time } = this.scene.game.loop;
+    const { time, rawDelta } = this.scene.game.loop;
     // Without a graphics card every picture costs the processor dearly, so the rest of the game goes first.
-    if (this.quality === "lite" && !this.stale && time - this.drawnAt < LITE_INTERVAL_MS) return;
+    if (this.quality === "lite") {
+      this.slowestFrame = Math.max(this.slowestFrame, rawDelta);
+      if (!this.stale && time - this.drawnAt < getLiteInterval(this.pictureMs)) return;
+      // The picture is drawn after the call returns, so its cost shows up as a long frame.
+      this.pictureMs = this.slowestFrame;
+      this.slowestFrame = 0;
+    }
     this.drawnAt = time;
     this.beforeDraw?.();
     if (!this.image.visible || (this.still && !this.stale)) return;
@@ -200,7 +219,7 @@ export function applySceneLight(world: Phaser.GameObjects.World3D, light: SceneL
   setSkyGradient(world, light);
 }
 
-/** Miniature focus and a graded finish; the cheap tier relies on haze and the vignette alone. */
+/** Miniature focus and a graded finish; the cheap tier relies on haze alone. */
 export function applyLens({ image, quality }: DepthView, focus: { readonly blur: number; readonly saturation: number }): void {
   if (quality !== "full") return;
   image.enableFilters();

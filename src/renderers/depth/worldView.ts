@@ -31,7 +31,7 @@ export class WorldView {
   private readonly mirror: WorldMirror;
   private readonly shot: typeof SHOTS[PlaceKind];
   private readonly shafts: Phaser.GameObjects.Mesh3D[] = [];
-  private readonly vignette: Phaser.GameObjects.Image;
+  private readonly vignette: Phaser.GameObjects.Image | null;
   private readonly aim = { x: MAP_WIDTH / 2, z: MAP_HEIGHT / 2, zoom: 1, ready: false };
   private focus: { readonly point: MapPoint; readonly zoom: number } | null = null;
   private lightKey = "";
@@ -54,7 +54,8 @@ export class WorldView {
     if (full) world.setTiledLights(8);
     this.tiles = new WorldTiles(scene, world, source, full);
     this.mirror = new WorldMirror(scene, world, (x, z) => this.tiles.surfaceAt(x, z), (x, y, z) => this.project(x, y, z));
-    this.vignette = scene.add.image(0, 0, getSoftTexture(scene, "vignette")).setOrigin(0, 0).setDisplaySize(WIDTH, HEIGHT)
+    // Without a graphics card a see-through layer over the whole screen costs as much as the world behind it.
+    this.vignette = !full ? null : scene.add.image(0, 0, getSoftTexture(scene, "vignette")).setOrigin(0, 0).setDisplaySize(WIDTH, HEIGHT)
       .setDepth(14.9).setScrollFactor(0).setName("world-vignette");
     if (source.kind === "world" || source.kind === "city") this.addShafts();
     applyLens(view, { blur: 0.36, saturation: 0.14 });
@@ -69,7 +70,7 @@ export class WorldView {
     scene: Phaser.Scene, source: PlaceSource, sprites: () => readonly (readonly Phaser.GameObjects.Sprite[])[],
     hero: () => MapPoint | null, onMoved: () => void,
   ): WorldView | null {
-    const view = DepthView.create(scene, WIDTH, HEIGHT, -10);
+    const view = DepthView.create(scene, WIDTH, HEIGHT, -10, "moving");
     return view ? new WorldView(scene, view, source, sprites, hero, onMoved) : null;
   }
 
@@ -77,7 +78,7 @@ export class WorldView {
     this.scene.events.off(Phaser.Scenes.Events.UPDATE, this.tickClock, this);
     this.scene.input?.off(Phaser.Input.Events.POINTER_DOWN, this.pointerDown, this);
     this.tiles.destroy();
-    this.vignette.destroy();
+    this.vignette?.destroy();
     this.view.destroy();
   }
 

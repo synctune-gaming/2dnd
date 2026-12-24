@@ -83,7 +83,7 @@ export class BattleStage {
   /** Null without WebGL, where the painted backdrop is used instead. */
   public static create(scene: Phaser.Scene, config: BattleStageConfig): BattleStage | null {
     const { width, height } = scene.cameras.main;
-    const view = DepthView.create(scene, width, height, BATTLE_DEPTH.farSky - 1);
+    const view = DepthView.create(scene, width, height, BATTLE_DEPTH.farSky - 1, "still");
     return view ? new BattleStage(scene, view, config) : null;
   }
 
@@ -139,7 +139,7 @@ export class BattleStage {
     this.addBossSet(config.primaryMonster.id, light);
     this.addShafts(light, enclosed);
     if (!isReducedMotionEnabled()) this.addMotes(biome, light);
-    this.addFraming(biome, set, enclosed, light);
+    if (this.view.quality === "full") this.addFraming(biome, set, enclosed, light);
     applyLens(this.view, { blur: 0.55, saturation: 0.16 });
   }
 

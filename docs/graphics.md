@@ -85,7 +85,10 @@ are loaded. The code lives in `renderers/depth/`.
   weather. `systems/standingArt.ts` and `systems/houseArt.ts` paint the surfaces.
 
 There are two quality levels. The full one adds shadows, glow, depth of field and
-denser plants. Machines that render without a graphics card get the light one. On
+denser plants. Machines that render without a graphics card get the light one:
+the explored world is drawn at half size, less often when drawing is slow, and the
+vignette and blurred framing are left out, because every layer of pixels there
+costs processor time. A battle stage is drawn once, so it stays sharp. On
 a local dev server, `game.html?depth=full` or `?depth=lite` forces a level. Where
 WebGL is missing the game falls back to the flat map and painted battle backdrop.
 Reduced motion stops the water, the drifting light and the camera glide.
