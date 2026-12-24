@@ -6,7 +6,7 @@ export interface PatchNotes {
 }
 
 export const PATCH_NOTES: PatchNotes = {
-  version: "1.3.0",
+  version: "2.0.0",
   title: "Living Cities and the Grand Coliseum",
   changes: [
     {
