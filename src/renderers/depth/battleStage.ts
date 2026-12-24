@@ -60,11 +60,14 @@ function scatter(index: number, salt: number): number {
   return (artNoise(index, salt, 1511) % 4096) / 4096;
 }
 
+const MOTES = 48;
+
 /** The lit 3D set behind a battle, with out-of-focus framing in front of the fighters. */
 export class BattleStage {
   private readonly world: Phaser.GameObjects.World3D;
   private readonly framing: Phaser.GameObjects.Image[] = [];
   private readonly shafts: Array<{ readonly mesh: Phaser.GameObjects.Mesh3D; readonly alpha: number }> = [];
+  private readonly motes: Phaser.GameObjects.Billboard3D[] = [];
   private water: Phaser.GameObjects.Mesh3D | null = null;
   private active: Phaser.GameObjects.Sprite | null = null;
   private time = 0;
@@ -106,6 +109,7 @@ export class BattleStage {
     this.time += delta / 1000;
     this.world.camera.setPosition(Math.sin(this.time * 0.23) * 0.22, CAMERA.y + Math.sin(this.time * 0.31) * 0.05, CAMERA.z);
     this.shafts.forEach(({ mesh, alpha }, index) => mesh.setAlpha(alpha * (0.78 + Math.sin(this.time * 0.6 + index * 1.7) * 0.22)));
+    this.driftMotes();
     this.water?.setTextureScroll(this.time * 0.012, this.time * 0.02);
     for (const [index, image] of this.framing.entries()) {
       if (image.name === "battle-framing") image.setAngle(Number(image.getData("rest")) + Math.sin(this.time * 0.8 + index * 2) * 1.1);
@@ -334,12 +338,23 @@ export class BattleStage {
 
   private addMotes(biome: BattleBiome, light: SceneLight): void {
     const ember = biome === "volcanic";
-    this.world.addParticles(0, 2.4, -2, getSoftTexture(this.scene, "glow"), {
-      maxParticles: 90, frequency: 130, lifespan: { min: 5000, max: 9000 }, speed: { min: 0.08, max: 0.4 },
-      zone: { x: 24, y: 5, z: 12 }, gravityY: ember ? 0.12 : 0.01, size: { start: 0.09, end: 0.05 }, scale: { min: 0.6, max: 2 },
-      tint: ember ? 0xff8a3c : biome === "tundra" ? 0xffffff : light.shaft, alpha: { start: 0.9, end: 0 },
-      blendMode: Phaser.BlendModes.ADD, glow: 0.4,
-    });
+    // Phaser's emitter draws from the shared random stream that decides battles, so these drift on their own.
+    const glow = getSoftTexture(this.scene, "glow");
+    const tint = ember ? 0xff8a3c : biome === "tundra" ? 0xffffff : light.shaft;
+    for (let index = 0; index < MOTES; index++) {
+      const size = 0.06 + scatter(index, 41) * 0.1;
+      this.motes.push(this.world.addBillboard(0, 0, 0, glow).setSize(size, size).setTint(tint)
+        .setLighting(false).setTransparent(true).setBlendMode(Phaser.BlendModes.ADD));
+    }
+    this.driftMotes();
+  }
+
+  private driftMotes(): void {
+    for (const [index, mote] of this.motes.entries()) {
+      const life = (this.time * (0.1 + scatter(index, 43) * 0.08) + scatter(index, 47)) % 1;
+      mote.setPosition((scatter(index, 53) - 0.5) * 24 + Math.sin(life * 6 + index) * 0.5, 0.2 + scatter(index, 59) * 4 + life * 1.2,
+        (scatter(index, 61) - 0.5) * 12 - 2).setAlpha(Math.sin(life * Math.PI) * 0.9);
+    }
   }
 
   /** Large dark shapes hugging the corners, magnified smoothly so they read as out of focus. */
