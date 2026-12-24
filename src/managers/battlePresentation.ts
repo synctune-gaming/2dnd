@@ -27,6 +27,8 @@ import { describeBattleCue, type BattleCue, type BattleCueTone, type BattleImpac
 import type { DamageInteraction } from "../data/damageTypes";
 import type { Element } from "../data/elements";
 import { getActionEffectColor } from "../systems/battleChoreography";
+import { getActionEffect, getActionEffectTiming, type ActionEffect, type ActionEffectSource, type ActionEffectTiming } from "../systems/actionEffects";
+import { ActionEffectRenderer } from "../renderers/actionEffects";
 import { BattleChoreographyRenderer } from "../renderers/battleChoreography";
 import { isLocalDev } from "../config";
 
@@ -60,6 +62,10 @@ export interface BattleActionPresentation {
   readonly successful?: boolean;
   readonly element?: Element;
   readonly ranged?: boolean;
+  /** Which move this is, so it gets its own animation. */
+  readonly effect?: ActionEffectSource;
+  /** Name shown on stage for the strongest moves. */
+  readonly title?: string;
 }
 
 export interface BattleActorPresentationBinding {
@@ -76,6 +82,9 @@ export class BattlePresentationDirector {
   private readonly actors: ActorAnimationDirector;
   private readonly impacts: BattleImpactRenderer;
   private readonly choreography: BattleChoreographyRenderer;
+  private readonly effects: ActionEffectRenderer;
+  /** Scene time at which the latest action reaches its target. */
+  private contactAt = 0;
   private readonly roles = new Map<BattleCombatantId, ActorAnimationRole>();
   private readonly sprites = new Map<
     BattleCombatantId,
@@ -95,6 +104,7 @@ export class BattlePresentationDirector {
     this.actors = new ActorAnimationDirector(scene);
     this.impacts = new BattleImpactRenderer(scene);
     this.choreography = new BattleChoreographyRenderer(scene);
+    this.effects = new ActionEffectRenderer(scene);
   }
 
   public registerActor(binding: BattleActorPresentationBinding): void {
@@ -120,13 +130,13 @@ export class BattlePresentationDirector {
       }
     }
     if (this.eventHistory.length > 0) {
-      return `${this.eventHistory.join(">")} | Impacts: ${this.impacts.activeCount} [${this.impacts.debugState}] | Trails: ${this.choreography.activeCount}`;
+      return `${this.eventHistory.join(">")} | Impacts: ${this.impacts.activeCount} [${this.impacts.debugState}] | Trails: ${this.choreography.activeCount} | Effects: ${this.effects.debugState}`;
     }
     return this.lastEvent === "idle" ? this.actors.state : this.lastEvent;
   }
 
   public get isBusy(): boolean {
-    return this.actors.isBusy || this.choreography.activeCount > 0
+    return this.actors.isBusy || this.choreography.activeCount > 0 || this.effects.activeCount > 0
       || (!isReducedMotionEnabled()
         && (this.transientTweens.size > 0 || this.transientTimers.size > 0 || this.impacts.activeCount > 0));
   }
@@ -149,9 +159,13 @@ export class BattlePresentationDirector {
       + (isReducedMotionEnabled() ? ":immediate" : ""),
     );
     this.playActionAudio(presentation);
-    const melee = presentation.kind === "attack" && presentation.ranged !== true;
-    this.actors.play(presentation.actorId, actorState, {
+    const effect = presentation.effect ? getActionEffect(presentation.effect) : undefined;
+    const melee = presentation.kind === "attack" ? presentation.ranged !== true : effect?.lunge === true;
+    const strikeMs = Math.round(resolveAnimationTiming("attack", false).durationMs * MELEE_CONTACT_FRACTION);
+    const timing = effect ? getActionEffectTiming(effect, strikeMs) : undefined;
+    this.actors.play(presentation.actorId, melee ? "attack" : actorState, {
       direction,
+      holdMs: timing && !melee ? timing.chargeMs + timing.travelMs + timing.impactMs / 2 - resolveAnimationTiming(actorState, false).durationMs : 0,
       reach: melee ? this.getMeleeReach(presentation) : 12,
       persistent: presentation.kind === "flee"
         && presentation.successful === true,
@@ -169,26 +183,13 @@ export class BattlePresentationDirector {
       return;
     }
 
-    const actor = this.getActorSprite(presentation.actorId);
-    if (actor) {
-      const bounds = actor.getBounds();
-      const kind = presentation.targets.some((target) => target.healing > 0) ? "heal"
-        : presentation.kind === "spell" || presentation.kind === "ability" ? "spell"
-          : presentation.ranged ? "ranged" : "melee";
-      this.choreography.show(presentation.actorId, kind, { x: bounds.centerX, y: bounds.centerY - 8 },
-        presentation.targets.flatMap((target) => {
-          const sprite = this.getActorSprite(target.targetId);
-          if (!sprite) return [];
-          const targetBounds = sprite.getBounds();
-          return [{ x: targetBounds.centerX, y: targetBounds.centerY - (target.hit ? 8 : 28) }];
-        }), kind === "heal" ? 0x98cba1 : getActionEffectColor(presentation.element));
-    }
+    if (!effect || presentation.kind === "attack") this.showTrail(presentation);
+    if (effect && timing) this.showEffect(presentation, effect, timing, direction);
     const react = (): void => this.presentReactions(presentation, direction);
     if (isReducedMotionEnabled()) react();
     else {
-      const contactDelay = melee
-        ? Math.round(resolveAnimationTiming("attack", false).durationMs * MELEE_CONTACT_FRACTION)
-        : presentation.kind === "spell" ? 140 : 105;
+      const contactDelay = timing ? timing.chargeMs + timing.travelMs : melee ? strikeMs : presentation.kind === "spell" ? 140 : 105;
+      this.contactAt = this.scene.time.now + contactDelay;
       const timer = this.scene.time.delayedCall(contactDelay, () => {
         this.transientTimers.delete(timer);
         react();
@@ -197,8 +198,44 @@ export class BattlePresentationDirector {
     }
   }
 
+  private showTrail(presentation: BattleActionPresentation): void {
+    const actor = this.getActorSprite(presentation.actorId);
+    if (!actor) return;
+    const bounds = actor.getBounds();
+    const kind = presentation.targets.some((target) => target.healing > 0) ? "heal"
+      : presentation.kind === "spell" || presentation.kind === "ability" ? "spell"
+        : presentation.ranged ? "ranged" : "melee";
+    this.choreography.show(presentation.actorId, kind, { x: bounds.centerX, y: bounds.centerY - 8 },
+      presentation.targets.flatMap((target) => {
+        const sprite = this.getActorSprite(target.targetId);
+        if (!sprite) return [];
+        const targetBounds = sprite.getBounds();
+        return [{ x: targetBounds.centerX, y: targetBounds.centerY - (target.hit ? 8 : 28) }];
+      }), kind === "heal" ? 0x98cba1 : getActionEffectColor(presentation.element));
+  }
+
+  private showEffect(presentation: BattleActionPresentation, effect: ActionEffect, timing: ActionEffectTiming, direction: -1 | 1): void {
+    const actor = this.getActorSprite(presentation.actorId);
+    if (!actor) return;
+    const bounds = actor.getBounds();
+    this.effects.show({
+      id: presentation.effect?.id ?? presentation.kind, effect, timing, direction, title: presentation.title,
+      from: { x: bounds.centerX + direction * bounds.width * 0.22, y: bounds.centerY }, feet: bounds.bottom - 4,
+      targets: presentation.targets.flatMap((target) => {
+        const sprite = this.getActorSprite(target.targetId);
+        if (!sprite) return [];
+        const box = sprite.getBounds();
+        return [{
+          x: box.centerX, y: box.centerY + box.height * 0.06 - (target.hit ? 0 : 34), floor: box.bottom - 4,
+          reach: Math.max(28, Math.min(74, box.width * 0.36)), hit: target.hit,
+        }];
+      }),
+    });
+  }
+
   private presentReactions(presentation: BattleActionPresentation, direction: -1 | 1): void {
-    let heavyHit = false;
+    const power = presentation.effect ? getActionEffect(presentation.effect)?.power ?? 1 : 1;
+    let heavyHit = power >= 3 && presentation.targets.some((target) => target.hit && target.damage > 0);
     for (const target of presentation.targets) {
       const critical = presentation.critical === true && target.damage > 0;
       if (target.damage > 0 && target.hit) {
@@ -218,7 +255,7 @@ export class BattlePresentationDirector {
     }
     if (heavyHit) rumble(presentation.critical ? "critical" : "hit");
     if (heavyHit && !isReducedMotionEnabled()) {
-      this.scene.cameras.main.shake(presentation.critical ? 160 : 110, presentation.critical ? 0.007 : 0.004);
+      this.scene.cameras.main.shake(presentation.critical || power === 4 ? 160 + power * 40 : 110, presentation.critical || power === 4 ? 0.007 : 0.004);
     }
   }
 
@@ -254,7 +291,7 @@ export class BattlePresentationDirector {
     if (this.faintedActors.has(actorId)) return;
     this.faintedActors.add(actorId);
     const timer = this.scene.time.delayedCall(
-      isReducedMotionEnabled() ? 0 : Math.max(180, delayMs),
+      isReducedMotionEnabled() ? 0 : Math.max(180, delayMs, this.contactAt - this.scene.time.now + 80),
       () => {
         this.transientTimers.delete(timer);
         this.recordEvent(
@@ -299,6 +336,7 @@ export class BattlePresentationDirector {
   public cleanup(): void {
     if (this.lastEvent === "clean") return;
     this.choreography.destroy();
+    this.effects.destroy();
     this.impacts.destroy();
     for (const [actorId, timer] of this.flashTimers) {
       timer.remove(false);

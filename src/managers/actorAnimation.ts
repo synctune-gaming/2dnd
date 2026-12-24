@@ -66,6 +66,8 @@ export interface ActorAnimationOptions {
   readonly restorePosition?: boolean;
   /** Horizontal distance an attack travels toward its target before returning. */
   readonly reach?: number;
+  /** Keeps the pose at least this long, for effects that outlast it. */
+  readonly holdMs?: number;
   readonly onComplete?: () => void;
 }
 
@@ -188,6 +190,7 @@ export class ActorAnimationDirector {
     this.applyTexture(record, state, options.frameIndex ?? 0);
 
     const timing = resolveAnimationTiming(state, isReducedMotionEnabled());
+    const holdMs = Math.max(timing.holdMs, options.holdMs ?? 0);
     const persistent = options.persistent === true
       || state === "faint"
       || state === "defend";
@@ -248,9 +251,9 @@ export class ActorAnimationDirector {
       options.reach ?? 30,
       () => {
         if (this.disposed || record.active !== active || active.lifecycle.status !== "pending") return;
-        if (timing.holdMs > 0) {
+        if (holdMs > 0) {
           active.timers.push(this.scene.time.delayedCall(
-            timing.holdMs,
+            holdMs,
             () => active.lifecycle.complete(),
           ));
         } else {
@@ -262,7 +265,7 @@ export class ActorAnimationDirector {
     else active.lifecycle.complete();
 
     active.timers.push(this.scene.time.delayedCall(
-      timing.totalMs + 120,
+      timing.delayMs + timing.durationMs + holdMs + 120,
       () => active.lifecycle.complete(),
     ));
     return true;

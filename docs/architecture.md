@@ -307,6 +307,8 @@ motion settles active actor presentations immediately.
 at most eight concurrent impacts, recovery timers and stale-callback guards.
 Strike, critical, spell, healing and guard silhouettes consume resolved outcomes
 only. Reduced motion retains the existing readable result cues without impacts.
+`systems/actionEffects.ts` maps each move to its recipe, `systems/effectMotifs.ts`
+draws it and `renderers/actionEffects.ts` owns at most four at once.
 
 ## Desktop shell
 

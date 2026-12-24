@@ -26,7 +26,10 @@ export const PATCH_NOTES: PatchNotes = {
     {
       heading: "Look and feel",
       items: [
-        "Cities have more depth, and the camera moves during talks and story scenes.",
+        "Exploration and battles now happen in a lit 3D world, with pixel heroes standing in it.",
+        "Heroes, townsfolk and monsters are redrawn with twice the detail.",
+        "Every spell, ability and monster move has its own animation, and the strongest take over the stage.",
+        "The camera moves during talks and story scenes.",
         "Controller shortcuts, button hints and vibration.",
       ],
     },

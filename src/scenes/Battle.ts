@@ -121,7 +121,8 @@ import type { PortraitVisual } from "../systems/portraitArt";
 import { createEnemyHudView, type BattleHudActionId, type BattleHudAlly } from "../systems/battleHud";
 import { BattlePartyManager } from "../managers/battleParty";
 import { BattleBodyTargetManager } from "../managers/battleBodyTarget";
-import { BattlePresentationDirector } from "../managers/battlePresentation";
+import { getActiveWeaponSprite } from "../systems/classes";
+import { BattlePresentationDirector, type BattleActionPresentation } from "../managers/battlePresentation";
 import { BattleTimingManager } from "../managers/battleTiming";
 import { BattleHeroDecisionManager } from "../managers/battleHeroDecision";
 import {
@@ -1700,6 +1701,8 @@ export class BattleScene extends Phaser.Scene {
       this.battlePresentation.presentAction({
         actorId: this.heroCombatant.id,
         kind: "ability",
+        effect: { type: "ability", id: abilityId },
+        title: ability.name,
         successful: result.mpUsed > 0 || result.hit,
         critical: result.critical,
         targets: [
@@ -2361,6 +2364,7 @@ export class BattleScene extends Phaser.Scene {
       this.battlePresentation.presentAction({
         actorId: this.heroCombatant.id,
         kind: "attack",
+        effect: { type: "weapon", id: getActiveWeaponSprite(this.player.appearanceId, this.player.equippedWeapon) },
         element: this.player.equippedWeapon?.element,
         ranged: getAttackRangeForWeapon(this.player.equippedWeapon) === "ranged",
         successful: true,
@@ -2436,6 +2440,7 @@ export class BattleScene extends Phaser.Scene {
         this.battlePresentation.presentAction({
           actorId: this.heroCombatant.id,
           kind: "attack",
+          effect: { type: "weapon", id: getActiveWeaponSprite(this.player.appearanceId, this.player.equippedOffHand) },
           successful: true,
           critical: offResult.critical,
           targets: [{
@@ -2652,6 +2657,8 @@ export class BattleScene extends Phaser.Scene {
       this.battlePresentation.presentAction({
         actorId: this.heroCombatant.id,
         kind: "spell",
+        effect: { type: "spell", id: spellId },
+        title: spell.name,
         element: spell.element,
         successful: result.mpUsed > 0,
         targets: [
@@ -3001,6 +3008,7 @@ export class BattleScene extends Phaser.Scene {
       this.battlePresentation.presentAction({
         actorId: combatant.id,
         kind: "attack",
+        effect: { type: "strike", id: combatant.monster.family },
         successful: true,
         critical: result.critical,
         targets: [{
@@ -3084,6 +3092,8 @@ export class BattleScene extends Phaser.Scene {
       this.battlePresentation.presentAction({
         actorId: combatant.id,
         kind: "ability",
+        effect: { type: "monster", id: ability.name },
+        title: ability.name,
         successful: true,
         targets: [{
           targetId: healTarget.id,
@@ -3100,6 +3110,8 @@ export class BattleScene extends Phaser.Scene {
       this.battlePresentation.presentAction({
         actorId: combatant.id,
         kind: "ability",
+        effect: { type: "monster", id: ability.name },
+        title: ability.name,
         successful: true,
         targets: [{
           targetId: partyTarget.id,
@@ -3732,12 +3744,22 @@ export class BattleScene extends Phaser.Scene {
     this.battlePresentation.presentAction({
       actorId: result.plan.actorId,
       kind: result.plan.kind,
+      ...this.describeResolvedEffect(result),
       successful: result.executed,
       ranged: result.plan.descriptor.range === "ranged",
       element: result.plan.kind === "spell" ? getSpell(result.plan.actionId ?? "")?.element
         : result.plan.kind === "ability" ? getAbility(result.plan.actionId ?? "")?.element : undefined,
       targets: result.targets,
     });
+  }
+
+  private describeResolvedEffect({ plan }: ResolvedBattleAction): Pick<BattleActionPresentation, "effect" | "title"> {
+    const id = plan.actionId ?? "";
+    if (plan.kind === "spell") return { effect: { type: "spell", id }, title: getSpell(id)?.name };
+    if (plan.kind === "ability") return { effect: { type: "ability", id }, title: getAbility(id)?.name };
+    if (plan.kind !== "attack") return {};
+    const state = this.partyActionSources.find((source) => source.combatant.id === plan.actorId)?.state;
+    return state ? { effect: { type: "weapon", id: getActiveWeaponSprite(state.appearanceId, state.equippedWeapon) } } : {};
   }
 
   private applyPartyDamageToEnemy(

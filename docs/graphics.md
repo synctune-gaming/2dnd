@@ -38,6 +38,15 @@ anatomy, shaded contours, real idle/action/faint frames and richer boss forms.
 Hydras retain five separately aimable heads; the part IDs, defenses and shared
 HP rules do not change.
 
+Figures and creatures are drawn on a `SculptSurface` (`systems/sculptArt.ts`):
+shapes are given in drawing units, lit as rounded forms with hue-shifted tones
+and a selective outline, then stored at twice the density or more.
+`createPixelTexture` takes that density so sprite sizes, hit areas and scales
+stay the same, and adds a `DENSE_FRAME` in real pixels for 3D billboards.
+`humanoidHead.ts` and `humanoidGear.ts` paint faces, hair, headwear and held
+equipment; `monsterBodies.ts` holds one anatomy per creature family. Party
+members use the `side` facing in battle so they look at their enemies.
+
 Actor directors switch explicit frames and own movement, reactions, trails and
 cleanup. Blade arcs, arrows, elemental spell travel and healing effects consume
 resolved scalar outcomes only. Reduced motion removes travel and settles poses
@@ -170,6 +179,24 @@ number with an optional caption (CRITICAL!, WEAK!, RESIST, IMMUNE). Cues stack
 per actor, a brief white hit flash marks damage, and crits or heavy hits on the
 party shake the camera. Reduced motion shows cues statically and skips flash and
 shake; high contrast skips the flash.
+
+### One animation per move
+
+`systems/actionEffects.ts` gives every spell, class ability, monster ability,
+weapon type and creature family its own recipe: how it travels, what lands (up
+to two layers), palette, piece count and power. `systems/effectMotifs.ts` draws
+those motifs through a small `EffectBrush`, from coordinates and time only, so
+gameplay dice are never touched. `renderers/actionEffects.ts` plays a recipe on
+two Graphics objects with one tween: gathering light, flight, impact. Physical
+abilities set `lunge`, so the actor runs in and hits on the melee contact frame.
+
+Power 1 and 2 are quick. Power 3 and 4 also show the move's name, slowly dim the
+stage, throw pixel confetti and shake the camera; no move lasts two seconds.
+Damage numbers, reactions and fainting wait for contact. High contrast draws in
+white and black without dimming, and reduced motion skips effects entirely.
+
+A new move needs a recipe: `tests/actionEffects.test.ts` fails when a move has
+none, or when two moves would look the same.
 
 ## Dialogue portraits
 
