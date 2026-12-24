@@ -222,6 +222,18 @@ export function paintFadingRule(graphics: Phaser.GameObjects.Graphics, x: number
   graphics.fillGradientStyle(color, color, color, color, 0.85, 0, 0.85, 0).fillRect(x + strong, y, width - strong, 1);
 }
 
+/** Scene-owned text alternative for something drawn on the canvas; the owner updates and removes it. */
+export function createHiddenSummary(id: string): HTMLDivElement {
+  const summary = document.createElement("div");
+  summary.id = id;
+  summary.setAttribute("role", "img");
+  summary.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap";
+  const host = document.getElementById("game-inner");
+  if (!host) throw new Error(`[ui] The game container is unavailable for ${id}.`);
+  host.append(summary);
+  return summary;
+}
+
 /** Scene-owned polite status region; the owner removes it when its modal closes. */
 export function createStatusAnnouncer(id: string): HTMLDivElement {
   const region = document.createElement("div");

@@ -60,7 +60,8 @@ deterministic and leave map tiles unchanged. Minimap tests exclude optional
 loot while permitting explicit story guidance. `cityInteriors.test.ts` checks
 blocked shop facades and reachable doors; `cityAnimals.test.ts` protects animal
 spawns. `citySigns.test.ts` checks distinct, readable emblems, town styles and
-explored-only accessible descriptions.
+service descriptions. `townMap.test.ts` draws every street and finds the street
+outside every room.
 
 `randomCampaign.test.ts` builds every story phase from many seeds and checks that
 each campaign is consistent, repeatable and survives a save.
@@ -181,7 +182,7 @@ selection, and clicking another visible command cannot spend an action.
 Use `data-battle-commands-enabled="true"` for command-readiness waits; visibility
 alone also covers pending target selection.
 
-`city-presentation.spec.ts` also checks minimap pins at 100%/125%/150%
+`city-presentation.spec.ts` also checks the town map at 100%/125%/150%
 text, solid facades and walk-through floors, Night doorway and clerk rejection,
 safe exits, 24-hour primary/district inns, retained clerks after paid rest, and
 ordinary unmarked discoveries that remain claimable.

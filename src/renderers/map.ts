@@ -29,11 +29,9 @@ import { WeatherType, WEATHER_TINT, type WeatherState } from "../systems/weather
 import { isReducedMotionEnabled } from "../systems/accessibility";
 import { getWalkthroughRugTiles } from "../systems/citySurface";
 import { renderCitySigns } from "./citySigns";
-import { getMinimapBounds } from "../systems/minimap";
 import type { PlayerState } from "../systems/player";
 import type { CityRenderer } from "./city";
 import { TILE_SIZE } from "../config";
-import type { LayoutRect } from "../systems/layout";
 import { getOrCreateCityTerrainTexture, getOrCreateTerrainTexture, getDungeonArtGround } from "./terrainTextures";
 import { InteriorRenderer } from "./interior";
 import { getInteriorPropTexture } from "./interiorTextures";
@@ -224,7 +222,7 @@ export class MapRenderer {
     this.insideRoom = false;
     this.sheltered = false;
     this.themeLight = 0xffffff;
-    this.labels.clear(player.position.inCity ? this.getMinimapBounds(player) : null);
+    this.labels.clear();
     // Clear old tile sprites
     for (const row of this.tileSprites) {
       for (const sprite of row) sprite.destroy();
@@ -290,12 +288,6 @@ export class MapRenderer {
     }
   }
 
-  private getMinimapBounds(player: PlayerState): LayoutRect {
-    return getMinimapBounds({
-      x: 0, y: 0, width: this.scene.cameras.main.width, height: this.scene.cameras.main.height,
-    }, player.position.x, player.position.y);
-  }
-
   /**
    * Update tile sprites for newly revealed tiles without full re-render.
    */
@@ -306,7 +298,6 @@ export class MapRenderer {
     if (player.position.inDungeon) {
       this.revealDungeonTiles(player, isExplored);
     } else if (player.position.inCity) {
-      this.labels.avoid(this.getMinimapBounds(player));
       this.revealCityTiles(player, isExplored);
       this.cityDepth.update(player.position.x, player.position.y);
     } else {

@@ -213,9 +213,11 @@ See [Timed battle decisions](battle-timing.md) for reload and control details.
 
 ## Exploration
 
-The HUD shows a north-up local minimap with known doors, stairs and landmarks.
-In towns it pins shops, homes, libraries and temples with the same pictures as
-their signs; pins on the rim point to places farther away.
+Outside towns, the HUD shows a north-up local minimap with known doors, stairs
+and landmarks. In towns, open the map instead (M, or the left bumper on a gamepad): it
+draws the whole street and marks you, the ways out, and the shops, homes,
+libraries and temples with the same pictures as their signs. Inside a building
+it shows the street outside. Choose another district there to go to it.
 Unexplored terrain and hidden markers stay concealed. Enter building doors
 with the normal interact action, explore furnished shop rooms, libraries and
 guesthouses, and search offered sacks and pantries for small one-time supplies.

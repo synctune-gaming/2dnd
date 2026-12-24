@@ -83,9 +83,9 @@ negotiations and crafting discovery. Room visibility is derived rather than
 adding redundant persistent fog keys. See [Graphics](graphics.md).
 `systems/cityServices.ts` resolves real service doorways and shared Night
 closure, with inns open all day and no special shipwright bypass. Exterior
-signs (`systems/citySigns.ts`) and minimap pins share the pictures in
-`systems/cityEmblems.ts` and persist independently of proximity; the accessible
-minimap describes explored services. Indoor clerks use
+signs (`systems/citySigns.ts`) and town map pins share the pictures in
+`systems/cityEmblems.ts` and persist independently of proximity; the town map's
+text description lists the services. Indoor clerks use
 canonical or deterministic `npcVisuals.ts` descriptors, and inn rest respawns
 the current room's clerk. Shop facades have blocked footprints and real doors;
 independent walk-through floors remain freely traversable. `citySurface.ts`

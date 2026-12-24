@@ -270,9 +270,9 @@ building. `systems/citySigns.ts` gives each building tradition its own board,
 wood, fittings and trim, such as round shields in the arena town or snow-capped
 gables in the north, and each town keeps one paint color. The pictures live in
 `systems/cityEmblems.ts` as flat convex shapes, which the 3D sign, the flat map
-and the minimap all draw. Signs are scenery, not entrances or interaction
-targets. The accessible minimap describes explored services by category, name
-and location.
+and the town map all draw. Signs are scenery, not entrances or interaction
+targets. The town map has a text description that lists services by category,
+name and location.
 
 Use the existing interact control on a building door to enter its room.
 Move around counters, stock shelves, reading tables, beds and hearths. Interact
@@ -374,14 +374,17 @@ motion removes animated life immediately and nothing respawns until it is off.
 
 ## Exploration HUD and trade menus
 
-The exploration HUD includes a north-up, circular local minimap. It follows the
-hero, moves away from the upper-right map edge when needed, and marks known
-doors, stairs and landmarks, not ordinary loot or optional books. In towns,
-roofs are colored in and pins show shops, homes, libraries and temples; anything
-but a home that lies outside the map waits on its rim, in the right direction.
-Fogged terrain
+The exploration HUD includes a square, north-up local minimap that fills its
+frame. It follows the hero, stops at the edge of the map, moves away from the
+upper-right corner when needed, and marks known doors, stairs and landmarks, not
+ordinary loot or optional books. Fogged terrain
 and markers are absent from its output. Its accessible description exposes the same known information
 without announcing every movement step. Menus and dialogue hide the minimap.
+
+Towns have no minimap. The map screen there (`renderers/townMap.ts`, planned by
+`systems/townMap.ts`) draws the whole street with its roofs, pins, exits, a key
+and buttons for the other districts. In a room it shows the street outside, with
+the hero at that building's door.
 
 A party card takes the top corner the minimap leaves free. It lists the hero and
 active companions with level, HP (green, amber when wounded, red when critical)

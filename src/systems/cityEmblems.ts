@@ -38,7 +38,7 @@ const horseshoe = Array.from({ length: 8 }, (_value, part) => {
   return shape(STEEL, at(from, 0.5), at(from, 0.88), at(to, 0.88), at(to, 0.5));
 });
 
-/** One picture per trade, carved on shop signs and drawn on the minimap. */
+/** One picture per trade, carved on shop signs and drawn on the town map. */
 export const CITY_EMBLEMS: Readonly<Record<EmblemId, readonly EmblemShape[]>> = {
   weapon: [...SWORD.map((part) => turned(part, 0.7)), ...SWORD.map((part) => turned(part, -0.7))],
   armor: [

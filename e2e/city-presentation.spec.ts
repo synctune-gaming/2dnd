@@ -45,11 +45,8 @@ async function capture(page: Page, name: string): Promise<void> {
   await test.info().attach(name, { path, contentType: "image/png" });
 }
 
-const readPins = (page: Page): Promise<string[]> => page.locator("#game-container canvas").evaluate((canvas) =>
-  (JSON.parse((canvas as HTMLElement).dataset.explorationMinimap ?? "{\"pins\":[]}") as { pins: string[] }).pins);
-
 for (const textScale of [1, 1.25, 1.5] as const) {
-  test(`the minimap points to every shop of the district at ${textScale * 100}% text`, async ({ page }) => {
+  test(`a town has no minimap and its map shows every shop at ${textScale * 100}% text`, async ({ page }) => {
     const errors = minigameBrowserErrors(page);
     await page.goto("game.html", { waitUntil: "domcontentloaded" });
     const fixture = minigameFixture("willowdaleRange");
@@ -57,22 +54,20 @@ for (const textScale of [1, 1.25, 1.5] as const) {
     fixture.player.progression.seenCutsceneIds = [...CUTSCENE_IDS];
     Object.assign(fixture.player.position, { x: 10, y: 13 });
     await seedMinigamePage(page, fixture, "keyboard", { textScale, highContrast: textScale === 1.5 });
-    await expect.poll(() => readPins(page)).toEqual([...new Set(city.shops.map(getCityServiceId))].sort());
-    await expect(page.locator("#exploration-minimap-summary"))
-      .toHaveAttribute("aria-label", /WEAPONS:.*ARMOR:.*GENERAL:.*INN 24H:.*MOUNTS:/);
+    await expect(page.locator("#exploration-party-summary")).not.toHaveAttribute("hidden", "");
+    await expect(page.locator("#exploration-minimap-summary")).toHaveAttribute("hidden", "");
+    await pressGameKey(page, "M");
+    await expect(page.locator("#town-map-summary"))
+      .toHaveAttribute("aria-label", /map of Willowdale.*WEAPONS:.*ARMOR:.*GENERAL:.*INN 24H:.*MOUNTS:/);
+    const readIds = async (): Promise<string[]> =>
+      (await readLayoutReport(page)).groups["city-map"]?.items.map(({ id }) => id) ?? [];
+    await expect.poll(readIds).toEqual(expect.arrayContaining([
+      "city-map-street", "city-map-key-you", ...city.shops.map((shop) => `city-map-key-${getCityServiceId(shop)}`),
+    ]));
     await expectCleanLayout(page);
-    await capture(page, `town-minimap-${textScale * 100}`);
-    if (textScale === 1.5) {
-      await stepGameTile(page, "D", 11, 13);
-      for (let y = 12; y >= 5; y--) await stepGameTile(page, "W", 11, y);
-      for (let x = 12; x <= 16; x++) await stepGameTile(page, "D", x, 5);
-      await stepGameTile(page, "W", 16, 4);
-      await expect.poll(async () => (await readLayoutReport(page))
-        .groups["exploration-minimap"]!.items.find(({ id }) => id === "minimap-panel")?.bounds.x).toBe(8);
-      await expectCleanLayout(page);
-      expect(await readPins(page)).toContain("weapon");
-      await capture(page, "relocated-minimap-150");
-    }
+    await capture(page, `town-map-${textScale * 100}`);
+    await pressGameKey(page, "M");
+    await expect(page.locator("#town-map-summary")).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 }
@@ -194,12 +189,12 @@ for (const [cityId, district] of [["willowdale_city", 0], ["tidehaven_city", 1]]
     await expectCleanLayout(page);
     await capture(page, `${cityId}-${district}-clerk-after-rest`);
     await tapLayoutItem(page, "city-shopkeeper");
-    await expect(page.locator("#exploration-minimap-summary")).toHaveAttribute("hidden", "");
+    await expect(page.locator("#exploration-party-summary")).toHaveAttribute("hidden", "");
     expect(errors).toEqual([]);
   });
 }
 
-test("optional room discoveries have no minimap marker or automatic search hint", async ({ page }) => {
+test("optional room discoveries have no map marker or automatic search hint", async ({ page }) => {
   const errors = minigameBrowserErrors(page);
   const city = getCity("willowdale_city")!;
   const index = Array.from({ length: getCityChunkCount(city) }, (_, i) => i)
@@ -211,8 +206,11 @@ test("optional room discoveries have no minimap marker or automatic search hint"
   Object.assign(fixture.player.position, { cityChunkIndex: index, x: coins.x - 1, y: coins.y });
   await page.goto("game.html", { waitUntil: "domcontentloaded" });
   await seedMinigamePage(page, fixture, "touch", { textScale: 1.5 });
-  await expect(page.locator("#exploration-minimap-summary")).not.toHaveAttribute("aria-label", /book|supplies|treasure/);
   await expect(page.locator("#debug-state")).not.toContainText(coins.label);
+  await pressGameKey(page, "M");
+  await expect(page.locator("#town-map-summary")).toHaveAttribute("aria-label", /You are inside/);
+  await expect(page.locator("#town-map-summary")).not.toHaveAttribute("aria-label", /book|supplies|treasure/);
+  await pressGameKey(page, "M");
   await expectCleanLayout(page);
   await capture(page, "unmarked-interior-discoveries");
   await tapLayoutItem(page, coins.id);

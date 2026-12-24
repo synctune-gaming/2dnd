@@ -8,7 +8,7 @@ import {
   type PartyCardMember, type PartyCardRow, type PartyCardTextSize,
 } from "../systems/partyCard";
 import { getScaledBounds } from "../managers/layout";
-import { createOverlayContainer, paintBar, paintPanel } from "../utils/ui";
+import { createHiddenSummary, createOverlayContainer, paintBar, paintPanel } from "../utils/ui";
 
 const TONE_COLORS: Record<PartyCardRow["tone"], number> = {
   healthy: 0x6cc46a, wounded: 0xe0b84a, critical: 0xe06a5a, down: 0x6b6b6b,
@@ -20,7 +20,7 @@ const OBSCURED_ALPHA = 0.28;
 
 export interface PartyCardState {
   player: PlayerState;
-  minimap: LayoutRect;
+  minimap: LayoutRect | null;
   timeLabel: string;
 }
 
@@ -70,14 +70,8 @@ export class PartyCardRenderer {
     this.time = this.scene.add.text(0, 0, "", { ...TEXT_STYLE, fontSize: "9px", color: "#c9d4dc" })
       .setData("layoutId", "party-card-time");
     this.group.add([this.panel, this.gold, this.time]);
-    this.summary = document.createElement("div");
-    this.summary.id = "exploration-party-summary";
-    this.summary.setAttribute("role", "img");
+    this.summary = createHiddenSummary("exploration-party-summary");
     this.summary.hidden = true;
-    this.summary.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap";
-    const host = document.getElementById("game-inner");
-    if (!host) throw new Error("[partyCard] Game container is unavailable.");
-    host.append(this.summary);
   }
 
   setVisible(visible: boolean): void {

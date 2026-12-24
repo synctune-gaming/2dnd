@@ -302,7 +302,7 @@ headless mode; native release gates belong on isolated CI/virtual displays.
   share canonical city palettes/textures; bosses use monster-family art.
 - City services share `systems/cityServices.ts` hours and real doorway checks:
   Night closes every non-inn service, including shipwright work; inns stay open.
-  Keep exterior signs, minimap pins (both from `cityEmblems.ts`; new services
+  Keep exterior signs, town map pins (both from `cityEmblems.ts`; new services
   need an emblem) and accessible service descriptions,
   retain clerks after inn rest, and
   derive non-interactive rugs for walk-through floors without changing tiles.

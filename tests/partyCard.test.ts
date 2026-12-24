@@ -37,6 +37,7 @@ describe("exploration party card", () => {
     const right = { x: 512, y: 8, width: 120, height: 124 };
     const left = { x: 8, y: 8, width: 120, height: 124 };
     expect(layoutPartyCard(viewport, right, metrics(1)).bounds.x).toBe(8);
+    expect(layoutPartyCard(viewport, null, metrics(1)).bounds.x).toBe(8);
     const moved = layoutPartyCard(viewport, left, metrics(4)).bounds;
     expect(moved.x).toBe(640 - PARTY_CARD_WIDTH - 8);
     expect(moved.x).toBeGreaterThan(left.x + left.width);

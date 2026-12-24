@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { CITIES, getCityChunk, getCityChunkCount } from "../src/data/cities";
 import { Terrain } from "../src/data/mapTypes";
 import { CITY_EMBLEMS, type EmblemId } from "../src/systems/cityEmblems";
-import { getCityServiceId, getVisibleCityServiceDescriptions } from "../src/systems/cityServices";
+import { getCityServiceId, getCityServiceDescriptions } from "../src/systems/cityServices";
 import { createSignArt, getSignKey, type SignMount } from "../src/systems/citySigns";
 import { getCityGround } from "../src/systems/cityThemes";
 import { createPropModel, getPropModelKey } from "../src/systems/propModels";
@@ -64,10 +64,10 @@ describe("town signs", () => {
     expect(new Set(boards).size).toBe(boards.length);
   });
 
-  it("describes only explored services for the accessible minimap", () => {
+  it("describes services for the accessible town map", () => {
     const shops = CITIES.find((city) => city.id === "willowdale_city")!.shops;
     const selected = shops[0]!;
-    expect(getVisibleCityServiceDescriptions(shops, (x, y) => x === selected.x && y === selected.y)).toEqual([
+    expect(getCityServiceDescriptions([selected])).toEqual([
       `WEAPONS: ${selected.name} at tile ${selected.x + 1}, ${selected.y + 1}`,
     ]);
   });

@@ -38,7 +38,7 @@ export const PATCH_NOTES: PatchNotes = {
       items: [
         "Furniture, chests, wells, stalls and towns on the world map are solid 3D objects.",
         "All land you can see counts as discovered, and the camera stops before a town's gate.",
-        "Shops hang carved signs in their town's style, and the minimap pins shops and homes.",
+        "Shops hang carved signs in their town's style, and a town's map shows its shops and homes.",
         "Menus, dialogs and dice are drawn at your screen's full sharpness.",
       ],
     },

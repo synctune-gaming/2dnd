@@ -2,7 +2,7 @@ import * as Phaser from "phaser";
 import { TILE_SIZE } from "../config";
 import { MAP_HEIGHT, MAP_WIDTH } from "../data/mapTypes";
 import { getScaledBounds, subscribeOverlayReflow } from "../managers/layout";
-import { layoutAnchoredLabels, type LayoutRect } from "../systems/layout";
+import { layoutAnchoredLabels } from "../systems/layout";
 import { createOverlayContainer } from "../utils/ui";
 import type { WorldView } from "./depth/worldView";
 
@@ -12,7 +12,6 @@ export class MapLabels {
   private rows: Array<{
     object: Phaser.GameObjects.Text; id: string; x: number; y: number; maxWidth: number;
   }> = [];
-  private obstructions: readonly LayoutRect[] = [];
 
   constructor(private readonly scene: Phaser.Scene, private readonly getWorld: () => WorldView | null) {}
 
@@ -20,17 +19,10 @@ export class MapLabels {
     return this.rows.some((row) => row.id === id);
   }
 
-  clear(obstruction: LayoutRect | null): void {
+  clear(): void {
     this.layer?.destroy(true);
     this.layer = null;
     this.rows = [];
-    this.obstructions = obstruction ? [obstruction] : [];
-  }
-
-  avoid(obstruction: LayoutRect): void {
-    if (obstruction.x === this.obstructions[0]?.x) return;
-    this.obstructions = [obstruction];
-    this.reflow();
   }
 
   add(object: Phaser.GameObjects.Text, id: string, maxWidth = 160): void {
@@ -66,7 +58,7 @@ export class MapLabels {
     const visible = rows.filter(({ shown }) => shown);
     const layout = layoutAnchoredLabels(visible.map(({ object, id }) => ({
       id, bounds: getScaledBounds(object),
-    })), viewport, 4, this.obstructions);
+    })), viewport);
     layout.forEach((item, index) => {
       const { object } = visible[index]!;
       const bounds = getScaledBounds(object);

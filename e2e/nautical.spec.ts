@@ -69,10 +69,10 @@ async function createCampaign(page: Page): Promise<void> {
   await clickLayoutItem(page, "appearance-randomize");
   await clickLayoutItem(page, "appearance-start");
   await drainCutscenes(page);
-  if ((await page.locator("#debug-state").textContent())?.includes("[TUTORIAL")) {
-    for (let step = 0; step < 5; step += 1) await holdKey(page, "Space");
-  }
-  await waitForState(page, "OVERWORLD");
+  // The tutorial opens a moment after the world does.
+  await waitForState(page, "[TUTORIAL");
+  await holdKey(page, "Escape");
+  await expect(page.locator("#debug-state")).not.toContainText("[TUTORIAL");
 }
 
 test("sails, enters Tidehaven, opens the world map, and reloads at sea", async ({

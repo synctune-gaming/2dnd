@@ -80,11 +80,11 @@ export interface PartyCardLayout {
  * Sizes the card from measured text so supported text scales never collide, and
  * sits in the top corner the minimap does not use so both panels stay readable.
  */
-export function layoutPartyCard(viewport: LayoutRect, minimap: LayoutRect, metrics: PartyCardMetrics): PartyCardLayout {
+export function layoutPartyCard(viewport: LayoutRect, minimap: LayoutRect | null, metrics: PartyCardMetrics): PartyCardLayout {
   if (metrics.rows.length < 1) throw new RangeError("[partyCard] The party card needs at least one member.");
   const rowWidth = Math.max(...metrics.rows.map(({ name, hp }) => name.width + hp.width + COLUMN_GAP));
   const footerWidth = metrics.gold.width + metrics.time.width + COLUMN_GAP;
-  const maxWidth = Math.max(PARTY_CARD_WIDTH, viewport.width - minimap.width - MARGIN * 3);
+  const maxWidth = Math.max(PARTY_CARD_WIDTH, viewport.width - (minimap ? minimap.width + MARGIN : 0) - MARGIN * 2);
   const width = Math.min(maxWidth, Math.ceil(Math.max(PARTY_CARD_WIDTH, rowWidth + PAD * 2, footerWidth + PAD * 2)));
   let y = viewport.y + MARGIN + HEADER_HEIGHT;
   const rows = metrics.rows.map(({ name, hp }) => {
@@ -95,8 +95,8 @@ export function layoutPartyCard(viewport: LayoutRect, minimap: LayoutRect, metri
   });
   const footerY = y + FOOTER_GAP;
   const height = Math.ceil(footerY + Math.max(metrics.gold.height, metrics.time.height) + FOOTER_PAD - viewport.y - MARGIN);
-  const minimapOnRight = minimap.x + minimap.width / 2 > viewport.x + viewport.width / 2;
-  const x = minimapOnRight ? viewport.x + MARGIN : viewport.x + viewport.width - width - MARGIN;
+  const leftIsFree = !minimap || minimap.x + minimap.width / 2 > viewport.x + viewport.width / 2;
+  const x = leftIsFree ? viewport.x + MARGIN : viewport.x + viewport.width - width - MARGIN;
   return { bounds: { x, y: viewport.y + MARGIN, width, height }, rows, footerY };
 }
 
