@@ -5,7 +5,7 @@ import { formatControlPrompt, inputPromptSource } from "../systems/input";
 import type { DiceRollCategory } from "../systems/dicePresentation";
 import { BATTLE_SIDEBAR_WIDTH } from "../systems/layout";
 import { BATTLE_DEPTH } from "../renderers/battleDepth";
-import { createOverlayContainer, createPanelGraphics, createStatusAnnouncer, setOverlayViewport } from "../utils/ui";
+import { createOverlayContainer, createPanelGraphics, createStatusAnnouncer, paintPanel, setOverlayViewport } from "../utils/ui";
 import { getScaledBounds, subscribeOverlayReflow, syncInteractiveHitArea } from "./layout";
 
 interface BattleLogCallbacks {
@@ -213,10 +213,7 @@ export class BattleLogManager {
     const lines = this.noticeText.getWrappedText(state.text);
     this.noticeText.setText(lines.slice(0, 4).join("\n")).setPosition(22, 65);
     const height = this.noticeText.displayHeight + 18;
-    const contrast = getAccessibilityPreferences().highContrast;
-    this.noticeBackground.clear().fillStyle(contrast ? 0x000000 : 0x14262c, 0.94)
-      .fillRect(12, 57, width, height).fillStyle(0xc6aa69).fillRect(12, 57, 2, height)
-      .lineStyle(1, contrast ? 0xffffff : 0x6a8278, 0.8).lineBetween(14, 57 + height, 12 + width, 57 + height);
+    paintPanel(this.noticeBackground.clear(), 12, 57, width, height);
     setOverlayViewport(this.scene, "battle-action-notice", { x: 12, y: 53, width, height: height + 8 });
   }
 

@@ -22,6 +22,8 @@ import {
   initDebugCommandInput,
   isLocalDev,
 } from "./config";
+import { installSharpDisplay } from "./renderers/sharpDisplay";
+import { installTextPlates } from "./renderers/textPlates";
 import { SemanticInputRuntime } from "./managers/input";
 import { getInputPromptSource, inputPromptSource } from "./systems/input";
 
@@ -51,9 +53,12 @@ const config: Phaser.Types.Core.GameConfig = {
   ],
 };
 
+installTextPlates();
 const game = new Phaser.Game(config);
 const semanticInput = new SemanticInputRuntime(game);
 semanticInput.start();
+let disposeSharpDisplay: (() => void) | undefined;
+game.events.once(Phaser.Core.Events.READY, () => { disposeSharpDisplay = installSharpDisplay(game); });
 let disposeDesktopListener: (() => void) | undefined;
 const formatRendererError = (value: unknown): string => {
   if (value instanceof Error) return value.stack ?? value.message;
@@ -75,6 +80,7 @@ window.addEventListener("beforeunload", () => {
   window.removeEventListener("error", handleRendererError);
   window.removeEventListener("unhandledrejection", handleRendererRejection);
   disposeDesktopListener?.();
+  disposeSharpDisplay?.();
   semanticInput.destroy();
 }, { once: true });
 

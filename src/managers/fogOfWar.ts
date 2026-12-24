@@ -10,6 +10,7 @@ import {
 import type { CityData } from "../data/map";
 import type { PlayerState } from "../systems/player";
 import { getSeaZoneAt } from "../data/nautical";
+import { getTilesInView } from "../systems/worldShot";
 import { seaFogKey } from "../systems/nautical";
 
 export class FogOfWar {
@@ -73,6 +74,15 @@ export class FogOfWar {
           this.exploredTiles[this.exploredKey(nx, ny, player)] = true;
         }
       }
+    }
+  }
+
+  /** Whatever the camera shows counts as discovered. */
+  revealView(player: PlayerState): void {
+    if (this.isBuildingInterior(player)) return;
+    const { x, y, inDungeon, inCity } = player.position;
+    for (const tile of getTilesInView(inDungeon ? "dungeon" : inCity ? "city" : "world", x, y)) {
+      this.exploredTiles[this.exploredKey(tile.x, tile.y, player)] = true;
     }
   }
 

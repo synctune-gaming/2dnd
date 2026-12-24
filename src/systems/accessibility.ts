@@ -1,5 +1,6 @@
 import type * as Phaser from "phaser";
 import { debugLog } from "../config";
+import { getDisplayDensity } from "./displayDensity";
 import { getGameTextStyle } from "./uiTheme";
 
 export const GAME_PREFERENCES_STORAGE_KEY = "2dnd_preferences";
@@ -484,6 +485,8 @@ function applyTextPresentation(
   if (Number.parseFloat(String(text.style.fontSize)) !== fontSize) {
     text.setFontSize(fontSize);
   }
+  const density = getDisplayDensity();
+  if ((text.style.resolution || 1) !== density) text.setResolution(density);
   const maxWidth = text.getData("accessibilityMaxWidth");
   if (typeof maxWidth === "number" && maxWidth > 0) {
     const scale = Math.min(1, maxWidth / text.width);

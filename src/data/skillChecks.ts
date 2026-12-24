@@ -178,7 +178,7 @@ export const EXPLORATION_EVENTS: ExplorationEventDefinition[] = [
     successText: "You notice a hidden trail and recover an abandoned purse.",
     failureText: "The undergrowth looks ordinary, and the trail stays hidden.",
     successGold: 20,
-    revealRadius: 4,
+    revealRadius: 10,
   },
   {
     id: "buriedCache",
@@ -212,6 +212,6 @@ export const EXPLORATION_EVENTS: ExplorationEventDefinition[] = [
     successText: "Scrape marks reveal a concealed passage and forgotten coins.",
     failureText: "The stonework gives up none of its secrets.",
     successGold: 30,
-    revealRadius: 5,
+    revealRadius: 12,
   },
 ];

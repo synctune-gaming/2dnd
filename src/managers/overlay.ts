@@ -82,6 +82,7 @@ import {
   createDimGraphics,
   createOverlayContainer,
   createPanelGraphics,
+  paintPanel,
 } from "../utils/ui";
 import { createBattleTimingSettingsOverlay } from "./battleTimingSettings";
 import { getScaledBounds, subscribeOverlayReflow, syncInteractiveHitArea } from "./layout";
@@ -1478,10 +1479,7 @@ export class OverlayManager {
     const boxY = (MAP_HEIGHT * TILE_SIZE - boxH) / 2;
 
     const bg = this.scene.add.graphics();
-    bg.fillStyle(UI_COLORS.panel, 0.94);
-    bg.fillRoundedRect(boxX, boxY, boxW, boxH, 8);
-    bg.lineStyle(2, 0xc0a060, 1);
-    bg.strokeRoundedRect(boxX, boxY, boxW, boxH, 8);
+    paintPanel(bg, boxX, boxY, boxW, boxH, 0.96, 0xc0a060);
     container.add(bg);
 
     const prompt = this.scene.add.text(boxX + boxW / 2, boxY + 10, `Rest at the inn for ${innCost}g?`, {
@@ -1618,10 +1616,7 @@ export class OverlayManager {
     const py = (h - panelH) / 2;
 
     const bg = this.scene.add.graphics();
-    bg.fillStyle(UI_COLORS.panel, 0.94);
-    bg.fillRoundedRect(px, py, panelW, panelH, 8);
-    bg.lineStyle(2, 0xffd700, 1);
-    bg.strokeRoundedRect(px, py, panelW, panelH, 8);
+    paintPanel(bg, px, py, panelW, panelH, 0.96, 0xffd700);
     container.add(bg);
 
     const title = this.scene.add.text(px + panelW / 2, py + 10, "🗺 Travel to...", {
@@ -1744,10 +1739,7 @@ export class OverlayManager {
     const boxY = (MAP_HEIGHT * TILE_SIZE - boxH) / 2;
 
     const bg = this.scene.add.graphics();
-    bg.fillStyle(UI_COLORS.panel, 0.94);
-    bg.fillRoundedRect(boxX, boxY, boxW, boxH, 8);
-    bg.lineStyle(2, 0xc0a060, 1);
-    bg.strokeRoundedRect(boxX, boxY, boxW, boxH, 8);
+    paintPanel(bg, boxX, boxY, boxW, boxH, 0.96, 0xc0a060);
     container.add(bg);
 
     const bankTitle = this.scene.add.text(boxX + boxW / 2, boxY + 12, "🏦 Bank", {
@@ -1961,18 +1953,11 @@ export class OverlayManager {
       const boxH = 64;
 
       const chunkBg = this.scene.add.graphics();
-      if (isCurrent) {
-        chunkBg.fillStyle(0x2a4a2e, 0.9);
-        chunkBg.lineStyle(2, 0x88ff88, 1);
-      } else if (discovered) {
-        chunkBg.fillStyle(UI_COLORS.raised, 0.8);
-        chunkBg.lineStyle(1, 0x6666aa, 0.8);
-      } else {
-        chunkBg.fillStyle(UI_COLORS.panel, 0.6);
-        chunkBg.lineStyle(1, 0x444444, 0.6);
-      }
-      chunkBg.fillRoundedRect(boxX, cy, boxW, boxH, 6);
-      chunkBg.strokeRoundedRect(boxX, cy, boxW, boxH, 6);
+      const paintCard = (border: number, base: number, alpha = 0.9): void =>
+        paintPanel(chunkBg.clear(), boxX, cy, boxW, boxH, alpha, border, base);
+      if (isCurrent) paintCard(0x88ff88, 0x2a4a2e);
+      else if (discovered) paintCard(0x7d8fae, UI_COLORS.raised);
+      else paintCard(0x444444, UI_COLORS.panel, 0.6);
       container.add(chunkBg);
 
       const icon = i === 0 ? "🏘" : "🏠";
@@ -2003,20 +1988,8 @@ export class OverlayManager {
           new Phaser.Geom.Rectangle(boxX, cy, boxW, boxH),
           Phaser.Geom.Rectangle.Contains,
         );
-        chunkBg.on("pointerover", () => {
-          chunkBg.clear();
-          chunkBg.fillStyle(0x3a3a6e, 0.9);
-          chunkBg.lineStyle(2, 0xffd700, 1);
-          chunkBg.fillRoundedRect(boxX, cy, boxW, boxH, 6);
-          chunkBg.strokeRoundedRect(boxX, cy, boxW, boxH, 6);
-        });
-        chunkBg.on("pointerout", () => {
-          chunkBg.clear();
-          chunkBg.fillStyle(UI_COLORS.raised, 0.8);
-          chunkBg.lineStyle(1, 0x6666aa, 0.8);
-          chunkBg.fillRoundedRect(boxX, cy, boxW, boxH, 6);
-          chunkBg.strokeRoundedRect(boxX, cy, boxW, boxH, 6);
-        });
+        chunkBg.on("pointerover", () => paintCard(UI_COLORS.gold, UI_COLORS.selected));
+        chunkBg.on("pointerout", () => paintCard(0x7d8fae, UI_COLORS.raised));
         chunkBg.on("pointerdown", () => {
           const targetSpawn = getCityChunkSpawn(city, i);
           player.position.cityChunkIndex = i;

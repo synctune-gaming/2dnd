@@ -8,7 +8,7 @@ import {
   type PartyCardMember, type PartyCardRow, type PartyCardTextSize,
 } from "../systems/partyCard";
 import { getScaledBounds } from "../managers/layout";
-import { createOverlayContainer } from "../utils/ui";
+import { createOverlayContainer, paintBar, paintPanel } from "../utils/ui";
 
 const TONE_COLORS: Record<PartyCardRow["tone"], number> = {
   healthy: 0x6cc46a, wounded: 0xe0b84a, critical: 0xe06a5a, down: 0x6b6b6b,
@@ -113,8 +113,7 @@ export class PartyCardRenderer {
     const ids = [...this.labels, ...this.vitals, this.gold, this.time].map((text) => String(text.getData("layoutId")));
     this.panel.setData("layoutBounds", bounds).setData("layoutAllowOverlapWith", ids);
     const panel = this.panel.clear();
-    panel.fillStyle(contrast ? 0x000000 : 0x25353d, 0.92).fillRoundedRect(bounds.x, bounds.y, bounds.width, bounds.height, 6);
-    panel.lineStyle(1, contrast ? 0xffffff : 0xc4ad7c).strokeRoundedRect(bounds.x, bounds.y, bounds.width, bounds.height, 6);
+    paintPanel(panel, bounds.x, bounds.y, bounds.width, bounds.height, 0.9);
     const inner = bounds.width - PAD * 2;
     const right = bounds.x + bounds.width - PAD;
     rows.forEach((row, index) => {
@@ -159,10 +158,7 @@ export class PartyCardRenderer {
   private drawBar(x: number, y: number, width: number, ratio: number, color: number, contrast: boolean): void {
     if (!this.panel || width <= 0) return;
     const barHeight = PARTY_CARD_BAR_HEIGHT;
-    this.panel.fillStyle(0x10171b, 1).fillRect(x, y, width, barHeight);
-    if (ratio > 0) this.panel.fillStyle(color, 1).fillRect(x, y, Math.max(1, Math.round(width * ratio)), barHeight);
-    this.panel.fillStyle(0xffffff, 0.18).fillRect(x, y, width, 1);
-    if (contrast) this.panel.lineStyle(1, 0xffffff).strokeRect(x, y, width, barHeight);
+    paintBar(this.panel, { x, y, width, height: barHeight }, ratio, color, 0x10171b, contrast ? 0xffffff : null);
   }
 
   private syncTextPool(count: number): void {

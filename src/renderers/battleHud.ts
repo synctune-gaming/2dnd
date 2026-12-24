@@ -10,7 +10,7 @@ import {
 } from "../systems/layout";
 import type { PortraitVisual } from "../systems/portraitArt";
 import { getScaledBounds, subscribeOverlayReflow, syncInteractiveHitArea } from "../managers/layout";
-import { createOverlayContainer, setOverlayViewport } from "../utils/ui";
+import { createOverlayContainer, paintBar, paintPanel, setOverlayViewport } from "../utils/ui";
 import { createPixelTexture } from "./pixelTexture";
 import { acquirePortraitTexture, getPortraitTextureKey } from "./portraitTextures";
 import type { HeroTextureLease } from "./heroTextures";
@@ -296,11 +296,7 @@ export class BattleHudRenderer {
   private drawBar(bar: HudBar, kind: ResourceKind, bounds: LayoutRect, compact = false): void {
     const palette = getBattleHudPalette(getAccessibilityPreferences().highContrast);
     const { x, y, width, height } = bounds;
-    const fillWidth = Math.round((width - 2) * getBattleResourceRatio(bar.value));
-    bar.graphic.clear().fillStyle(palette.track).fillRect(x, y, width, height);
-    if (fillWidth > 0) bar.graphic.fillStyle(kind === "HP" ? palette.health : palette.mana)
-      .fillRect(x + 1, y + 1, fillWidth, Math.max(1, height - 2));
-    bar.graphic.lineStyle(1, palette.outline, compact ? 0.6 : 1).strokeRect(x, y, width, height);
+    paintBar(bar.graphic.clear(), bounds, getBattleResourceRatio(bar.value), kind === "HP" ? palette.health : palette.mana, palette.track, palette.outline);
     bar.graphic.setData("layoutBounds", bounds);
     bar.text.setVisible(!compact).setPosition(x + width / 2, y + height / 2);
     bar.text.setColor(`#${palette.text.toString(16).padStart(6, "0")}`);
@@ -343,9 +339,7 @@ export class BattleHudRenderer {
         const ally = this.allies[index]!;
         const row = this.partyRows.get(ally.id)!;
         const y = top + item.y;
-        background.fillStyle(palette.panel, getAccessibilityPreferences().highContrast ? 1 : 0.78)
-          .fillRect(x, y, panelWidth, item.height)
-          .lineStyle(1, palette.outline, 0.5).lineBetween(x + 40, y + item.height, x + panelWidth, y + item.height);
+        paintPanel(background, x, y, panelWidth, item.height, 0.84, palette.outline, palette.panel);
         row.title.setPosition(x + 45, y + 3);
         row.portrait?.setPosition(x + 21, y + item.height / 2).setDisplaySize(34, 34);
         this.drawPortraitFrame(row, x + 3, y + item.height / 2 - 18, 36, ally.health.current <= 0);
@@ -369,8 +363,7 @@ export class BattleHudRenderer {
 
   private drawPortraitFrame(row: HudRow, x: number, y: number, size: number, knockedOut: boolean): void {
     const palette = getBattleHudPalette(getAccessibilityPreferences().highContrast);
-    row.outline.clear().fillStyle(palette.panel, 0.92).fillRect(x, y, size, size)
-      .lineStyle(1, palette.outline, 0.8).strokeRect(x, y, size, size);
+    paintPanel(row.outline.clear(), x, y, size, size, 0.92, palette.outline, palette.panel);
     if (knockedOut && !row.knockoutBadge) {
       row.knockoutBadge = this.scene.add.graphics();
       row.container.add(row.knockoutBadge);
@@ -406,8 +399,7 @@ export class BattleHudRenderer {
     const bounds = clampRectToViewport({
       x: preferredX, y: anchor.y - height - 32, width, height,
     }, { x: 8, y: 58, width: arenaWidth - 8, height: this.scene.cameras.main.height - 70 });
-    row.outline.clear().fillStyle(0x102126, 0.97).fillRect(bounds.x, bounds.y, width, height)
-      .lineStyle(1, 0xd8cba4).strokeRect(bounds.x, bounds.y, width, height);
+    paintPanel(row.outline.clear(), bounds.x, bounds.y, width, height, 0.96);
     row.title.setPosition(bounds.x + 6, bounds.y + 4);
     this.drawBar(bar, "HP", { x: bounds.x + 6, y: bounds.y + row.title.displayHeight + 8, width: width - 12, height: barHeight });
   }

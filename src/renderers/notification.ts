@@ -1,7 +1,8 @@
 import * as Phaser from "phaser";
+import { UI_COLORS } from "../systems/uiTheme";
 import { getTextContentSize, subscribeOverlayReflow } from "../managers/layout";
 import { clampRectToViewport, insetRect } from "../systems/layout";
-import { createOverlayContainer, createStatusAnnouncer, setOverlayViewport } from "../utils/ui";
+import { createOverlayContainer, createStatusAnnouncer, paintPanel, setOverlayViewport } from "../utils/ui";
 
 export interface NotificationPanelOptions {
   id: string;
@@ -48,10 +49,7 @@ export function renderNotificationPanel(
       height,
     }, viewport);
     container.setPosition(bounds.x, bounds.y);
-    background.clear().fillStyle(options.backgroundColor, 0.97)
-      .fillRoundedRect(0, 0, bounds.width, bounds.height, 5)
-      .lineStyle(2, 0xffd700, 1)
-      .strokeRoundedRect(0, 0, bounds.width, bounds.height, 5);
+    paintPanel(background.clear(), 0, 0, bounds.width, bounds.height, 0.97, UI_COLORS.gold, options.backgroundColor);
     setOverlayViewport(scene, options.id, bounds);
   };
   const unsubscribe = subscribeOverlayReflow(scene, reflow);

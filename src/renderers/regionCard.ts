@@ -2,7 +2,7 @@ import * as Phaser from "phaser";
 import { getAccessibilityPreferences, isReducedMotionEnabled } from "../systems/accessibility";
 import type { RegionCard } from "../systems/regions";
 import { getScaledBounds } from "../managers/layout";
-import { createOverlayContainer } from "../utils/ui";
+import { createOverlayContainer, paintPanel } from "../utils/ui";
 
 const VISIBLE_MS = 3200;
 const FADE_MS = 350;
@@ -58,9 +58,7 @@ export class RegionCardRenderer {
     const panel = this.scene.add.graphics().setData("layoutId", "region-card-panel")
       .setData("layoutBounds", { x: left, y: TOP, width: panelWidth, height: panelHeight })
       .setData("layoutAllowOverlapWith", ["region-card-kicker", "region-card-name", "region-card-detail"]);
-    panel.fillStyle(contrast ? 0x000000 : 0x14202a, contrast ? 1 : 0.82).fillRect(left, TOP, panelWidth, panelHeight)
-      .lineStyle(1, contrast ? 0xffffff : 0xd1b780).strokeRect(left + 2, TOP + 2, panelWidth - 4, panelHeight - 4)
-      .fillStyle(0xd1b780).fillRect(left + panelWidth / 2 - 20, TOP + panelHeight - 1, 40, 1);
+    paintPanel(panel, left, TOP, panelWidth, panelHeight, 0.86);
     group.add([panel, ...texts]);
     this.announce(`${card.kicker}: ${card.name}. ${card.detail}.`);
     if (isReducedMotionEnabled()) {

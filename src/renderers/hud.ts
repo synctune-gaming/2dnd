@@ -8,7 +8,7 @@ import { getVisibleCityServiceDescriptions } from "../systems/cityServices";
 import { layoutVerticalStack } from "../systems/layout";
 import { createMinimapPlan, getMinimapBounds, type MinimapMarker } from "../systems/minimap";
 import { getScaledBounds, subscribeOverlayReflow } from "../managers/layout";
-import { createOverlayContainer } from "../utils/ui";
+import { createOverlayContainer, paintPanel } from "../utils/ui";
 import { isLocalDev } from "../config";
 import { PartyCardRenderer } from "./partyCard";
 
@@ -30,8 +30,7 @@ export function layoutHudMessages(
     const bounds = getScaledBounds(text);
     text.setPosition(text.x + item.x - bounds.x, text.y + top + 8 + item.y - bounds.y);
   });
-  background.clear().fillStyle(0x202c37, 0.95).fillRect(0, top, width, height - top);
-  background.lineStyle(2, 0xc4ad7c, 1).strokeRect(1, top + 1, width - 2, height - top - 2);
+  paintPanel(background.clear(), 1, top + 1, width - 2, height - top - 2, 0.95);
 }
 
 export class HUDRenderer {
@@ -124,8 +123,7 @@ export class HUDRenderer {
     const radius = Math.min(41, (bounds.height - 33) / 2, (bounds.width - 10) / 2);
     const cy = bounds.y + bounds.height * 0.59;
     const cellSize = radius / 5.85;
-    graphics.fillStyle(contrast ? 0x000000 : 0x25353d, 0.92).fillRoundedRect(bounds.x, bounds.y, bounds.width, bounds.height, 6);
-    graphics.lineStyle(1, contrast ? 0xffffff : 0xc4ad7c).strokeRoundedRect(bounds.x, bounds.y, bounds.width, bounds.height, 6);
+    paintPanel(graphics, bounds.x, bounds.y, bounds.width, bounds.height, 0.9);
     graphics.fillStyle(0x202d34).fillCircle(cx, cy, radius - 1);
     for (const cell of plan.cells) {
       const x = cx + cell.dx * cellSize - cellSize / 2;

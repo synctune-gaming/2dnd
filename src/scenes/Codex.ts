@@ -25,7 +25,7 @@ import { SceneTransitionManager } from "../managers/sceneTransition";
 import { installSceneLayoutAudit } from "../managers/layout";
 import { gamePreferences, installSceneAccessibility } from "../systems/accessibility";
 import { paginateMeasuredItems } from "../systems/layout";
-import { createOverlayContainer } from "../utils/ui";
+import { createOverlayContainer, paintPanel } from "../utils/ui";
 import {
   getCodexFamilyProgress,
   getCodexKnowledgeList,
@@ -282,19 +282,13 @@ export class CodexScene extends Phaser.Scene {
     const leftWidth = width * 0.38;
 
     const listBackground = this.add.graphics();
-    listBackground.fillStyle(0x181830, 0.95);
-    listBackground.fillRect(10, panelY, leftWidth, panelHeight);
-    listBackground.lineStyle(1, 0xc0a060, 0.9);
-    listBackground.strokeRect(10, panelY, leftWidth, panelHeight);
+    paintPanel(listBackground, 10, panelY, leftWidth, panelHeight);
     this.listContainer = this.add.container(18, panelY + 7);
 
     const detailX = width * 0.4;
     const detailWidth = width * 0.58;
     const detailBackground = this.add.graphics();
-    detailBackground.fillStyle(0x181830, 0.95);
-    detailBackground.fillRect(detailX, panelY, detailWidth, panelHeight);
-    detailBackground.lineStyle(1, 0xc0a060, 0.9);
-    detailBackground.strokeRect(detailX, panelY, detailWidth, panelHeight);
+    paintPanel(detailBackground, detailX, panelY, detailWidth, panelHeight);
 
     this.headerText = this.add.text(detailX + 10, panelY + 8, "", {
       fontSize: "9px",
