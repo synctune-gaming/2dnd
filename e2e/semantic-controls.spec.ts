@@ -144,6 +144,7 @@ async function moveGamepadCursor(
   gameY: number,
 ): Promise<void> {
   const target = await gamePoint(page, gameX, gameY);
+  let released = false;
   for (let attempt = 0; attempt < 240; attempt += 1) {
     const bounds = await page.locator("#gamepad-cursor").boundingBox();
     if (bounds) {
@@ -152,15 +153,19 @@ async function moveGamepadCursor(
       const dx = target.x - cursorX;
       const dy = target.y - cursorY;
       if (Math.abs(dx) < 20 && Math.abs(dy) < 20) {
+        // The cursor can still drift for a frame, so check again once the stick is centred.
+        if (released) return;
         await setGamepadAxes(page, [0, 0, 0, 0]);
-        return;
+        released = true;
+      } else {
+        released = false;
+        await setGamepadAxes(page, [
+          0,
+          0,
+          cursorAxis(dx),
+          cursorAxis(dy),
+        ]);
       }
-      await setGamepadAxes(page, [
-        0,
-        0,
-        cursorAxis(dx),
-        cursorAxis(dy),
-      ]);
     } else {
       await setGamepadAxes(page, [0, 0, 0, 0.8]);
     }
@@ -413,7 +418,8 @@ test.describe("standard gamepad controls", () => {
 
     await page.goto("game.html", { waitUntil: "networkidle" });
     await waitForState(page, "BOOT | Screen: title");
-    await moveGamepadCursor(page, 320, 324);
+    const newGame = await layoutItemCenter(page, "title-new-game");
+    await moveGamepadCursor(page, newGame.x, newGame.y);
     await expect(page.locator("#gamepad-cursor")).toBeVisible();
     await expect(page.locator("#game-container canvas")).toHaveAttribute(
       "data-input-source",

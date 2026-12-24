@@ -26,8 +26,10 @@ interface Scenario {
   badBump?: boolean;
   unexpectedChange?: boolean;
   commitFailure?: boolean;
-  mainPushFailure?: boolean;
-  mainPushLostAck?: boolean;
+  branchPushFailure?: boolean;
+  branchPushLostAck?: boolean;
+  existingBranch?: "local" | "remote";
+  pullRequestFailure?: boolean;
   unexpectedCommitChange?: boolean;
   untrackedChange?: boolean;
   missingVersionReference?: boolean;
@@ -41,6 +43,9 @@ interface MockState {
   afterWatch?: boolean;
   head: string;
   main: string;
+  branch: string;
+  releaseBranch: string;
+  pullRequest?: string[];
   tag: string;
   versionCommit?: string;
   calls: Array<{ binary: string; args: string[] }>;
@@ -72,12 +77,20 @@ function run(id = 99) {
 }
 if (binary === "git") {
   if (args[0] === "check-ref-format") { state.tag = args[1].replace("refs/tags/", ""); finish(); }
-  if (args[0] === "symbolic-ref") finish(0, config.featureBranch ? "feature" : "main");
+  if (args[0] === "symbolic-ref") finish(0, config.featureBranch ? "feature" : state.branch);
+  if (args[0] === "switch") {
+    state.branch = args[args.length - 1];
+    if (state.branch === "main") state.head = state.main;
+    finish();
+  }
   if (args[0] === "status") finish(0, config.dirty ? " M package.json" :
     state.bumped && !state.versionCommit ? " M package.json\\n M package-lock.json" : "");
   if (args[0] === "remote") finish(0, "https://github.com/fixtureOwner/fixtureGame.git");
   if (args[0] === "fetch") finish();
   if (args[0] === "merge-base") finish(config.notOnMain ? 1 : 0);
+  if (args[0] === "show-ref" && args[args.length - 1].startsWith("refs/heads/")) {
+    finish(config.existingBranch === "local" ? 0 : 1);
+  }
   if (args[0] === "show-ref") finish(state.local ? 0 : 1);
   if (args[0] === "rev-parse") {
     if (args[args.length - 1] === "HEAD") finish(0, config.changedHead && state.preflight ? "f".repeat(40) : state.head);
@@ -102,7 +115,8 @@ if (binary === "git") {
     state.versionCommit = versionCommit; state.head = versionCommit; state.staged = []; finish();
   }
   if (args[0] === "ls-remote") {
-    if (args[args.length - 1] === "refs/heads/main") finish(0, state.main + "\\trefs/heads/main");
+    const ref = args[args.length - 1];
+    if (ref.startsWith("refs/heads/")) finish(0, state.releaseBranch ? state.releaseBranch + "\\t" + ref : "");
     finish(0, state.remote ? state.remote + "\\trefs/tags/" + state.tag : "");
   }
   if (args[0] === "-c" && args.includes("--annotate")) { state.local = oid; finish(); }
@@ -111,10 +125,11 @@ if (binary === "git") {
     state.remote = ""; finish();
   }
   if (args[0] === "push") {
-    if (args.some(arg => arg.endsWith(":refs/heads/main"))) {
-      if (!config.mainPushFailure) state.main = state.head;
-      finish(config.mainPushFailure || config.mainPushLostAck ? 1 : 0, "",
-        config.mainPushFailure || config.mainPushLostAck ? "mock main push failed" : "");
+    if (args.some(arg => arg.endsWith(":refs/heads/main"))) finish(1, "", "main only accepts pull requests");
+    if (args.some(arg => arg.includes(":refs/heads/release/"))) {
+      if (!config.branchPushFailure) state.releaseBranch = state.head;
+      const failed = config.branchPushFailure || config.branchPushLostAck;
+      finish(failed ? 1 : 0, "", failed ? "mock branch push failed" : "");
     }
     if (config.pushFailure !== "before") state.remote = oid;
     finish(config.pushFailure ? 1 : 0, "", config.pushFailure ? "mock push connection lost" : "");
@@ -142,6 +157,11 @@ if (binary === "gh") {
     nameWithOwner: "fixtureOwner/fixtureGame", url: "https://github.com/fixtureOwner/fixtureGame",
     defaultBranchRef: { name: "main" }
   });
+  if (args[0] === "pr" && args[1] === "create") {
+    if (config.pullRequestFailure) finish(1, "", "mock pull request refused");
+    state.pullRequest = args;
+    finish(0, "https://github.com/fixtureOwner/fixtureGame/pull/12");
+  }
   if (args[0] === "run" && args[1] === "watch") {
     state.watched = args[2]; state.afterWatch = true;
     if (config.changedRemote) state.remote = "c".repeat(40);
@@ -204,7 +224,8 @@ async function invoke(scenario: Scenario = {}, args: string[] = ["v1.2.3"]): Pro
     writeFile(join(root, "state.json"), JSON.stringify({
       local: scenario.existingLocal ? "d".repeat(40) : "",
       remote: scenario.existingRemote ? "e".repeat(40) : "",
-      head: "a".repeat(40), main: "a".repeat(40), tag: "v1.2.3",
+      head: "a".repeat(40), main: "a".repeat(40), branch: "main",
+      releaseBranch: scenario.existingBranch === "remote" ? "e".repeat(40) : "", tag: "v1.2.3",
       staged: [], originalFiles,
       calls: [],
     })),
@@ -236,7 +257,7 @@ afterEach(async () => {
 });
 
 describe.skipIf(process.platform === "win32")("release entry point with fully mocked Git and GitHub", () => {
-  it("defaults to npm patch, synchronizes versions, commits/pushes main before tagging that exact commit", async () => {
+  it("defaults to npm patch, synchronizes versions and opens a draft pull request without touching main", async () => {
     const result = await invoke({}, []);
     expect(result.code, result.stderr).toBe(0);
     expect(result.files.manifest.version).toBe("1.2.4");
@@ -244,20 +265,26 @@ describe.skipIf(process.platform === "win32")("release entry point with fully mo
     expect(result.files.lock.packages[""].version).toBe("1.2.4");
     expect(result.files.readme).toContain("Current release: **v1.2.4**");
     expect(result.files.agents).toContain("release v1.2.4");
-    expect(result.state.main).toBe("9".repeat(40));
-    expect(result.state.tag).toBe("v1.2.4");
+    expect(result.state.main).toBe("a".repeat(40));
+    expect(result.state.branch).toBe("main");
     expect(result.state.calls).toContainEqual({
       binary: "npm", args: ["version", "patch", "--no-git-tag-version"],
     });
     const pushes = result.state.calls.filter((call) => call.binary === "git" && call.args[0] === "push");
     expect(pushes).toEqual([
-      { binary: "git", args: ["push", "origin", `${"9".repeat(40)}:refs/heads/main`] },
-      { binary: "git", args: ["push", "origin", "refs/tags/v1.2.4:refs/tags/v1.2.4"] },
+      { binary: "git", args: ["push", "origin", `${"9".repeat(40)}:refs/heads/release/v1.2.4`] },
     ]);
+    expect(result.state.pullRequest).toEqual(expect.arrayContaining([
+      "--draft", "--base", "main", "--head", "release/v1.2.4", "--title", "Bump version to 1.2.4",
+    ]));
+    expect(result.state.pullRequest?.join(" ")).not.toMatch(/co-authored|generated (with|by)|agent/i);
+    expect(result.stdout).toContain("https://github.com/fixtureOwner/fixtureGame/pull/12");
+    expect(result.stdout).toContain("run ./scripts/release.sh v1.2.4 again");
     const commit = result.state.calls.find((call) => call.binary === "git" && call.args[0] === "commit");
     expect(commit?.args).toContain("--no-gpg-sign");
     expect(commit?.args.join(" ")).not.toMatch(/copilot|co-authored|agent/i);
-    expect(result.state.calls.find((call) => call.args.includes("--annotate"))?.args.slice(-1)).toEqual(["9".repeat(40)]);
+    expect(result.state.calls.some((call) => call.args.includes("--annotate"))).toBe(false);
+    expect(result.state.watched).toBeUndefined();
   }, 30_000);
 
   it("accepts an explicit next patch version as the same automatic workflow", async () => {
@@ -280,8 +307,8 @@ describe.skipIf(process.platform === "win32")("release entry point with fully mo
       expect(result.files.lock.packages[""].version).toBe(version);
       expect(result.files.readme).toContain(`Current release: **${targetVersion}**`);
       expect(result.files.agents).toContain(`release ${targetVersion}`);
-      expect(result.state.main).toBe("9".repeat(40));
-      expect(result.state.tag).toBe(targetVersion);
+      expect(result.state.releaseBranch).toBe("9".repeat(40));
+      expect(result.state.pullRequest).toContain(`release/${targetVersion}`);
       expect(result.state.calls).toContainEqual({
         binary: "npm", args: ["version", version, "--no-git-tag-version"],
       });
@@ -306,7 +333,7 @@ describe.skipIf(process.platform === "win32")("release entry point with fully mo
 
   it.each<Scenario>([
     { npmFailure: true }, { badBump: true }, { unexpectedChange: true },
-    { commitFailure: true }, { mainPushFailure: true }, { untrackedChange: true },
+    { commitFailure: true }, { branchPushFailure: true }, { untrackedChange: true },
     { unexpectedCommitChange: true },
   ])("does not create or push a tag when the automatic version step fails: %j", async (scenario) => {
     const result = await invoke(scenario, []);
@@ -314,17 +341,34 @@ describe.skipIf(process.platform === "win32")("release entry point with fully mo
     expect(result.state.local).toBe("");
     expect(result.state.remote).toBe("");
     expect(result.state.calls.some((call) => call.args.includes("--annotate"))).toBe(false);
-    if (!scenario.mainPushFailure) {
+    expect(result.state.pullRequest).toBeUndefined();
+    if (!scenario.branchPushFailure) {
       expect(result.state.calls.some((call) => call.args[0] === "push")).toBe(false);
     }
   }, 30_000);
 
-  it("confirms a lost main-push acknowledgement before tagging the new version commit", async () => {
-    const result = await invoke({ mainPushLostAck: true }, []);
+  it("confirms a lost push acknowledgement before opening the pull request", async () => {
+    const result = await invoke({ branchPushLostAck: true }, []);
     expect(result.code, result.stderr).toBe(0);
-    expect(result.state.main).toBe(result.state.versionCommit);
-    expect(result.state.watched).toBe("99");
+    expect(result.state.releaseBranch).toBe(result.state.versionCommit);
+    expect(result.state.pullRequest).toBeDefined();
     expect(result.stderr).toContain("exact version commit is confirmed remotely");
+  }, 30_000);
+
+  it.each(["local", "remote"] as const)("does not start over an existing %s release branch", async (existingBranch) => {
+    const result = await invoke({ existingBranch }, []);
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain("Branch release/v1.2.4 already exists");
+    expect(result.files.manifest.version).toBe("1.2.3");
+    expect(result.state.calls.some((call) => ["switch", "push"].includes(call.args[0]))).toBe(false);
+  }, 30_000);
+
+  it("says where the version commit is when the pull request cannot be opened", async () => {
+    const result = await invoke({ pullRequestFailure: true }, []);
+    expect(result.code).toBe(1);
+    expect(result.state.releaseBranch).toBe("9".repeat(40));
+    expect(result.stderr).toContain("mock pull request refused");
+    expect(result.stderr).toContain("is kept on release/v1.2.4");
   }, 30_000);
 
   it("refuses to release a version the What's New page does not describe", async () => {
@@ -340,15 +384,6 @@ describe.skipIf(process.platform === "win32")("release entry point with fully mo
     expect(result.code).toBe(1);
     expect(result.files.manifest.version).toBe("1.2.3");
     expect(result.state.calls.some((call) => call.binary === "npm")).toBe(false);
-  }, 30_000);
-
-  it("keeps the pushed version commit and rolls back only the release tags after failed CI", async () => {
-    const result = await invoke({ outcome: "failure" }, []);
-    expect(result.code).toBe(1);
-    expect(result.state.local).toBe("");
-    expect(result.state.remote).toBe("");
-    expect(result.state.main).toBe("9".repeat(40));
-    expect(result.stderr).toContain("version commit");
   }, 30_000);
 
   it("rejects a feature checkout before changing version files", async () => {

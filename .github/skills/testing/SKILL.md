@@ -176,7 +176,7 @@ day/night shifts, unchanged RNG and deduplicated track selection
 ✅ Seeded layouts and persistent state machines
 ✅ Complete city/district reveal with isolated legacy fog keys, canonical
 city/story NPC palettes, tangible venue interactions, and fully mocked release
-patch/reference updates, unsigned commits, exact main push before tagging,
+patch/reference updates, unsigned commits, draft version pull request, tagging only merged main,
 current-version retries, tag ownership, exact workflow selection, failure rollback
 and uncertain-status preservation without real release/tag/network writes
 ✅ Non-combat skill-check math, outcomes, and save normalization
