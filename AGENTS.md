@@ -173,6 +173,11 @@ headless mode; native release gates belong on isolated CI/virtual displays.
   `getBattlePartyPlacement`; never hand-place actors. Hit cues come from
   `describeBattleCue` after resolution; flashes and shakes respect reduced
   motion and high contrast.
+- The 3D view in `renderers/depth/` only mirrors the flat map. Game code keeps
+  creating and moving flat sprites; never store state in the 3D world or place
+  actors there. Sprites hidden behind it get their clicks through
+  `WorldView`. New tall map objects must stay readable around the hero, and
+  every scene must still work without WebGL.
 - City street art comes from `systems/cityArt.ts` keyed by biome and stable
   building ID; landmarks (fountain, market pavilion, shrine, windmill) keep
   their blocked tiles. Ambient life, smoke and footsteps live only in

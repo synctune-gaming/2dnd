@@ -36,6 +36,7 @@ export class InteriorRenderer {
         (prop.x + (prop.width ?? 1) / 2) * TILE_SIZE, (prop.y + (prop.height ?? 1) / 2) * TILE_SIZE,
         getInteriorPropTexture(prop.kind, player.progression.collectedTreasures.includes(prop.id)),
       ).setDisplaySize((prop.width ?? 1) * TILE_SIZE, (prop.height ?? 1) * TILE_SIZE);
+      sprite.setName(`interior-${prop.kind}`);
       sprite.setData("layoutId", prop.id);
       sprite.setData("label", prop.label);
       sprite.setData("layoutBounds", {

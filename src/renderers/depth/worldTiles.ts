@@ -107,7 +107,7 @@ function createWallArt(kind: "brick" | "hedge" | "root" | "plaster", color: numb
       const y = artNoise(index, 5, 1307) % 128;
       const tone = ramp[Math.max(0, Math.min(ramp.length - 1, Math.floor(ramp.length * (0.78 - (y < 32 ? 0 : (y - 32) / 150)) - artNoise(index, 7) % 2)))]!;
       if (kind === "hedge") art.ellipse(x, y, 4, 3, tone);
-      else art.line(x, y, x + Math.round(Math.sin(index) * 3), Math.min(127, y + 13), tone, 2);
+      else if (index % 3 === 0) art.line(x, y, x + Math.round(Math.sin(index) * 5), Math.min(127, y + 34), tone, 4);
     }
   }
   return art;
@@ -290,11 +290,12 @@ export class WorldTiles {
   private addOutskirts(tile: TileModel, x: number, y: number, spec: TerrainArtSpec | null): void {
     const { kind, ground, theme } = this.source;
     this.paint(x, y, getOrCreateArtTexture(this.scene, { terrain: Terrain.CityFloor, ground: spec?.ground ?? ground, variant: artNoise(x, y, 7) % 3, edges: 0, ...(theme ? { theme } : {}) }));
-    if (kind !== "city") return;
+    // Nothing tall stands between the lens and the south wall.
+    if (kind !== "city" || y >= MAP_HEIGHT) return;
     const seed = artNoise(x, y, 1451);
     if (theme === "mine" || theme === "abyss") {
       this.addPeak(tile, x, y, { terrain: Terrain.Mountain, ground, variant: 0, edges: 0 });
-    } else if (y < MAP_HEIGHT && seed % 5 < 2) this.addTrees(tile, x, y, treeKind(Terrain.Forest, ground));
+    } else if (seed % 5 < 2) this.addTrees(tile, x, y, treeKind(Terrain.Forest, ground));
   }
 
   /** Unexplored land lies under low cloud. */
@@ -367,9 +368,10 @@ export class WorldTiles {
 
   private addPeak(tile: TileModel, x: number, y: number, spec: TerrainArtSpec): void {
     const seed = artNoise(x, y, 1427);
-    const snowy = spec.ground === Terrain.Tundra;
-    const color = spec.ground === Terrain.Sand || spec.ground === Terrain.Canyon ? 0xa9805a : spec.ground === Terrain.Volcanic ? 0x5d4a48 : 0x837f78;
-    const snowLine = snowy ? 0.55 : spec.terrain === Terrain.Mountain && seed % 3 === 0 ? 0.28 : 0;
+    const { theme } = this.source;
+    const snowy = spec.ground === Terrain.Tundra && !theme;
+    const color = theme === "abyss" ? 0x3f7f8a : spec.ground === Terrain.Sand || spec.ground === Terrain.Canyon ? 0xa9805a : spec.ground === Terrain.Volcanic ? 0x5d4a48 : 0x837f78;
+    const snowLine = snowy ? 0.55 : spec.terrain === Terrain.Mountain && !theme && seed % 3 === 0 ? 0.28 : 0;
     const key = addPixelTexture(this.scene, `world_rock_${color.toString(16)}_${snowLine}`, () => createRockFaceArt(color, 13, 64, snowLine));
     const entrance = spec.terrain === Terrain.Dungeon;
     const open = isWalkable(this.terrainAt(x, y - 1)) && y > 0;

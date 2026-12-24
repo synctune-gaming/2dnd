@@ -17,10 +17,10 @@ const FOV = 30;
 const SHOTS: Readonly<Record<PlaceKind, { readonly pitch: number; readonly distance: number; readonly edgeX: number; readonly north: number; readonly south: number }>> = {
   world: { pitch: 0.56, distance: 19, edgeX: 4.6, north: 2.6, south: 2.4 },
   city: { pitch: 0.53, distance: 18.5, edgeX: 4.6, north: 2.6, south: 2.4 },
-  room: { pitch: 0.78, distance: 18, edgeX: 6.6, north: 5, south: 5 },
+  room: { pitch: 0.78, distance: 18, edgeX: 6.6, north: 6.2, south: 5 },
   dungeon: { pitch: 0.8, distance: 19, edgeX: 4, north: 3, south: 2.6 },
 };
-const FOLLOW_RATE = 7;
+const FOLLOW_RATE = 10;
 
 export interface MapPoint { readonly x: number; readonly y: number }
 
@@ -76,7 +76,6 @@ export class WorldView {
   public destroy(): void {
     this.scene.events.off(Phaser.Scenes.Events.UPDATE, this.tickClock, this);
     this.scene.input?.off(Phaser.Input.Events.POINTER_DOWN, this.pointerDown, this);
-    this.mirror.clear();
     this.tiles.destroy();
     this.vignette.destroy();
     this.view.destroy();
@@ -124,8 +123,9 @@ export class WorldView {
   }
 
   private tickClock(_time: number, delta: number): void {
-    this.delta = Math.min(0.1, delta / 1000);
-    this.seconds += this.delta;
+    // Several ticks can pass between two pictures.
+    this.delta = Math.min(0.1, this.delta + delta / 1000);
+    this.seconds += delta / 1000;
   }
 
   private update(): void {
@@ -133,6 +133,7 @@ export class WorldView {
     let changed = this.tiles.sync(keys);
     const owned = new Set<Phaser.GameObjects.GameObject>(this.sprites().flat());
     const moved = this.moveCamera();
+    this.delta = 0;
     if (this.mirror.sync((object) => owned.has(object))) changed = true;
     const hero = this.hero();
     if (hero && this.tiles.reveal(hero.x / TILE_SIZE, hero.y / TILE_SIZE + 0.35, Math.tan(this.shot.pitch))) changed = true;
@@ -141,7 +142,10 @@ export class WorldView {
       changed = true;
     }
     if (moved) this.onMoved();
-    if (changed || moved) this.view.refresh();
+    if (changed || moved) {
+      this.mirror.declareBounds();
+      this.view.refresh();
+    }
   }
 
   private moveCamera(): boolean {
@@ -153,8 +157,8 @@ export class WorldView {
     const x = clamp(target.x / TILE_SIZE, shot.edgeX * inset, MAP_WIDTH - shot.edgeX * inset);
     const z = clamp(target.y / TILE_SIZE, shot.north * inset, MAP_HEIGHT - shot.south * inset);
     const zoom = focus?.zoom ?? 1;
-    const follow = aim.ready && !isReducedMotionEnabled() ? 1 - Math.exp(-(focus ? 5 : FOLLOW_RATE) * this.delta) : 1;
-    const settle = (from: number, to: number): number => Math.abs(to - from) < 0.002 ? to : from + (to - from) * follow;
+    const follow = aim.ready && !isReducedMotionEnabled() ? 1 - Math.exp(-FOLLOW_RATE * this.delta) : 1;
+    const settle = (from: number, to: number): number => Math.abs(to - from) < 0.008 ? to : from + (to - from) * follow;
     Object.assign(aim, { x: settle(aim.x, x), z: settle(aim.z, z), zoom: settle(aim.zoom, zoom), ready: true });
     const state = `${aim.x},${aim.z},${aim.zoom}`;
     if (state === this.lens) return false;

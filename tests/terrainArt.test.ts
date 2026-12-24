@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { Terrain } from "../src/data/mapTypes";
-import { createTerrainArt, getTerrainArtKey, getTerrainArtSpec } from "../src/systems/terrainArt";
+import { createTerrainArt, getTerrainArtKey, getTerrainArtSpec, parseTerrainArtKey } from "../src/systems/terrainArt";
 
 describe("contextual exploration art", () => {
   it("joins water and rivers and gives only exposed shores an irregular bank", () => {
@@ -37,5 +37,23 @@ describe("contextual exploration art", () => {
     expect(spec.ground).toBe(Terrain.Tundra);
     createTerrainArt(spec);
     expect(map).toEqual(before);
+  });
+
+  it("reads a painted tile's spec back from its texture key", () => {
+    const map = [[Terrain.CityFloor, Terrain.CityWall], [Terrain.GasLamp, Terrain.CityPath]];
+    for (const [y, row] of map.entries()) for (const x of row.keys()) {
+      const spec = { ...getTerrainArtSpec(map, x, y), ground: Terrain.Tundra, context: "street", theme: "gaslight" } as const;
+      expect(getTerrainArtKey(parseTerrainArtKey(getTerrainArtKey(spec))!)).toBe(getTerrainArtKey(spec));
+    }
+    expect(parseTerrainArtKey("tile_fog")).toBeNull();
+  });
+
+  it("splits a standing prop from the ground under it", () => {
+    const spec = getTerrainArtSpec([[Terrain.Forest]], 0, 0);
+    const alpha = (layer: "ground" | "object"): number[] => [...createTerrainArt({ ...spec, layer }).pixels].filter((_, index) => index % 4 === 3);
+    expect(alpha("ground").every((value) => value === 255)).toBe(true);
+    expect(alpha("object")).toContain(0);
+    expect(alpha("object")).toContain(255);
+    expect(getTerrainArtKey({ ...spec, layer: "object" })).not.toBe(getTerrainArtKey(spec));
   });
 });

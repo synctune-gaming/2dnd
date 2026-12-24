@@ -36,6 +36,8 @@ export function getDepthQuality(scene: Phaser.Scene): DepthQuality {
 
 type RenderableWorld = Phaser.GameObjects.World3D & { renderWorld(): void; renderedFrame: number };
 
+const LITE_INTERVAL_MS = 80;
+
 /**
  * A 3D world and the picture that shows it.
  *
@@ -48,6 +50,7 @@ export class DepthView {
   private stale = true;
   private still = false;
   private beforeDraw: (() => void) | null = null;
+  private drawnAt = -Infinity;
 
   private constructor(private readonly scene: Phaser.Scene, public readonly world: Phaser.GameObjects.World3D, width: number, height: number, depth: number) {
     this.quality = getDepthQuality(scene);
@@ -85,6 +88,10 @@ export class DepthView {
   }
 
   private draw(): void {
+    const { time } = this.scene.game.loop;
+    // Without a graphics card every picture costs the processor dearly, so the rest of the game goes first.
+    if (this.quality === "lite" && !this.stale && time - this.drawnAt < LITE_INTERVAL_MS) return;
+    this.drawnAt = time;
     this.beforeDraw?.();
     if (!this.image.visible || (this.still && !this.stale)) return;
     const world = this.world as RenderableWorld;

@@ -10,7 +10,6 @@ import {
   createSlabArt, createTrackArt, createTreeArt, createTuftArt, createWaterArt,
   type RidgeKind, type TreeKind, type TuftKind,
 } from "../../systems/standingArt";
-import { WORLD_ART_COLORS } from "../../systems/terrainArt";
 import type { WeatherType } from "../../systems/weather";
 import { BATTLE_DEPTH, type BattleBiome } from "../battleDepth";
 import { addBlurredTexture, addPixelTexture, applyLens, applySceneLight, DepthView, getSoftTexture } from "./depthWorld";
@@ -74,7 +73,7 @@ export class BattleStage {
     this.world = view.world;
     view.image.setName("battle-stage");
     this.build(config);
-    if (isReducedMotionEnabled()) view.setStill(true);
+    if (isReducedMotionEnabled() || view.quality === "lite") view.setStill(true);
     else scene.events.on(Phaser.Scenes.Events.UPDATE, this.update, this);
   }
 
@@ -90,7 +89,7 @@ export class BattleStage {
     if (sprite === this.active) return;
     if (this.active?.active) this.active.filters?.external.clear();
     this.active = sprite;
-    if (!sprite) return;
+    if (!sprite || this.view.quality === "lite") return;
     sprite.enableFilters();
     sprite.filters?.external.addGlow(0xbff2ff, 3, 0, 1, false, 8, 8);
   }

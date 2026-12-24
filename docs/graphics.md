@@ -51,6 +51,36 @@ that anchor planted; horizontal motion carries the contact shadow with it.
 Body targeting and effects use actual sprite bounds rather than assuming a
 center-origin sprite.
 
+## The 3D world behind the pixels
+
+Exploration and battles are drawn as pixel-art figures inside a real 3D scene:
+perspective camera, sunlight and lamps, haze, shadows, glow and a shallow depth
+of field. Everything is still painted by the game itself; no models or images
+are loaded. The code lives in `renderers/depth/`.
+
+- `depthWorld.ts` owns one Phaser `World3D` per scene. It is rendered to an image
+  behind the interface and only drawn again when something in it changed.
+- `worldTiles.ts` turns the painted map tiles into ground, water, banks, walls,
+  peaks, trees and houses (`house.ts`). Walls with open floor behind them are cut
+  low, and a house or tree that covers the hero turns see-through.
+- `worldMirror.ts` keeps one 3D stand-in per live map sprite. The flat sprites
+  remain the only game objects that managers, tweens and tests know; they are
+  hidden from the main camera and copied before each frame. Set
+  `depthLift` data (in pixels) on a sprite that is drawn above the ground, such
+  as a rider, and `worldSprite` on a map sprite above depth 15.
+- `worldView.ts` owns the camera, light, sign positions and clicks. Clicks are
+  matched against the figures on screen, then sent to the flat sprite.
+- `battleStage.ts` builds a set per biome, enclosed hall or city street. The
+  fighters stay in screen space, so formations and hit effects do not change.
+- `systems/sceneLight.ts` decides sun, shade, haze and lamps for each hour and
+  weather. `systems/standingArt.ts` and `systems/houseArt.ts` paint the surfaces.
+
+There are two quality levels. The full one adds shadows, glow, depth of field and
+denser plants. Machines that render without a graphics card get the light one. On
+a local dev server, `game.html?depth=full` or `?depth=lite` forces a level. Where
+WebGL is missing the game falls back to the flat map and painted battle backdrop.
+Reduced motion stops the water, the drifting light and the camera glide.
+
 ## World city cartography
 
 Every mainland city, Tidehaven and the eligible Starfall Atoll has a distinct
@@ -359,7 +389,10 @@ line is read; an authored `camera` cue always wins and holds still once it
 arrives. `renderers/cutscene.ts` moves
 a rig around the stage, so shakes and camera moves do not fight.
 
-`managers/dialogueCamera.ts` frames exploration dialogue. It zooms the main
+While exploring, the 3D camera follows the hero and stops short of the map edge.
+
+`managers/dialogueCamera.ts` frames exploration dialogue. In the 3D world it
+moves the lens itself. On the flat map it zooms the main
 camera toward the hero and the nearest character, and swaps the lean on each
 page. A second camera draws everything at depth 18 and above at normal size, and
 exists only while the map is away from its resting frame. Reduced motion skips

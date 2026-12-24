@@ -500,6 +500,8 @@ Boot invokes `src/renderers/textures.ts`. Focused renderers own monster
 silhouettes, hero textures, items, traps, maps, cities, result screens, and
 Battle scenery. `src/renderers/battleDepth.ts` defines the shared depth order;
 `src/renderers/battleBackdrop.ts` owns scene-sized backdrop layers and cleanup.
+Behind both exploration and battle, `src/renderers/depth/` draws a lit 3D scene; see
+[Graphics](graphics.md#the-3d-world-behind-the-pixels).
 
 Every stable cutscene ID has an explicit, distinct scenery definition, including
 boss challenges/aftermaths and the epilogue. `systems/cutsceneScenery.ts` builds
