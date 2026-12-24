@@ -6,7 +6,8 @@ type FullscreenWindow = Pick<
   | "isSimpleFullScreen"
   | "setFullScreen"
   | "setSimpleFullScreen"
->;
+  | "focus"
+> & { readonly webContents: Pick<BrowserWindow["webContents"], "focus"> };
 
 export function isWindowFullscreen(
   window: FullscreenWindow,
@@ -27,8 +28,11 @@ export function setWindowFullscreen(
   }
   if (fullscreen) {
     window.setSimpleFullScreen(true);
-    return;
+  } else {
+    if (window.isFullScreen()) window.setFullScreen(false);
+    if (window.isSimpleFullScreen()) window.setSimpleFullScreen(false);
   }
-  if (window.isFullScreen()) window.setFullScreen(false);
-  if (window.isSimpleFullScreen()) window.setSimpleFullScreen(false);
+  // Simple fullscreen swaps the title bar style, and macOS then takes the keyboard away from the page.
+  window.focus();
+  window.webContents.focus();
 }
