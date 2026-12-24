@@ -1,8 +1,16 @@
 name: Pull Request no deploy
 
+# website.yml builds the landing pages, so changes to them or to Markdown skip this workflow.
 on:
   pull_request:
     branches: [main]
+    paths-ignore:
+      - "**/*.md"
+      - "index.html"
+      - "privacy.html"
+      - "src/landing.css"
+      - "public/screenshots/**"
+      - ".github/workflows/website.yml"
   workflow_dispatch:
 
 permissions:
