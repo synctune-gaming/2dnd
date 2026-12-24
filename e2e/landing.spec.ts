@@ -39,7 +39,7 @@ test("showcase leads players to browser and desktop builds", async ({ page }) =>
   await page.screenshot({ path: test.info().outputPath("macos-help-desktop.png") });
 
   const screenshots = page.locator("main img");
-  await expect(screenshots).toHaveCount(3);
+  await expect(screenshots).toHaveCount(9);
   for (let index = 0; index < await screenshots.count(); index += 1) {
     await screenshots.nth(index).scrollIntoViewIfNeeded();
     await expect(screenshots.nth(index)).toHaveJSProperty("complete", true);

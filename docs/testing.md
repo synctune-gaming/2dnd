@@ -59,8 +59,14 @@ merchant palettes across indoor relocation. City surface tests prove rugs are
 deterministic and leave map tiles unchanged. Minimap tests exclude optional
 loot while permitting explicit story guidance. `cityInteriors.test.ts` checks
 blocked shop facades and reachable doors; `cityAnimals.test.ts` protects animal
-spawns. `cityServiceIcons.test.ts` checks distinct, readable pictograms and
-explored-only accessible descriptions.
+spawns. `citySigns.test.ts` checks distinct, readable emblems, town styles and
+service descriptions. `townMap.test.ts` draws every street and finds the street
+outside every room.
+
+`randomCampaign.test.ts` builds every story phase from many seeds and checks that
+each campaign is consistent, repeatable and survives a save.
+`e2e/random-campaign.spec.ts` jumps from the title, map and battle, and
+`electron-tests/debug.spec.ts` covers the desktop shortcut.
 
 `puzzles.test.ts` solves every puzzle from its spawn without crossing the seal.
 `coliseum.test.ts` covers league order, prizes, endless tiers and damaged runs,
@@ -176,7 +182,7 @@ selection, and clicking another visible command cannot spend an action.
 Use `data-battle-commands-enabled="true"` for command-readiness waits; visibility
 alone also covers pending target selection.
 
-`city-presentation.spec.ts` also checks exterior pictograms at 100%/125%/150%
+`city-presentation.spec.ts` also checks the town map at 100%/125%/150%
 text, solid facades and walk-through floors, Night doorway and clerk rejection,
 safe exits, 24-hour primary/district inns, retained clerks after paid rest, and
 ordinary unmarked discoveries that remain claimable.
@@ -519,7 +525,7 @@ PLAYWRIGHT_BASE_PATH=/ npm run test:browser
 The local `#layout-report` and canvas
 `data-layout-overlap-count`/`data-layout-clipping-count` attributes are
 read-only debug/test surfaces on loopback and the local `app://2dnd` desktop
-origin. This does not enable desktop cheats or change production security.
+origin. They work with debug mode off and do not change production security.
 Registered groups should report zero unintended
 intersections and zero visible-content clipping.
 

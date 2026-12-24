@@ -12,6 +12,8 @@ import { createPixelTexture } from "./pixelTexture";
 interface Occluder {
   readonly sprite: Phaser.GameObjects.Sprite;
   readonly covers: (tileX: number, tileY: number) => boolean;
+  /** Opacity while it covers the hero. */
+  readonly faded: number;
 }
 
 const HERO_DEPTH = 10;
@@ -77,7 +79,7 @@ export class CityDepthRenderer {
       const upper = this.scene.add.sprite(0, 0, key).setOrigin(0, 0).setDepth(TOWER_DEPTH + building.y / 100)
         .setCrop(left, top, right - left, split - top).setName("city-tower-upper");
       sprites.push(street, upper);
-      this.towers.push({ sprite: upper, covers: (x, y) => isBehindBuilding(building, x, y) });
+      this.towers.push({ sprite: upper, covers: (x, y) => isBehindBuilding(building, x, y), faded: 0.35 });
     }
     return sprites;
   }
@@ -86,13 +88,22 @@ export class CityDepthRenderer {
     this.roofs.push(...roofs);
   }
 
+  /** A sign over a door turns to glass while the hero stands in that doorway. */
+  public trackSigns(signs: readonly Phaser.GameObjects.Sprite[]): readonly Phaser.GameObjects.Sprite[] {
+    for (const sprite of signs) {
+      const door = sprite.getData("signDoor") as { readonly x: number; readonly y: number } | undefined;
+      if (door) this.towers.push({ sprite, covers: (x, y) => x === door.x && y === door.y, faded: 0.1 });
+    }
+    return signs;
+  }
+
   /** Re-sort after every step; `instant` is used when the district first appears. */
   public update(tileX: number, tileY: number, instant = false): void {
     for (const { sprite, row } of this.props) sprite.setDepth(row < tileY ? HERO_DEPTH - 1 : HERO_DEPTH + 1.5);
     for (const tween of this.tweens) tween.remove();
     this.tweens = [];
     const still = instant || isReducedMotionEnabled();
-    for (const { sprite, covers } of this.towers) this.move(sprite, { alpha: covers(tileX, tileY) ? 0.35 : 1 }, still);
+    for (const { sprite, covers, faded } of this.towers) this.move(sprite, { alpha: covers(tileX, tileY) ? faded : 1 }, still);
     const parallax = isReducedMotionEnabled() ? 0 : ROOF_PARALLAX * (1 - 2 * (tileX + 0.5) / MAP_WIDTH);
     for (const roof of this.roofs) this.move(roof, { x: parallax }, still);
   }

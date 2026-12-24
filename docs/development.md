@@ -92,13 +92,36 @@ and byte-preserving staging rejects development/profile/secret content.
 
 ## Debug tools
 
-Debug mode is available only on local hosts through the checkbox above the
-canvas. Shared commands live in `src/systems/debug.ts`; scene-specific adapters
-provide validated callbacks.
+On local hosts, turn debug mode on with the checkbox above the canvas or
+Ctrl+Shift+D (Cmd+Shift+D on a Mac). In the desktop app only the shortcut works,
+and the checkbox stays hidden until then. The public website has no debug mode.
+`src/managers/debugTools.ts` owns this wiring; to take debug mode out of the
+desktop app, drop `isDesktopApp()` from `installDebugTools`.
+Shared commands live in `src/systems/debug.ts`; scene-specific adapters provide
+validated callbacks.
+
+### Jump to a later phase
+
+Press **Random campaign** in the debug panel, or type `/jump` from any scene, to
+start a random campaign partway through the story. It rolls a matching class,
+level, gear, party, defeated bosses, quests, explored map, place, time and weather.
+
+```text
+/jump            any later phase (3 to 8)
+/jump 5          phase 5: the fifth main-quest chapter; 8 is after the story
+/jump 5 42       the same phase 5 campaign every time
+```
+
+The panel prints the phase and seed, so a campaign that shows a bug can be
+replayed. A jump replaces the autosave. If that holds a real campaign it is
+copied to a free manual slot first, and the jump stops when none is free.
+Campaigns come from `src/systems/randomCampaign.ts`, earn no achievements for
+what they start with, and are named `Test <phase>-<seed>`.
 
 Useful command families include:
 
 ```text
+/jump
 /spawn
 /battleview
 /backdrop

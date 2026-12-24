@@ -25,7 +25,8 @@ import { SceneTransitionManager } from "../managers/sceneTransition";
 import { installSceneLayoutAudit } from "../managers/layout";
 import { gamePreferences, installSceneAccessibility } from "../systems/accessibility";
 import { paginateMeasuredItems } from "../systems/layout";
-import { createOverlayContainer } from "../utils/ui";
+import { UI_COLORS } from "../systems/uiTheme";
+import { createOverlayContainer, createPanelGraphics, paintPanel } from "../utils/ui";
 import {
   getCodexFamilyProgress,
   getCodexKnowledgeList,
@@ -190,7 +191,7 @@ export class CodexScene extends Phaser.Scene {
     const width = this.cameras.main.width;
     const height = this.cameras.main.height;
 
-    this.cameras.main.setBackgroundColor(0x0e0e1e);
+    this.cameras.main.setBackgroundColor(UI_COLORS.backdrop);
     this.sceneTransitions.prepare(300);
     installSceneAccessibility(this, installSceneLayoutAudit);
     installDicePresentation(this);
@@ -282,19 +283,13 @@ export class CodexScene extends Phaser.Scene {
     const leftWidth = width * 0.38;
 
     const listBackground = this.add.graphics();
-    listBackground.fillStyle(0x181830, 0.95);
-    listBackground.fillRect(10, panelY, leftWidth, panelHeight);
-    listBackground.lineStyle(1, 0xc0a060, 0.9);
-    listBackground.strokeRect(10, panelY, leftWidth, panelHeight);
+    paintPanel(listBackground, 10, panelY, leftWidth, panelHeight);
     this.listContainer = this.add.container(18, panelY + 7);
 
     const detailX = width * 0.4;
     const detailWidth = width * 0.58;
     const detailBackground = this.add.graphics();
-    detailBackground.fillStyle(0x181830, 0.95);
-    detailBackground.fillRect(detailX, panelY, detailWidth, panelHeight);
-    detailBackground.lineStyle(1, 0xc0a060, 0.9);
-    detailBackground.strokeRect(detailX, panelY, detailWidth, panelHeight);
+    paintPanel(detailBackground, detailX, panelY, detailWidth, panelHeight);
 
     this.headerText = this.add.text(detailX + 10, panelY + 8, "", {
       fontSize: "9px",
@@ -834,9 +829,10 @@ export class CodexScene extends Phaser.Scene {
 
   private addBackButton(width: number, height: number): void {
     const container = this.add.container(width / 2, height - 28);
-    const background = this.add.image(0, 0, "button")
-      .setDisplaySize(160, 30)
-      .setInteractive({ useHandCursor: true });
+    const background = createPanelGraphics(this, -80, -15, 160, 30);
+    background.setInteractive({
+      hitArea: new Phaser.Geom.Rectangle(-80, -15, 160, 30), hitAreaCallback: Phaser.Geom.Rectangle.Contains, useHandCursor: true,
+    });
     const label = this.add.text(0, 0, formatControlPrompt("< Back (B/Esc)"), {
       fontSize: "11px",
       fontFamily: "monospace",

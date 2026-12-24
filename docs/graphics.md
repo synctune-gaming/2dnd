@@ -77,6 +77,15 @@ are loaded. The code lives in `renderers/depth/`.
   hidden from the main camera and copied before each frame. Set
   `depthLift` data (in pixels) on a sprite that is drawn above the ground, such
   as a rider, and `worldSprite` on a map sprite above depth 15.
+- `propMesh.ts` draws solid objects. Their shapes come from
+  `systems/propModels.ts` (furniture, street objects, chests, gates, puzzles,
+  boats) and `systems/worldCityModels.ts` (the towns on the world map), built
+  with `systems/modelBuilder.ts` as one colored mesh per object. A new object
+  needs a recipe there and an entry in `getPropModelKey` or
+  `getTerrainModelKey`. People, animals and monsters stay painted figures.
+- `systems/worldShot.ts` holds the lens for each kind of place, how close it may
+  aim to the map edge, and which tiles it shows. `FogOfWar.revealView()` marks
+  those tiles as discovered, so nothing on screen is left unexplored.
 - `worldView.ts` owns the camera, light, sign positions and clicks. Clicks are
   matched against the figures on screen, then sent to the flat sprite.
 - `battleStage.ts` builds a set per biome, enclosed hall or city street. The
@@ -92,6 +101,17 @@ costs processor time. A battle stage is drawn once, so it stays sharp. On
 a local dev server, `game.html?depth=full` or `?depth=lite` forces a level. Where
 WebGL is missing the game falls back to the flat map and painted battle backdrop.
 Reduced motion stops the water, the drifting light and the camera glide.
+
+## Sharp text and menus
+
+The game keeps its 640x528 layout, but the canvas has up to three real pixels per
+layout pixel (`systems/displayDensity.ts`, `renderers/sharpDisplay.ts`), chosen
+from the size shown on screen. Text and vector shapes use all of them. Draw every
+box with `paintPanel` and every gauge with `paintBar` from `utils/ui.ts`; both
+follow high contrast. Text with a `backgroundColor` gets a rounded plate from
+`renderers/textPlates.ts`. Interface icons and portraits go through
+`createSmoothTexture`, which rounds their pixel steps. The light quality level
+stays at one pixel per layout pixel.
 
 ## World city cartography
 
@@ -243,11 +263,16 @@ Initial rendering and every movement reveal share `citySurface.ts` and
 furniture retains wooden floors and wall decorations retain masonry. Movement
 cannot restore the obsolete miniature house tiles behind a full-size facade.
 
-Every explored shop or inn displays a distinct exterior pictogram, even from the
-far side of the district: a sword, shield, potion, bag, bed, bank, horse or
-boat. Icons are scenery, not entrances or interaction targets. The accessible
-minimap describes explored services by category, name and location. Measured
-placement keeps icons clear of the minimap when it moves between corners.
+Every explored shop, inn and library has a carved wooden sign: crossed swords, a
+shield, a potion, a sack, a bed, a bank, a horseshoe, a boat or a book. It hangs
+over the door, stands on a stall's awning, or has its own post where there is no
+building. `systems/citySigns.ts` gives each building tradition its own board,
+wood, fittings and trim, such as round shields in the arena town or snow-capped
+gables in the north, and each town keeps one paint color. The pictures live in
+`systems/cityEmblems.ts` as flat convex shapes, which the 3D sign, the flat map
+and the town map all draw. Signs are scenery, not entrances or interaction
+targets. The town map has a text description that lists services by category,
+name and location.
 
 Use the existing interact control on a building door to enter its room.
 Move around counters, stock shelves, reading tables, beds and hearths. Interact
@@ -349,11 +374,17 @@ motion removes animated life immediately and nothing respawns until it is off.
 
 ## Exploration HUD and trade menus
 
-The exploration HUD includes a north-up, circular local minimap. It follows the
-hero, moves away from the upper-right map edge when needed, and marks known
-doors, stairs and landmarks, not ordinary loot or optional books. Fogged terrain
+The exploration HUD includes a square, north-up local minimap that fills its
+frame. It follows the hero, stops at the edge of the map, moves away from the
+upper-right corner when needed, and marks known doors, stairs and landmarks, not
+ordinary loot or optional books. Fogged terrain
 and markers are absent from its output. Its accessible description exposes the same known information
 without announcing every movement step. Menus and dialogue hide the minimap.
+
+Towns have no minimap. The map screen there (`renderers/townMap.ts`, planned by
+`systems/townMap.ts`) draws the whole street with its roofs, pins, exits, a key
+and buttons for the other districts. In a room it shows the street outside, with
+the hero at that building's door.
 
 A party card takes the top corner the minimap leaves free. It lists the hero and
 active companions with level, HP (green, amber when wounded, red when critical)

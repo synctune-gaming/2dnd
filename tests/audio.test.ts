@@ -43,18 +43,7 @@ describe("audio system", () => {
     it("returns default profile for unknown biomes", () => {
       const p1 = getProfileForBiome("Unknown Place");
       const p2 = getProfileForBiome("Unknown");
-      // Both should be the default profile (same structure)
-      expect(p1.scale).toEqual(p2.scale);
-      expect(p1.bpm).toBe(p2.bpm);
-    });
-
-    it("profiles have valid musical properties", () => {
-      for (const [name, profile] of Object.entries(BIOME_PROFILES)) {
-        expect(profile.bpm, `${name} bpm`).toBeGreaterThan(0);
-        expect(profile.scale.length, `${name} scale length`).toBeGreaterThan(0);
-        expect(["sine", "square", "sawtooth", "triangle"]).toContain(profile.wave);
-        expect(["sine", "square", "sawtooth", "triangle"]).toContain(profile.padWave);
-      }
+      expect(p1).toBe(p2);
     });
   });
 
@@ -64,17 +53,6 @@ describe("audio system", () => {
       for (const prefix of expected) {
         expect(BIOME_PROFILES[prefix], `missing profile for ${prefix}`).toBeDefined();
       }
-    });
-
-    it("each profile has unique bpm or scale combination", () => {
-      const seen = new Set<string>();
-      for (const [name, profile] of Object.entries(BIOME_PROFILES)) {
-        const key = `${profile.bpm}-${profile.scale.join(",")}`;
-        // We don't require strict uniqueness — just verify the data is varied
-        seen.add(key);
-      }
-      // At least half should be distinct
-      expect(seen.size).toBeGreaterThanOrEqual(Object.keys(BIOME_PROFILES).length / 2);
     });
   });
 

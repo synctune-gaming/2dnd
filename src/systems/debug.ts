@@ -285,7 +285,7 @@ export function registerCommandRouter(
       handler(args);
     } else if (cmd === "help" || cmd === "h") {
       debugPanelLog(`── Debug Commands (${sceneName}) ──`, true);
-      for (const entry of helpEntries) {
+      for (const entry of [...helpEntries, { usage: "/jump [phase] [seed]", desc: "Random campaign; any later phase by default" }]) {
         debugPanelLog(`  ${entry.usage.padEnd(24)} ${entry.desc}`, true);
       }
     } else if (cmd === "clear" || cmd === "cls") {

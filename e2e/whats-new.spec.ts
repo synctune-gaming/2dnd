@@ -44,7 +44,7 @@ test("the desktop title offers a ready patch and a controller can leave the page
     const calls: string[] = [];
     Object.assign(window, { __patchCalls: calls });
     Object.defineProperty(window, "desktop", { value: {
-      getState: async () => ({ appVersion: "1.3.0", isFullscreen: false, logPath: "", platform: "other" }),
+      getState: async () => ({ appVersion: "2.0.0", isFullscreen: false, logPath: "", platform: "other" }),
       toggleFullscreen: async () => false, onFullscreenChanged: () => () => {}, quitApp: () => {}, reportError: () => {},
       getPatchStatus: async () => ({ phase: "ready", version: "9.9.9" }), onPatchStatusChanged: () => () => {},
       checkForPatch: () => calls.push("check"), applyPatch: () => calls.push("apply"), reportReady: () => calls.push("ready"),

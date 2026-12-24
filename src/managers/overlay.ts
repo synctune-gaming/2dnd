@@ -4,6 +4,7 @@
  * inn confirmation, bank, and town picker.
  */
 
+import { createTownMap } from "../renderers/townMap";
 import { formatControlPrompt } from "../systems/input";
 import * as Phaser from "phaser";
 import { getNextLevelXP } from "../systems/classProgression";
@@ -20,11 +21,8 @@ import {
   getCityForTown,
   getInnCost,
   hasSparkleAt,
-  getCityChunkCount,
   getCityChunk,
-  getCityChunkNames,
   getCityChunkSpawn,
-  getCityChunkShops,
 } from "../data/map";
 import { getSpell } from "../data/spells";
 import { getAbility } from "../data/abilities";
@@ -82,6 +80,7 @@ import {
   createDimGraphics,
   createOverlayContainer,
   createPanelGraphics,
+  paintPanel,
 } from "../utils/ui";
 import { createBattleTimingSettingsOverlay } from "./battleTimingSettings";
 import { getScaledBounds, subscribeOverlayReflow, syncInteractiveHitArea } from "./layout";
@@ -94,7 +93,7 @@ import {
   restoreLayoutFocus,
   type GridNavigationDirection,
 } from "../systems/layout";
-import { UI_COLORS, UI_CSS } from "../systems/uiTheme";
+import { UI_CSS } from "../systems/uiTheme";
 import { TILE_SIZE, debugLog } from "../config";
 import {
   getQuestAccessDecision,
@@ -1478,10 +1477,7 @@ export class OverlayManager {
     const boxY = (MAP_HEIGHT * TILE_SIZE - boxH) / 2;
 
     const bg = this.scene.add.graphics();
-    bg.fillStyle(UI_COLORS.panel, 0.94);
-    bg.fillRoundedRect(boxX, boxY, boxW, boxH, 8);
-    bg.lineStyle(2, 0xc0a060, 1);
-    bg.strokeRoundedRect(boxX, boxY, boxW, boxH, 8);
+    paintPanel(bg, boxX, boxY, boxW, boxH, 0.96, 0xc0a060);
     container.add(bg);
 
     const prompt = this.scene.add.text(boxX + boxW / 2, boxY + 10, `Rest at the inn for ${innCost}g?`, {
@@ -1618,10 +1614,7 @@ export class OverlayManager {
     const py = (h - panelH) / 2;
 
     const bg = this.scene.add.graphics();
-    bg.fillStyle(UI_COLORS.panel, 0.94);
-    bg.fillRoundedRect(px, py, panelW, panelH, 8);
-    bg.lineStyle(2, 0xffd700, 1);
-    bg.strokeRoundedRect(px, py, panelW, panelH, 8);
+    paintPanel(bg, px, py, panelW, panelH, 0.96, 0xffd700);
     container.add(bg);
 
     const title = this.scene.add.text(px + panelW / 2, py + 10, "🗺 Travel to...", {
@@ -1744,10 +1737,7 @@ export class OverlayManager {
     const boxY = (MAP_HEIGHT * TILE_SIZE - boxH) / 2;
 
     const bg = this.scene.add.graphics();
-    bg.fillStyle(UI_COLORS.panel, 0.94);
-    bg.fillRoundedRect(boxX, boxY, boxW, boxH, 8);
-    bg.lineStyle(2, 0xc0a060, 1);
-    bg.strokeRoundedRect(boxX, boxY, boxW, boxH, 8);
+    paintPanel(bg, boxX, boxY, boxW, boxH, 0.96, 0xc0a060);
     container.add(bg);
 
     const bankTitle = this.scene.add.text(boxX + boxW / 2, boxY + 12, "🏦 Bank", {
@@ -1869,178 +1859,37 @@ export class OverlayManager {
 
   // ── City Map Overlay ───────────────────────────────────────────────
 
-  /** Toggle the city map overlay (shows all chunks in the current city). */
+  /** Toggle the map of the town the hero is in. */
   toggleCityMap(player: PlayerState): void {
-    if (this.cityMapOverlay) {
-      this.dismissCityMap();
-      return;
-    }
-    this.showCityMap(player);
+    if (this.cityMapOverlay) this.dismissCityMap();
+    else this.showCityMap(player);
   }
 
   /** Dismiss the city map overlay. */
   dismissCityMap(): void {
-    if (this.cityMapOverlay) {
-      this.cityMapOverlay.destroy();
-      this.cityMapOverlay = null;
-    }
+    this.cityMapOverlay?.destroy();
+    this.cityMapOverlay = null;
   }
 
-  /** Show the city map overlay with chunk navigation. */
-  showCityMap(player: PlayerState): void {
-    if (this.cityMapOverlay) return;
-    if (!player.position.inCity) return;
-
-    const city = getCity(player.position.cityId);
+  private showCityMap(player: PlayerState): void {
+    const city = player.position.inCity ? getCity(player.position.cityId) : undefined;
     if (!city) return;
-
     this.closeOverlays("equipOverlay", "statOverlay", "menuOverlay");
-
-    const w = MAP_WIDTH * TILE_SIZE;
-    const h = MAP_HEIGHT * TILE_SIZE;
-
-    const container = createOverlayContainer(this.scene, "city-map", 70, { x: 0, y: 0, width: w, height: h });
-
-    const dim = createDimGraphics(this.scene, w, h);
-    dim.setInteractive(new Phaser.Geom.Rectangle(0, 0, w, h), Phaser.Geom.Rectangle.Contains);
-    dim.on("pointerdown", () => this.dismissCityMap());
-    container.add(dim);
-
-    const chunkNames = getCityChunkNames(city);
-    const chunkIndices = Array.from({ length: getCityChunkCount(city) }, (_, index) => index)
-      .filter((index) => !getCityChunk(city, index)?.interior || index === player.position.cityChunkIndex);
-    const chunkCount = chunkIndices.length;
-
-    const panelW = 400;
-    const panelH = Math.min(112 + chunkCount * 70, h - 40);
-    const px = (w - panelW) / 2;
-    const py = (h - panelH) / 2;
-
-    const bg = createPanelGraphics(this.scene, px, py, panelW, panelH);
-    bg.setInteractive(new Phaser.Geom.Rectangle(px, py, panelW, panelH), Phaser.Geom.Rectangle.Contains);
-    container.add(bg);
-
-    const title = this.scene.add.text(px + panelW / 2, py + 12, `🏘 ${city.name}`, {
-      fontSize: "14px", fontFamily: "monospace", color: "#ffd700",
-    }).setOrigin(0.5, 0);
-    container.add(title);
-
-    const subtitle = this.scene.add.text(px + panelW / 2, py + 42, "Districts and current building", {
-      fontSize: "10px", fontFamily: "monospace", color: "#aaa",
-    }).setOrigin(0.5, 0);
-    container.add(subtitle);
-
-    for (const [rowIndex, i] of chunkIndices.entries()) {
-      const cy = py + 72 + rowIndex * 70;
-      const name = chunkNames[i];
-      const isCurrent = player.position.cityChunkIndex === i;
-
-      // Check if this chunk has been discovered (any tile explored).
-      // Primary chunk (index 0) is always discovered upon city entry.
-      // Extra chunks (index 1+) use key format "c:cityId,chunkIdx,x,y".
-      const spawn = getCityChunkSpawn(city, i);
-      let discovered = false;
-      if (i === 0 || isCurrent) {
-        discovered = true;
-      } else {
-        // Check spawn point and a few nearby positions for explored keys
-        const samplePoints = [
-          [spawn.x, spawn.y],
-          [spawn.x - 1, spawn.y], [spawn.x + 1, spawn.y],
-          [spawn.x, spawn.y + 1], [spawn.x, spawn.y - 1],
-        ];
-        for (const [sx, sy] of samplePoints) {
-          const k = `c:${city.id},${i},${sx},${sy}`;
-          if (player.progression.exploredTiles[k]) { discovered = true; break; }
-        }
-      }
-
-      // Chunk box
-      const boxX = px + 12;
-      const boxW = panelW - 24;
-      const boxH = 64;
-
-      const chunkBg = this.scene.add.graphics();
-      if (isCurrent) {
-        chunkBg.fillStyle(0x2a4a2e, 0.9);
-        chunkBg.lineStyle(2, 0x88ff88, 1);
-      } else if (discovered) {
-        chunkBg.fillStyle(UI_COLORS.raised, 0.8);
-        chunkBg.lineStyle(1, 0x6666aa, 0.8);
-      } else {
-        chunkBg.fillStyle(UI_COLORS.panel, 0.6);
-        chunkBg.lineStyle(1, 0x444444, 0.6);
-      }
-      chunkBg.fillRoundedRect(boxX, cy, boxW, boxH, 6);
-      chunkBg.strokeRoundedRect(boxX, cy, boxW, boxH, 6);
-      container.add(chunkBg);
-
-      const icon = i === 0 ? "🏘" : "🏠";
-      const displayName = isCurrent ? `${icon} ${name} (here)` : discovered ? `${icon} ${name}` : "??? Unknown";
-      const color = isCurrent ? "#88ff88" : discovered ? "#ccccff" : "#666666";
-
-      const label = this.scene.add.text(boxX + boxW / 2, cy + 8, displayName, {
-        fontSize: "12px", fontFamily: "monospace", color,
-        wordWrap: { width: boxW - 20 },
-      }).setOrigin(0.5, 0).setData("layoutId", `city-map-${i}-name`);
-      container.add(label);
-
-      // Shop count info (uses getCityChunkShops helper for consistent indexing)
-      if (discovered) {
-        const shops = getCityChunkShops(city, i);
-        const shopInfo = this.scene.add.text(boxX + boxW / 2, cy + 40, `${shops.length} shop${shops.length !== 1 ? "s" : ""}`, {
-          fontSize: "9px", fontFamily: "monospace", color: "#888",
-        }).setOrigin(0.5, 0).setData("layoutId", `city-map-${i}-shops`);
-        container.add(shopInfo);
-      }
-
-      // Make clickable for discovered chunks that aren't current
-      if (discovered && !isCurrent) {
-        chunkBg.setData("layoutId", `city-map-${i}`);
-        chunkBg.setData("layoutBounds", { x: boxX, y: cy, width: boxW, height: boxH });
-        chunkBg.setData("layoutAllowOverlapWith", [`city-map-${i}-name`, `city-map-${i}-shops`]);
-        chunkBg.setInteractive(
-          new Phaser.Geom.Rectangle(boxX, cy, boxW, boxH),
-          Phaser.Geom.Rectangle.Contains,
-        );
-        chunkBg.on("pointerover", () => {
-          chunkBg.clear();
-          chunkBg.fillStyle(0x3a3a6e, 0.9);
-          chunkBg.lineStyle(2, 0xffd700, 1);
-          chunkBg.fillRoundedRect(boxX, cy, boxW, boxH, 6);
-          chunkBg.strokeRoundedRect(boxX, cy, boxW, boxH, 6);
-        });
-        chunkBg.on("pointerout", () => {
-          chunkBg.clear();
-          chunkBg.fillStyle(UI_COLORS.raised, 0.8);
-          chunkBg.lineStyle(1, 0x6666aa, 0.8);
-          chunkBg.fillRoundedRect(boxX, cy, boxW, boxH, 6);
-          chunkBg.strokeRoundedRect(boxX, cy, boxW, boxH, 6);
-        });
-        chunkBg.on("pointerdown", () => {
-          const targetSpawn = getCityChunkSpawn(city, i);
-          player.position.cityChunkIndex = i;
-          player.position.x = targetSpawn.x;
-          player.position.y = targetSpawn.y;
-          this.dismissCityMap();
-          audioEngine.playTeleportSFX();
-          this.callbacks.showMessage(`Moved to ${name}`, "#88ff88");
-          this.callbacks.renderMap();
-          this.callbacks.applyDayNightTint();
-          this.callbacks.createPlayer();
-          this.callbacks.updateHUD();
-          this.callbacks.autoSave();
-        });
-      }
-
-    }
-
-    const hint = this.scene.add.text(px + panelW / 2, py + panelH - 14, "M to close · Click district to travel", {
-      fontSize: "9px", fontFamily: "monospace", color: "#666",
-    }).setOrigin(0.5, 1);
-    container.add(hint);
-
-    this.cityMapOverlay = container;
+    this.cityMapOverlay = createTownMap(this.scene, city, player, {
+      onClose: () => this.dismissCityMap(),
+      onTravel: (district) => {
+        const spawn = getCityChunkSpawn(city, district);
+        Object.assign(player.position, { cityChunkIndex: district, x: spawn.x, y: spawn.y });
+        this.dismissCityMap();
+        audioEngine.playTeleportSFX();
+        this.callbacks.showMessage(`Moved to ${getCityChunk(city, district)?.name ?? city.name}`, "#88ff88");
+        this.callbacks.renderMap();
+        this.callbacks.applyDayNightTint();
+        this.callbacks.createPlayer();
+        this.callbacks.updateHUD();
+        this.callbacks.autoSave();
+      },
+    });
   }
 
   // ── World Map Overlay ──────────────────────────────────────────────

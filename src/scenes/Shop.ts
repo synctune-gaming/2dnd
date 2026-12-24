@@ -44,7 +44,7 @@ import { debugPanelState } from "../config";
 import { ShopLayoutRenderer } from "../renderers/shopLayout";
 import { createItemVisual } from "../renderers/itemVisuals";
 import { UI_COLORS } from "../systems/uiTheme";
-import { bindPointerRelease } from "../utils/ui";
+import { bindPointerRelease, paintPanel } from "../utils/ui";
 
 export class ShopScene extends Phaser.Scene {
   private readonly sceneTransitions = new SceneTransitionManager(this);
@@ -296,10 +296,7 @@ export class ShopScene extends Phaser.Scene {
     this.negotiationOverlay = container;
 
     const bg = this.add.graphics();
-    bg.fillStyle(UI_COLORS.panel, 0.94);
-    bg.fillRoundedRect(boxX, boxY, boxW, boxH, 8);
-    bg.lineStyle(2, 0xc0a060, 1);
-    bg.strokeRoundedRect(boxX, boxY, boxW, boxH, 8);
+    paintPanel(bg, boxX, boxY, boxW, boxH, 0.96, 0xc0a060);
     container.add(bg);
 
     container.add(
@@ -591,8 +588,7 @@ export class ShopScene extends Phaser.Scene {
       const top = (h - height) / 2;
       panelHitArea.setTo((w - width) / 2, top, width, height);
       layoutTextStack(texts, { x: (w - width) / 2 + 16, y: top + 12, width: width - 32, gap: 10, align: "center" });
-      background.clear().fillStyle(0x202c37, 0.98).fillRoundedRect((w - width) / 2, top, width, height, 6);
-      background.lineStyle(2, 0xc4ad7c).strokeRoundedRect((w - width) / 2, top, width, height, 6);
+      paintPanel(background.clear(), (w - width) / 2, top, width, height, 0.98);
     };
     const unsubscribe = subscribeOverlayReflow(this, reflow);
     container.once(Phaser.GameObjects.Events.DESTROY, () => {
@@ -617,10 +613,7 @@ export class ShopScene extends Phaser.Scene {
     this.confirmationOverlay = container;
 
     const bg = this.add.graphics();
-    bg.fillStyle(UI_COLORS.panel, 0.94);
-    bg.fillRoundedRect(boxX, boxY, boxW, boxH, 8);
-    bg.lineStyle(2, 0xc0a060, 1);
-    bg.strokeRoundedRect(boxX, boxY, boxW, boxH, 8);
+    paintPanel(bg, boxX, boxY, boxW, boxH, 0.96, 0xc0a060);
     container.add(bg);
 
     const prompt = this.add.text(boxX + boxW / 2, boxY + 8, `Sell ${item.name} for ${sellValue}g?`, {
@@ -802,10 +795,7 @@ export class ShopScene extends Phaser.Scene {
     this.confirmationOverlay = container;
 
     const bg = this.add.graphics();
-    bg.fillStyle(UI_COLORS.panel, 0.94);
-    bg.fillRoundedRect(boxX, boxY, boxW, boxH, 8);
-    bg.lineStyle(2, 0xc0a060, 1);
-    bg.strokeRoundedRect(boxX, boxY, boxW, boxH, 8);
+    paintPanel(bg, boxX, boxY, boxW, boxH, 0.96, 0xc0a060);
     container.add(bg);
 
     const prompt = this.add.text(boxX + boxW / 2, boxY + 10, `Rest at the inn for ${this.getInnPrice()}g?`, {

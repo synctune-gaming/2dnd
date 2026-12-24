@@ -4,22 +4,15 @@ import { MAP_HEIGHT, MAP_WIDTH } from "../../data/mapTypes";
 import { isReducedMotionEnabled } from "../../systems/accessibility";
 import { TimePeriod } from "../../systems/daynight";
 import { getSceneLight, type SceneLight } from "../../systems/sceneLight";
+import { getWorldAim, WORLD_FOV, WORLD_SHOTS, type WorldShot } from "../../systems/worldShot";
 import { WeatherType } from "../../systems/weather";
 import { applyLens, applySceneLight, DepthView, getSoftTexture } from "./depthWorld";
 import { WorldMirror, type ScreenPoint } from "./worldMirror";
-import { WorldTiles, type PlaceKind, type PlaceSource } from "./worldTiles";
+import { WorldTiles, type PlaceSource } from "./worldTiles";
 
 const WIDTH = MAP_WIDTH * TILE_SIZE;
 /** Runs under the message bar, so the world fills the whole canvas. */
 const HEIGHT = GAME_HEIGHT;
-const FOV = 30;
-/** How far the lens looks down, how far away it is, and how close to the map edge it may aim. */
-const SHOTS: Readonly<Record<PlaceKind, { readonly pitch: number; readonly distance: number; readonly edgeX: number; readonly north: number; readonly south: number }>> = {
-  world: { pitch: 0.56, distance: 19, edgeX: 4.6, north: 2.6, south: 2.4 },
-  city: { pitch: 0.53, distance: 18.5, edgeX: 4.6, north: 2.6, south: 2.4 },
-  room: { pitch: 0.78, distance: 18, edgeX: 6.6, north: 6.2, south: 5 },
-  dungeon: { pitch: 0.8, distance: 19, edgeX: 4, north: 3, south: 2.6 },
-};
 const FOLLOW_RATE = 10;
 
 export interface MapPoint { readonly x: number; readonly y: number }
@@ -29,7 +22,7 @@ export class WorldView {
   private readonly view: DepthView;
   private readonly tiles: WorldTiles;
   private readonly mirror: WorldMirror;
-  private readonly shot: typeof SHOTS[PlaceKind];
+  private readonly shot: WorldShot;
   private readonly shafts: Phaser.GameObjects.Mesh3D[] = [];
   private readonly vignette: Phaser.GameObjects.Image | null;
   private readonly aim = { x: MAP_WIDTH / 2, z: MAP_HEIGHT / 2, zoom: 1, ready: false };
@@ -46,10 +39,10 @@ export class WorldView {
   ) {
     this.view = view;
     view.image.setName("world-view");
-    this.shot = SHOTS[source.kind];
+    this.shot = WORLD_SHOTS[source.kind];
     const { world } = view;
     const full = view.quality === "full";
-    world.camera.setPerspective(FOV, 1, 120);
+    world.camera.setPerspective(WORLD_FOV, 1, 120);
     if (full) world.setShadows(26, 1024, 0.5).setGlow(1.4, 1);
     if (full) world.setTiledLights(8);
     this.tiles = new WorldTiles(scene, world, source, full);
@@ -153,10 +146,7 @@ export class WorldView {
     const { shot, aim, focus } = this;
     const target = focus?.point ?? this.hero();
     if (!target) return false;
-    const clamp = Phaser.Math.Clamp;
-    const inset = focus ? 0.62 : 1;
-    const x = clamp(target.x / TILE_SIZE, shot.edgeX * inset, MAP_WIDTH - shot.edgeX * inset);
-    const z = clamp(target.y / TILE_SIZE, shot.north * inset, MAP_HEIGHT - shot.south * inset);
+    const { x, z } = getWorldAim(shot, { x: target.x / TILE_SIZE, z: target.y / TILE_SIZE }, focus ? 0.62 : 1);
     const zoom = focus?.zoom ?? 1;
     const follow = aim.ready && !isReducedMotionEnabled() ? 1 - Math.exp(-FOLLOW_RATE * this.delta) : 1;
     const settle = (from: number, to: number): number => Math.abs(to - from) < 0.008 ? to : from + (to - from) * follow;

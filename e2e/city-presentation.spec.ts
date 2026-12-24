@@ -7,7 +7,7 @@ import {
 import { getMinigameVenue } from "../src/data/minigames";
 import { getMonster } from "../src/data/monsters";
 import { getMonsterTextureKey } from "../src/data/monsterFamilies";
-import { auditLayout } from "../src/systems/layout";
+import { getCityServiceId } from "../src/systems/cityServices";
 import { acquireBoat } from "../src/systems/nauticalOwnership";
 import { getItem } from "../src/data/items";
 import { reconcileFeatureDiscovery } from "../src/systems/featureDiscovery";
@@ -46,7 +46,7 @@ async function capture(page: Page, name: string): Promise<void> {
 }
 
 for (const textScale of [1, 1.25, 1.5] as const) {
-  test(`all shop banners remain visible from across the district at ${textScale * 100}% text`, async ({ page }) => {
+  test(`a town has no minimap and its map shows every shop at ${textScale * 100}% text`, async ({ page }) => {
     const errors = minigameBrowserErrors(page);
     await page.goto("game.html", { waitUntil: "domcontentloaded" });
     const fixture = minigameFixture("willowdaleRange");
@@ -54,39 +54,20 @@ for (const textScale of [1, 1.25, 1.5] as const) {
     fixture.player.progression.seenCutsceneIds = [...CUTSCENE_IDS];
     Object.assign(fixture.player.position, { x: 10, y: 13 });
     await seedMinigamePage(page, fixture, "keyboard", { textScale, highContrast: textScale === 1.5 });
-    await expect(page.locator("#layout-report")).toContainText("city-shop-3-4");
-    const report = await readLayoutReport(page);
-    const ids = report.groups["map-labels"]!.items.map(({ id }) => id);
-    for (const shop of city.shops) {
-      expect(ids).toContain(`city-shop-${shop.x}-${shop.y}`);
-      expect(ids).toContain(`city-shop-${shop.x}-${shop.y}-banner`);
-    }
-    const minimap = report.groups["exploration-minimap"]!.items.find(({ id }) => id === "minimap-panel");
-    if (!minimap) throw new Error("Missing actual minimap bounds.");
-    const signs = report.groups["map-labels"]!.items
-      .filter(({ id }) => id.startsWith("city-shop-") && !id.endsWith("-banner"));
-    await expect(page.locator("#exploration-minimap-summary"))
-      .toHaveAttribute("aria-label", /WEAPONS:.*ARMOR:.*GENERAL:.*INN 24H:.*MOUNTS:/);
-    expect(auditLayout([...signs, minimap], { x: 0, y: 0, width: 640, height: 480 }))
-      .toEqual({ overlaps: [], clipping: [] });
+    await expect(page.locator("#exploration-party-summary")).not.toHaveAttribute("hidden", "");
+    await expect(page.locator("#exploration-minimap-summary")).toHaveAttribute("hidden", "");
+    await pressGameKey(page, "M");
+    await expect(page.locator("#town-map-summary"))
+      .toHaveAttribute("aria-label", /map of Willowdale.*WEAPONS:.*ARMOR:.*GENERAL:.*INN 24H:.*MOUNTS:/);
+    const readIds = async (): Promise<string[]> =>
+      (await readLayoutReport(page)).groups["city-map"]?.items.map(({ id }) => id) ?? [];
+    await expect.poll(readIds).toEqual(expect.arrayContaining([
+      "city-map-street", "city-map-key-you", ...city.shops.map((shop) => `city-map-key-${getCityServiceId(shop)}`),
+    ]));
     await expectCleanLayout(page);
-    await capture(page, `all-service-banners-${textScale * 100}`);
-    if (textScale === 1.5) {
-      await stepGameTile(page, "D", 11, 13);
-      for (let y = 12; y >= 5; y--) await stepGameTile(page, "W", 11, y);
-      for (let x = 12; x <= 16; x++) await stepGameTile(page, "D", x, 5);
-      await stepGameTile(page, "W", 16, 4);
-      await expect.poll(async () => (await readLayoutReport(page))
-        .groups["exploration-minimap"]!.items.find(({ id }) => id === "minimap-panel")?.bounds.x).toBe(8);
-      const moved = await readLayoutReport(page);
-      const movedMinimap = moved.groups["exploration-minimap"]!.items.find(({ id }) => id === "minimap-panel")!;
-      expect(movedMinimap.bounds.x).toBe(8);
-      const movedSigns = moved.groups["map-labels"]!.items
-        .filter(({ id }) => id.startsWith("city-shop-") && !id.endsWith("-banner"));
-      expect(auditLayout([...movedSigns, movedMinimap], { x: 0, y: 0, width: 640, height: 480 }))
-        .toEqual({ overlaps: [], clipping: [] });
-      await capture(page, "service-banners-clear-relocated-minimap-150");
-    }
+    await capture(page, `town-map-${textScale * 100}`);
+    await pressGameKey(page, "M");
+    await expect(page.locator("#town-map-summary")).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 }
@@ -208,12 +189,12 @@ for (const [cityId, district] of [["willowdale_city", 0], ["tidehaven_city", 1]]
     await expectCleanLayout(page);
     await capture(page, `${cityId}-${district}-clerk-after-rest`);
     await tapLayoutItem(page, "city-shopkeeper");
-    await expect(page.locator("#exploration-minimap-summary")).toHaveAttribute("hidden", "");
+    await expect(page.locator("#exploration-party-summary")).toHaveAttribute("hidden", "");
     expect(errors).toEqual([]);
   });
 }
 
-test("optional room discoveries have no minimap marker or automatic search hint", async ({ page }) => {
+test("optional room discoveries have no map marker or automatic search hint", async ({ page }) => {
   const errors = minigameBrowserErrors(page);
   const city = getCity("willowdale_city")!;
   const index = Array.from({ length: getCityChunkCount(city) }, (_, i) => i)
@@ -225,8 +206,11 @@ test("optional room discoveries have no minimap marker or automatic search hint"
   Object.assign(fixture.player.position, { cityChunkIndex: index, x: coins.x - 1, y: coins.y });
   await page.goto("game.html", { waitUntil: "domcontentloaded" });
   await seedMinigamePage(page, fixture, "touch", { textScale: 1.5 });
-  await expect(page.locator("#exploration-minimap-summary")).not.toHaveAttribute("aria-label", /book|supplies|treasure/);
   await expect(page.locator("#debug-state")).not.toContainText(coins.label);
+  await pressGameKey(page, "M");
+  await expect(page.locator("#town-map-summary")).toHaveAttribute("aria-label", /You are inside/);
+  await expect(page.locator("#town-map-summary")).not.toHaveAttribute("aria-label", /book|supplies|treasure/);
+  await pressGameKey(page, "M");
   await expectCleanLayout(page);
   await capture(page, "unmarked-interior-discoveries");
   await tapLayoutItem(page, coins.id);

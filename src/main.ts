@@ -16,12 +16,10 @@ import {
   GAME_WIDTH,
   GAME_HEIGHT,
   debugLog,
-  toggleDebug,
-  isDebug,
-  onDebugChanged,
-  initDebugCommandInput,
-  isLocalDev,
 } from "./config";
+import { installSharpDisplay } from "./renderers/sharpDisplay";
+import { installTextPlates } from "./renderers/textPlates";
+import { installDebugTools } from "./managers/debugTools";
 import { SemanticInputRuntime } from "./managers/input";
 import { getInputPromptSource, inputPromptSource } from "./systems/input";
 
@@ -51,9 +49,13 @@ const config: Phaser.Types.Core.GameConfig = {
   ],
 };
 
+installTextPlates();
 const game = new Phaser.Game(config);
+installDebugTools(game);
 const semanticInput = new SemanticInputRuntime(game);
 semanticInput.start();
+let disposeSharpDisplay: (() => void) | undefined;
+game.events.once(Phaser.Core.Events.READY, () => { disposeSharpDisplay = installSharpDisplay(game); });
 let disposeDesktopListener: (() => void) | undefined;
 const formatRendererError = (value: unknown): string => {
   if (value instanceof Error) return value.stack ?? value.message;
@@ -75,6 +77,7 @@ window.addEventListener("beforeunload", () => {
   window.removeEventListener("error", handleRendererError);
   window.removeEventListener("unhandledrejection", handleRendererRejection);
   disposeDesktopListener?.();
+  disposeSharpDisplay?.();
   semanticInput.destroy();
 }, { once: true });
 
@@ -143,49 +146,6 @@ if (window.desktop && desktopFullscreen) {
     desktopFullscreen.removeEventListener("click", toggleFullscreen);
     document.removeEventListener("keydown", handleFullscreenShortcut);
   };
-}
-
-// Wire up the HTML debug toggle (local dev only)
-const debugToggle = document.getElementById("debug-toggle") as HTMLElement | null;
-const checkbox = document.getElementById("debug-checkbox") as HTMLInputElement | null;
-const label = document.getElementById("debug-label") as HTMLElement | null;
-const panel = document.getElementById("debug-panel") as HTMLElement | null;
-
-const debugCheatsSection = document.getElementById("debug-cheats") as HTMLElement | null;
-
-if (!isLocalDev()) {
-  // Hide all debug UI outside loopback development (Pages and custom domain)
-  if (debugToggle) debugToggle.style.display = "none";
-  if (panel) panel.style.display = "none";
-} else {
-  if (checkbox) {
-    checkbox.checked = isDebug();
-    // Blur on change so that pressing SPACE to start the game doesn't
-    // accidentally toggle the checkbox off.
-    checkbox.addEventListener("change", () => {
-      const on = toggleDebug();
-      checkbox.checked = on;
-      checkbox.blur();
-      if (label) label.style.color = on ? "#00ff00" : "#555";
-      if (panel) panel.style.display = on ? "block" : "none";
-      if (debugCheatsSection) debugCheatsSection.style.display = on ? "block" : "none";
-    });
-    onDebugChanged((on) => {
-      checkbox.checked = on;
-      if (label) label.style.color = on ? "#00ff00" : "#555";
-      if (panel) panel.style.display = on ? "block" : "none";
-      if (debugCheatsSection) debugCheatsSection.style.display = on ? "block" : "none";
-    });
-    // Sync initial state in case debug was already on
-    if (isDebug()) {
-      if (label) label.style.color = "#00ff00";
-      if (panel) panel.style.display = "block";
-      if (debugCheatsSection) debugCheatsSection.style.display = "block";
-    }
-  }
-
-  // Initialize debug command textbox
-  initDebugCommandInput();
 }
 
 // Clicking on the game canvas should blur the debug command input

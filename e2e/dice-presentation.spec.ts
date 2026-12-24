@@ -390,10 +390,8 @@ async function expectDiceBounds(page: Page, textScale: TextScale): Promise<void>
       result: result ? { width: result.clientWidth, scrollWidth: result.scrollWidth } : null,
       scope: (root as HTMLElement).dataset.scope,
       hasBattleLog: document.querySelectorAll("#battle-log").length === 1,
-      pixelFaces: [...root.querySelectorAll<HTMLElement>(".resolved-die")].every((die) =>
-        die.querySelector("svg")?.getAttribute("shape-rendering") === "crispEdges"
-        && die.querySelector("[data-pixel-number]")?.getAttribute("data-pixel-number") === die.dataset.natural
-        && die.querySelector("svg text") === null
+      exactFaces: [...root.querySelectorAll<HTMLElement>(".resolved-die")].every((die) =>
+        die.querySelector("svg text.die-number")?.textContent === die.dataset.natural
       ),
       viewportWidth: window.innerWidth, viewportHeight: window.innerHeight,
       canvas: { left: canvas.left, right: canvas.right, top: canvas.top, bottom: canvas.bottom, height: canvas.height },
@@ -410,7 +408,7 @@ async function expectDiceBounds(page: Page, textScale: TextScale): Promise<void>
   expect(bounds.textScale).toBe(textScale);
   expect(bounds.scrollWidth).toBeLessThanOrEqual(bounds.width);
   expect(bounds.glyphScrollWidth).toBeLessThanOrEqual(bounds.glyphWidth);
-  expect(bounds.pixelFaces).toBe(true);
+  expect(bounds.exactFaces).toBe(true);
   if (bounds.result) {
     expect(bounds.scope).toBe("transient");
     expect(bounds.result.scrollWidth).toBeLessThanOrEqual(bounds.result.width);

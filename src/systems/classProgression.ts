@@ -791,7 +791,10 @@ export function commitHeroLevelUp(
 }
 
 /** Compatibility rest processor: hero default stays its starting class; companions stay single-class. */
-export function processActorPendingLevelUps(actor: ProgressingActorState): PendingLevelUpResult {
+export function processActorPendingLevelUps(
+  actor: ProgressingActorState,
+  random: () => number = Math.random,
+): PendingLevelUpResult {
   const result: PendingLevelUpResult = {
     leveledUp: false, newLevel: actor.level,
     newSpells: [], newAbilities: [], newTalents: [], asiGained: 0,
@@ -803,7 +806,7 @@ export function processActorPendingLevelUps(actor: ProgressingActorState): Pendi
     if (!profile) throw new Error("[progression] Missing starting-class profile.");
     let receipt: HeroLevelUpPreview;
     if (hasHeroClassProgression(actor)) {
-      const prepared = prepareHeroLevelUp(actor);
+      const prepared = prepareHeroLevelUp(actor, random);
       if (!prepared.ok) throw new Error(`[progression] ${prepared.message}`);
       const committed = commitHeroLevelUp(actor, {
         trackId: profile.id, expectedTotalLevel: actor.level,
@@ -813,7 +816,7 @@ export function processActorPendingLevelUps(actor: ProgressingActorState): Pendi
     } else {
       receipt = buildLevelPreview(actor, profile, {
         expectedTotalLevel: actor.level,
-        resourceRoll: Math.random(),
+        resourceRoll: random(),
         constitution: actor.stats.constitution,
         intelligence: actor.stats.intelligence,
       });

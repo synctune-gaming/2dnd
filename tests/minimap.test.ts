@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Terrain } from "../src/data/mapTypes";
-import { createMinimapPlan, getMinimapBounds } from "../src/systems/minimap";
+import { createMinimapPlan, getMinimapBounds, MINIMAP_TILES } from "../src/systems/minimap";
 
 describe("exploration minimap", () => {
   it("never exposes terrain or markers behind fog", () => {
@@ -13,8 +13,6 @@ describe("exploration minimap", () => {
     const second = createMinimapPlan(b, 10, 7, explored);
     expect(second).toEqual(first);
     expect(second.description).not.toMatch(/treasure|boss/);
-    expect(second.cells.every((cell) => cell.dx * cell.dx + cell.dy * cell.dy <= 25)).toBe(true);
-    expect(second.cells).toHaveLength(81);
   });
 
   it("shows nearby known dungeon stairs, doors and explicitly required story items", () => {
@@ -22,11 +20,22 @@ describe("exploration minimap", () => {
     map[6]![10] = Terrain.DungeonStairs;
     map[7]![12] = Terrain.CityGate;
     const plan = createMinimapPlan(map, 10, 7, () => true, new Map([["9,7", "story"]]));
-    expect(plan.cells.find((cell) => cell.dx === 0 && cell.dy === -1)?.marker).toBe("stairs");
-    expect(plan.cells.find((cell) => cell.dx === -1 && cell.dy === 0)?.marker).toBe("story");
+    expect(plan.cells.find((cell) => cell.column === plan.hero.column && cell.row === plan.hero.row - 1)?.marker).toBe("stairs");
+    expect(plan.cells.find((cell) => cell.column === plan.hero.column - 1 && cell.row === plan.hero.row)?.marker).toBe("story");
     expect(plan.description).toContain("Tile 11, 8");
     expect(plan.description).toContain("stairs");
     expect(plan.description).toContain("door");
+  });
+
+  it("fills its window everywhere and keeps the hero inside it", () => {
+    const map = Array.from({ length: 15 }, () => Array<Terrain>(20).fill(Terrain.Grass));
+    for (const [x, y] of [[0, 0], [19, 14], [10, 7], [19, 0]] as const) {
+      const { cells, hero } = createMinimapPlan(map, x, y, () => true);
+      expect(cells).toHaveLength(MINIMAP_TILES ** 2);
+      expect(Math.min(hero.column, hero.row)).toBeGreaterThanOrEqual(0);
+      expect(Math.max(hero.column, hero.row)).toBeLessThan(MINIMAP_TILES);
+    }
+    expect(createMinimapPlan(map, 0, 14, () => true).hero).toEqual({ column: 0, row: MINIMAP_TILES - 1 });
   });
 
   it("does not point out ordinary treasure, chests or furnishings even after exploration", () => {

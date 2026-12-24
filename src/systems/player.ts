@@ -490,9 +490,10 @@ export function awardXP(
  * Returns details for the UI to display.
  */
 export function processPendingLevelUps(
-  player: ProgressingActorState
+  player: ProgressingActorState,
+  random: () => number = Math.random,
 ): PendingLevelUpResult {
-  return processActorPendingLevelUps(player);
+  return processActorPendingLevelUps(player, random);
 }
 
 /** Check if the player can afford an item. */

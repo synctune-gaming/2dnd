@@ -9,17 +9,18 @@ import {
 } from "../data/npcs";
 import type { NpcInstance } from "../data/npcs";
 import { audioEngine } from "../systems/audio";
-import { getAccessibilityPreferences, getMotionDuration, isReducedMotionEnabled } from "../systems/accessibility";
+import { getMotionDuration, isReducedMotionEnabled } from "../systems/accessibility";
 import { getTimePeriod, TimePeriod } from "../systems/daynight";
 import type { PlayerState } from "../systems/player";
 import { getNpcSocialReaction } from "../systems/reputation";
 import { layoutVerticalStack } from "../systems/layout";
 import { getReadingTimeMs } from "../systems/typewriter";
-import { UI_COLORS, UI_FONT_BODY, UI_FONT_DISPLAY } from "../systems/uiTheme";
+import { UI_FONT_BODY, UI_FONT_DISPLAY } from "../systems/uiTheme";
 import { getScaledBounds, subscribeOverlayReflow } from "./layout";
 import type { DialogueCamera } from "./dialogueCamera";
 import { TypewriterText } from "./typewriterText";
-import { createOverlayContainer, createStatusAnnouncer, setOverlayViewport } from "../utils/ui";
+import { getTalkPortrait } from "../renderers/portraitTextures";
+import { createOverlayContainer, createStatusAnnouncer, paintFadingRule, paintPanel, setOverlayViewport } from "../utils/ui";
 
 type TalkAccent = "villager" | "visitor" | "quest" | "animal";
 
@@ -27,7 +28,7 @@ interface TalkBoxOptions {
   readonly speaker: string;
   readonly text: string;
   readonly accent: TalkAccent;
-  /** Existing scene texture for a framed speaker portrait. */
+  /** Map sprite of the speaker, shown close up. */
   readonly portraitKey?: string;
   readonly footer?: string;
   readonly blipPitch?: number;
@@ -53,12 +54,12 @@ interface QuestSequence {
 }
 
 const ACCENTS: Readonly<Record<TalkAccent, { border: number; name: string }>> = {
-  villager: { border: 0xc4ad7c, name: "#efd594" },
-  visitor: { border: 0x6fc7d2, name: "#9fe3ec" },
+  villager: { border: 0xc4ad7c, name: "#f2dca6" },
+  visitor: { border: 0x6fc7d2, name: "#a9e6f5" },
   quest: { border: 0xb59ad8, name: "#dccbf3" },
   animal: { border: 0xa7b98a, name: "#d8e6b9" },
 };
-const PORTRAIT_SIZE = 44;
+const PORTRAIT_SIZE = 84;
 
 /**
  * Manages exploration speech: city NPCs, animals, visitors and manual quest
@@ -191,9 +192,8 @@ export class DialogueSystem {
       .setScrollFactor(0);
     const accent = ACCENTS[options.accent];
     const panel = this.scene.add.graphics();
-    const nameplate = this.scene.add.graphics();
     const speaker = this.scene.add.text(0, 0, options.speaker, {
-      fontSize: "12px", fontFamily: UI_FONT_DISPLAY, fontStyle: "bold", color: accent.name,
+      fontSize: "14px", fontFamily: UI_FONT_DISPLAY, color: accent.name,
     }).setData("layoutId", "dialogue-speaker");
     const body = this.scene.add.text(0, 0, options.text, {
       fontSize: "12px", fontFamily: UI_FONT_BODY, color: "#f4f1e8", lineSpacing: 3,
@@ -204,55 +204,38 @@ export class DialogueSystem {
     const cue = this.scene.add.text(0, 0, "▼", {
       fontSize: "9px", fontFamily: UI_FONT_BODY, color: accent.name,
     }).setOrigin(1, 1).setVisible(false).setData("layoutAuditIgnore", true);
-    const portraitFrame = options.portraitKey ? this.scene.add.graphics() : null;
     const portrait = options.portraitKey && this.scene.textures.exists(options.portraitKey)
-      ? this.scene.add.image(0, 0, options.portraitKey).setOrigin(0.5, 1) : null;
-    container.add([panel, nameplate, ...(portraitFrame ? [portraitFrame] : []), ...(portrait ? [portrait] : []),
-      speaker, body, ...(footer ? [footer] : []), cue]);
+      ? this.scene.add.image(0, 0, getTalkPortrait(this.scene, options.portraitKey)).setOrigin(0.5, 1) : null;
+    container.add([panel, ...(portrait ? [portrait] : []), speaker, body, ...(footer ? [footer] : []), cue]);
     const announcer = createStatusAnnouncer("dialogue-status");
 
     const reflow = (): void => {
       box.typewriter?.complete();
-      const contrast = getAccessibilityPreferences().highContrast;
       const panelX = 10;
       const panelWidth = width - 20;
-      const inset = portrait ? PORTRAIT_SIZE + 14 : 0;
-      const textX = panelX + 12 + inset;
-      const textWidth = panelWidth - 24 - inset;
+      const inset = portrait ? PORTRAIT_SIZE + 6 : 0;
+      const textX = panelX + 14 + inset;
+      const textWidth = panelWidth - 28 - inset;
       body.setWordWrapWidth(textWidth, true);
-      const stack = layoutVerticalStack([body, ...(footer ? [footer] : [])].map((text, index) => ({
+      const stack = layoutVerticalStack([speaker, body, ...(footer ? [footer] : [])].map((text, index) => ({
         id: String(index), width: text.displayWidth, height: text.displayHeight,
-      })), { x: textX, width: textWidth, gap: 6 });
-      const panelHeight = Math.max(stack.height + 22, portrait ? PORTRAIT_SIZE + 16 : 0, 40);
-      const top = height - panelHeight - 4;
-      const bodyBounds = getScaledBounds(body);
-      body.setPosition(body.x + textX - bodyBounds.x, body.y + top + 12 - bodyBounds.y);
-      if (footer) {
-        const footerBounds = getScaledBounds(footer);
-        footer.setPosition(footer.x + (panelX + panelWidth - 12) - (footerBounds.x + footerBounds.width),
-          footer.y + top + 12 + stack.items[1]!.y - footerBounds.y);
-      }
-      panel.clear().fillStyle(contrast ? 0x000000 : UI_COLORS.panel, 0.96)
-        .fillRoundedRect(panelX, top, panelWidth, panelHeight, 5)
-        .lineStyle(2, contrast ? 0xffffff : accent.border).strokeRoundedRect(panelX, top, panelWidth, panelHeight, 5);
-      const nameBounds = getScaledBounds(speaker);
-      const plateX = panelX + 10;
-      const plateY = top - nameBounds.height - 4;
-      speaker.setPosition(speaker.x + plateX + 8 - nameBounds.x, speaker.y + plateY + 2 - nameBounds.y);
-      nameplate.clear().fillStyle(contrast ? 0x000000 : UI_COLORS.raised, 1)
-        .fillRoundedRect(plateX, plateY, nameBounds.width + 16, nameBounds.height + 8, { tl: 4, tr: 4, bl: 0, br: 0 })
-        .lineStyle(1, contrast ? 0xffffff : accent.border)
-        .strokeRoundedRect(plateX, plateY, nameBounds.width + 16, nameBounds.height + 8, { tl: 4, tr: 4, bl: 0, br: 0 });
-      if (portrait && portraitFrame) {
-        const frameX = panelX + 10;
-        const frameY = top + (panelHeight - PORTRAIT_SIZE) / 2;
-        portraitFrame.clear().fillStyle(0x20363b, 1).fillRect(frameX, frameY, PORTRAIT_SIZE, PORTRAIT_SIZE)
-          .lineStyle(1, contrast ? 0xffffff : accent.border).strokeRect(frameX, frameY, PORTRAIT_SIZE, PORTRAIT_SIZE);
-        const scale = (PORTRAIT_SIZE - 6) / Math.max(portrait.width, portrait.height);
-        portrait.setScale(scale).setPosition(frameX + PORTRAIT_SIZE / 2, frameY + PORTRAIT_SIZE - 3);
-      }
-      cue.setPosition(panelX + panelWidth - 8, top + panelHeight - 4);
-      setOverlayViewport(this.scene, id, { x: 0, y: Math.max(0, plateY), width, height: height - Math.max(0, plateY) });
+      })), { x: textX, width: textWidth, gap: 8 });
+      const panelHeight = Math.max(stack.height + 20, 72);
+      const top = height - panelHeight - 6;
+      const place = (text: Phaser.GameObjects.Text, index: number, x: number): void => {
+        const bounds = getScaledBounds(text);
+        text.setPosition(text.x + x - bounds.x, text.y + top + 9 + stack.items[index]!.y - bounds.y);
+      };
+      place(speaker, 0, textX);
+      place(body, 1, textX);
+      if (footer) place(footer, 2, panelX + panelWidth - 14 - getScaledBounds(footer).width);
+      paintPanel(panel.clear(), panelX, top, panelWidth, panelHeight, 0.9, accent.border);
+      paintFadingRule(panel, textX, top + 9 + stack.items[1]!.y - 5, textWidth, accent.border);
+      portrait?.setScale(PORTRAIT_SIZE / Math.max(portrait.width, portrait.height))
+        .setPosition(panelX + 8 + PORTRAIT_SIZE / 2, top + panelHeight - 1);
+      cue.setPosition(panelX + panelWidth - 8, top + panelHeight - 5);
+      const highest = Math.max(0, Math.min(top, portrait ? top + panelHeight - PORTRAIT_SIZE : top));
+      setOverlayViewport(this.scene, id, { x: 0, y: highest, width, height: height - highest });
     };
     const box: TalkBox = {
       container, body, footer, announcer, reflow, typewriter: null, closeTimer: null, cueTween: null, fadeTween: null,

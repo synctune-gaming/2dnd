@@ -1,5 +1,6 @@
 import { formatControlPrompt } from "../systems/input";
 import * as Phaser from "phaser";
+import { paintPanel } from "../utils/ui";
 import { GAME_HEIGHT, GAME_WIDTH } from "../config";
 import { CAMPAIGN_EPILOGUE_CUTSCENE_ID } from "../data/cutscenes";
 import type { CutsceneBackdrop, CutsceneDialogueStep, CutsceneId, CutsceneStep } from "../data/cutscenes";
@@ -230,10 +231,7 @@ export class ResultRenderer {
       },
     ).setOrigin(0.5);
     const panels = this.scene.add.graphics();
-    panels.fillStyle(0x180d16, 0.92);
-    panels.fillRoundedRect(34, 82, GAME_WIDTH - 68, 334, 12);
-    panels.lineStyle(2, 0x8e5265, 0.75);
-    panels.strokeRoundedRect(34, 82, GAME_WIDTH - 68, 334, 12);
+    paintPanel(panels, 34, 82, GAME_WIDTH - 68, 334, 0.92, 0xb06a7f, 0x180d16);
     const actorPenaltyLines = result.actors.map((actor) =>
       `${actor.name}: -${actor.xpLost} XP  (${actor.xpBefore} -> ${actor.xpAfter})`
     );

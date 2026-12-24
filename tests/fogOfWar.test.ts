@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FogOfWar } from "../src/managers/fogOfWar";
+import { getTilesInView } from "../src/systems/worldShot";
 import { createPlayer } from "../src/systems/player";
 import { CITIES, getCity, getCityChunkCount, MAP_HEIGHT, MAP_WIDTH } from "../src/data/map";
 
@@ -27,6 +28,15 @@ describe("fog of war location separation", () => {
     expect(fog.exploredKey(5, 3, player)).toBe(
       "d:heartlands_dungeon,1,5,3",
     );
+  });
+
+  it("discovers everything the camera shows", () => {
+    const fog = new FogOfWar();
+    const player = createPlayer("Explorer", stats);
+    Object.assign(player.position, { x: 10, y: 7, inCity: false, inDungeon: false });
+    fog.revealView(player);
+    for (const tile of getTilesInView("world", 10, 7)) expect(fog.isExplored(tile.x, tile.y, player)).toBe(true);
+    expect(fog.isExplored(10, 7, { ...player, position: { ...player.position, chunkX: player.position.chunkX + 1 } })).toBe(false);
   });
 
   it("keeps dungeon exploration separate between levels", () => {

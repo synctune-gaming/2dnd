@@ -698,7 +698,7 @@ export class OverworldScene extends Phaser.Scene {
     const currentCity = this.player.position.inCity ? getCity(this.player.position.cityId) : undefined;
     this.regionDiscovery.captureBeforeReveal(this.player);
     if (currentCity) this.fogOfWar.revealCity(currentCity);
-    else this.fogOfWar.revealAround(this.player.position.x, this.player.position.y, 2, this.player);
+    else this.fogOfWar.revealView(this.player);
     this.player.progression.exploredTiles = this.fogOfWar.getExploredTiles();
 
     // Special NPC generation during map rendering may publish a HUD message.
@@ -1244,10 +1244,6 @@ export class OverworldScene extends Phaser.Scene {
 
   private createHUD(): void {
     const hudBg = this.add.graphics();
-    hudBg.fillStyle(0x1a1a2e, 0.85);
-    hudBg.fillRect(0, MAP_HEIGHT * TILE_SIZE, MAP_WIDTH * TILE_SIZE, 48);
-    hudBg.lineStyle(2, 0xc0a060, 1);
-    hudBg.strokeRect(0, MAP_HEIGHT * TILE_SIZE, MAP_WIDTH * TILE_SIZE, 48);
     hudBg.setDepth(20);
     hudBg.setAlpha(0); // hidden by default
 
@@ -3520,8 +3516,9 @@ export class OverworldScene extends Phaser.Scene {
     this.showHUDMessage(text, color);
   }
 
-  private revealAround(radius = 2): void {
+  private revealAround(radius = 0): void {
     const before = this.regionDiscovery.getProgress(this.player);
+    this.fogOfWar.revealView(this.player);
     this.fogOfWar.revealAround(this.player.position.x, this.player.position.y, radius, this.player);
     this.player.progression.exploredTiles = this.fogOfWar.getExploredTiles();
     this.regionDiscovery.settleReveal(this.player, before);

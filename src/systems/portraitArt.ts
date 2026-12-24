@@ -12,7 +12,7 @@ export type PortraitVisual =
   | { readonly kind: "monster"; readonly monster: Monster };
 
 /** Head and shoulders, cut from the same figure that walks the map. */
-function createBust(source: PixelSurface): PixelSurface {
+export function createBust(source: PixelSurface): PixelSurface {
   const art = new PixelSurface(48, 48);
   for (let y = 0; y < 48; y++) {
     const from = (y * source.width + 8) * 4;

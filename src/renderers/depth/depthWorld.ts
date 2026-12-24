@@ -21,7 +21,10 @@ export function isDepthWorldSupported(scene: Phaser.Scene): boolean {
 
 export function getDepthQuality(scene: Phaser.Scene): DepthQuality {
   const renderer = getWebGL(scene);
-  if (!renderer) return "lite";
+  return renderer ? getRendererQuality(renderer) : "lite";
+}
+
+export function getRendererQuality(renderer: Phaser.Renderer.WebGL.WebGLRenderer): DepthQuality {
   const known = qualities.get(renderer);
   if (known) return known;
   const forced = isLocalDev() ? new URLSearchParams(globalThis.location?.search ?? "").get("depth") : null;

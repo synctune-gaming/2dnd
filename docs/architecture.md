@@ -28,8 +28,9 @@ The game loads no external image or audio assets and makes no gameplay network
 calls. Textures are generated procedurally; music and sound effects use Web
 Audio synthesis.
 
-Immutable area scores, motifs and phrase rhythms live in `data/music.ts`;
-`systems/music.ts` resolves deterministic arrangements and read-only battle
+Written scores live in `data/music.ts`, `data/musicTowns.ts` and
+`data/musicDungeons.ts`; `systems/instrumentSynthesis.ts` renders the
+instruments from `data/instruments.ts`; `systems/music.ts` resolves deterministic arrangements and read-only battle
 pressure. `systems/musicPlayback.ts` owns audio-clock scheduling, bounded
 voices and independent track crossfades; `systems/audio.ts` routes synthesis
 through shared channels and isolated audio randomness. Overworld selects city, dungeon,
@@ -72,7 +73,7 @@ large domains live in focused modules rather than one monolithic data file.
 `FogOfWar.revealCity()` reveals every district of only the entered city using
 the existing legacy-compatible keys. Overworld applies it before rendering,
 including loaded/returned city states. Overworld and dungeon fog remain
-exploration-based. Archery targets and seated dice players are non-blocking
+exploration-based: `FogOfWar.revealView()` discovers the tiles the camera shows. Archery targets and seated dice players are non-blocking
 world props with the same canonical activity IDs and interaction transactions.
 
 Building rooms append to the existing district registry through
@@ -83,8 +84,9 @@ negotiations and crafting discovery. Room visibility is derived rather than
 adding redundant persistent fog keys. See [Graphics](graphics.md).
 `systems/cityServices.ts` resolves real service doorways and shared Night
 closure, with inns open all day and no special shipwright bypass. Exterior
-service pictograms persist independently of proximity; the accessible minimap
-describes explored services. Indoor clerks use
+signs (`systems/citySigns.ts`) and town map pins share the pictures in
+`systems/cityEmblems.ts` and persist independently of proximity; the town map's
+text description lists the services. Indoor clerks use
 canonical or deterministic `npcVisuals.ts` descriptors, and inn rest respawns
 the current room's clerk. Shop facades have blocked footprints and real doors;
 independent walk-through floors remain freely traversable. `citySurface.ts`

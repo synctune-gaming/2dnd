@@ -41,7 +41,7 @@ import type { GridNavigationDirection } from "../systems/layout";
 import { getTargetableBodyParts, type BodyPart } from "../data/anatomy";
 import { BattleBodyTargetManager } from "./battleBodyTarget";
 import { paginateMeasuredItems } from "../systems/layout";
-import { createOverlayContainer, setOverlayViewport } from "../utils/ui";
+import { createOverlayContainer, paintPanel, setOverlayViewport } from "../utils/ui";
 import { layoutTextStack, placeBattleDecisionPanel, syncInteractiveHitArea } from "./layout";
 import { UI_COLORS } from "../systems/uiTheme";
 
@@ -638,8 +638,7 @@ export class BattlePartyManager {
       x: 12, y: Math.max(10, this.scene.cameras.main.height - height - 10), width, height,
     });
     container.setPosition(x, y);
-    background.fillStyle(UI_COLORS.panel, 0.94).fillRoundedRect(0, 0, width, height, 6);
-    background.lineStyle(1, 0xc0a060, 1).strokeRoundedRect(0, 0, width, height, 6);
+    paintPanel(background, 0, 0, width, height);
     background.setInteractive(
       new Phaser.Geom.Rectangle(0, 0, width, height), Phaser.Geom.Rectangle.Contains,
     );

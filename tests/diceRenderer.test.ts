@@ -81,18 +81,15 @@ describe("procedural resolved-dice renderer", () => {
     renderer.destroy();
   });
 
-  it("draws exact faces with crisp pixel numerals rather than smooth system-font text", () => {
+  it("draws exact numbers on shaded faces", () => {
     const renderer = new DiceRollRenderer(vi.fn());
     renderer.show(event(), normalizeGamePreferences(undefined));
     const dice = [...renderer.root.querySelectorAll<HTMLElement>(".resolved-die")];
     for (const die of dice) {
       const svg = die.querySelector("svg")!;
       expect(svg.getAttribute("viewBox")).toBe("0 0 32 32");
-      expect(svg.getAttribute("shape-rendering")).toBe("crispEdges");
-      expect(svg.querySelector("text")).toBeNull();
-      expect(svg.querySelector("[data-pixel-number]")?.getAttribute("data-pixel-number"))
-        .toBe(die.dataset.natural);
-      expect(svg.querySelector(".die-number path")?.getAttribute("d")).toMatch(/h2v2h-2z/);
+      expect(svg.querySelectorAll(".die-facets").length).toBeGreaterThan(2);
+      expect(svg.querySelector("text.die-number")?.textContent).toBe(die.dataset.natural);
     }
     renderer.destroy();
   });
@@ -200,7 +197,7 @@ describe("procedural resolved-dice renderer", () => {
     expect([...renderer.root.querySelectorAll<HTMLElement>(".resolved-die")].map(
       (die) => [die.dataset.sides, die.dataset.natural],
     )).toEqual([["20", "20"], ["6", "1"], ["6", "6"]]);
-    const outlines = [...renderer.root.querySelectorAll("polygon")].map((outline) => outline.getAttribute("points"));
+    const outlines = [...renderer.root.querySelectorAll(".die-outline")].map((outline) => outline.getAttribute("points"));
     expect(outlines[0]).not.toBe(outlines[1]);
     expect(outlines[1]).toBe(outlines[2]);
     expect(renderer.root.querySelector("p")?.textContent).toContain("HP lost 2 (Overkill)");
@@ -256,8 +253,8 @@ describe("procedural resolved-dice renderer", () => {
     }, preferences);
     expect([...renderer.root.querySelectorAll<HTMLElement>(".resolved-die")].map((die) =>
       die.dataset.sides)).toEqual(["4", "6", "8", "10", "12", "20", "100"]);
-    expect([...renderer.root.querySelectorAll("[data-pixel-number]")].map((number) =>
-      number.getAttribute("data-pixel-number"))).toEqual(["4", "6", "8", "10", "12", "20", "100"]);
+    expect([...renderer.root.querySelectorAll("[data-number]")].map((number) =>
+      number.getAttribute("data-number"))).toEqual(["4", "6", "8", "10", "12", "20", "100"]);
     expect(renderer.root.dataset.phase).toBe("ready");
     expect(renderer.root.querySelector<HTMLButtonElement>("button")?.disabled).toBe(true);
     expect(renderer.root.classList.contains("high-contrast")).toBe(true);

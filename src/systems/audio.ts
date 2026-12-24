@@ -24,14 +24,13 @@ import {
 } from "./accessibility";
 import {
   BATTLE_PROFILE,
-  BOSS_OVERRIDES,
-  BOSS_PROFILE,
   DEFEAT_PROFILE,
   ENDING_PROFILE,
   TITLE_PROFILE,
 } from "../data/music";
 import {
   getProfileForBiome,
+  getProfileForBoss,
   getProfileForCity,
   getProfileForDungeon,
   getMusicPressure,
@@ -40,9 +39,9 @@ import {
 } from "./music";
 import { ProceduralMusicPlayer, type MusicPlaybackSnapshot } from "./musicPlayback";
 import { createSeededRandom } from "../utils/seededRandom";
-import type { BiomeProfile, MusicTrackKind } from "../data/music";
+import type { MusicProfile, MusicTrackKind } from "../data/musicTypes";
 
-export { BIOME_PROFILES, type BiomeProfile } from "../data/music";
+export { BIOME_PROFILES } from "../data/music";
 export { getProfileForBiome, resolveBiomePrefix } from "./music";
 
 // ── Audio Engine ──────────────────────────────────────────────
@@ -89,7 +88,7 @@ class AudioEngine {
   private dialogGain: GainNode | null = null;
   private footstepGain: GainNode | null = null;
 
-  /** Pre-allocated 1-second white noise buffer, reused for hihat, footsteps, etc. */
+  /** Pre-allocated 1-second white noise buffer, reused for impacts, footsteps, etc. */
   private noiseBuffer: AudioBuffer | null = null;
 
   private musicPlayer: ProceduralMusicPlayer | null = null;
@@ -137,13 +136,13 @@ class AudioEngine {
     this.footstepGain.gain.value = this.state.sfxVolume * 0.3; // very low footstep volume
     this.footstepGain.connect(this.masterGain);
 
-    // Pre-allocate a 1-second white noise buffer for reuse in hihat, footsteps, etc.
+    // Pre-allocate a 1-second white noise buffer for reuse in impacts, footsteps, etc.
     const noiseDuration = 1;
     const noiseBufSize = Math.floor(this.ctx.sampleRate * noiseDuration);
     this.noiseBuffer = this.ctx.createBuffer(1, noiseBufSize, this.ctx.sampleRate);
     const noiseData = this.noiseBuffer.getChannelData(0);
     for (let i = 0; i < noiseBufSize; i++) noiseData[i] = this.audioRandom() * 2 - 1;
-    this.musicPlayer = new ProceduralMusicPlayer(this.ctx, this.musicGain, this.noiseBuffer);
+    this.musicPlayer = new ProceduralMusicPlayer(this.ctx, this.musicGain);
     if (typeof document !== "undefined") {
       const updateVisibility = (): void => this.musicPlayer?.setPaused(document.hidden);
       document.addEventListener("visibilitychange", updateVisibility);
@@ -281,7 +280,7 @@ class AudioEngine {
 
   // ─── Music playback ───────────────────────────────────────
 
-  private playProfile(profile: BiomeProfile, isNight: boolean, kind: MusicTrackKind): void {
+  private playProfile(profile: MusicProfile, isNight: boolean, kind: MusicTrackKind): void {
     this.musicPlayer?.play(profile, {
       kind,
       isNight,
@@ -344,12 +343,10 @@ class AudioEngine {
   playBossMusic(bossId: string): void {
     if (!this.ctx) return;
     if (this.state.trackKind === "boss" && this.state.trackId === bossId) return;
-    const overrides = BOSS_OVERRIDES[bossId] ?? {};
-    const profile: BiomeProfile = { ...BOSS_PROFILE, ...overrides };
     this.state.trackKind = "boss";
     this.state.trackId = bossId;
     this.state.nightMode = false;
-    this.playProfile(profile, false, "boss");
+    this.playProfile(getProfileForBoss(bossId), false, "boss");
   }
 
   /** Play city / shop music. */
@@ -407,8 +404,8 @@ class AudioEngine {
   }
 
   /**
-   * Play a short victory fanfare (ascending arpeggio).
-   * Stops the current music, plays the jingle, then goes silent.
+   * Play a short brass victory fanfare.
+   * The current music fades under it, then silence until the next track.
    */
   playVictoryJingle(): void {
     if (!this.ctx || !this.musicGain) return;

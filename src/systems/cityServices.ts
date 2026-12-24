@@ -29,11 +29,9 @@ export function getCityShopSignLabel(shop: CityShopData): string {
   return SERVICE_LABELS[getCityServiceId(shop)];
 }
 
-/** Provide text alternatives for explored pictograms without exposing hidden services. */
-export function getVisibleCityServiceDescriptions(
-  shops: readonly CityShopData[], isExplored: (x: number, y: number) => boolean,
-): string[] {
-  return shops.filter((shop) => isExplored(shop.x, shop.y)).map((shop) =>
+/** Text alternatives for the pictures that mark services. */
+export function getCityServiceDescriptions(shops: readonly CityShopData[]): string[] {
+  return shops.map((shop) =>
     `${getCityShopSignLabel(shop)}: ${shop.name} at tile ${shop.x + 1}, ${shop.y + 1}`);
 }
 

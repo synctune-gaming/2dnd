@@ -10,7 +10,7 @@ import { CHARACTER_ART_DENSITY, createHumanoidArt } from "../systems/humanoidArt
 import { generateTrapTextures } from "./trapTextures";
 import { generateMonsterTextures } from "./monsterTextures";
 import { generateTerrainTextures } from "./terrainTextures";
-import { createPixelTexture } from "./pixelTexture";
+import { createPixelTexture, createSmoothTexture } from "./pixelTexture";
 import { generateInteriorTextures } from "./interiorTextures";
 import { generateBattleHudTextures } from "./battleHud";
 import { generateWorldCityTextures } from "./worldCities";
@@ -88,7 +88,7 @@ function generateMountTextures(scene: Phaser.Scene): void {
       }
       art.rect(10, 15, 10, 5, 0x695943);
       art.line(10, 15, 18, 15, 0xd3b67b);
-      createPixelTexture(scene, `${back ? "mount_back" : "mount"}_${mount.id}`, art);
+      createSmoothTexture(scene, `${back ? "mount_back" : "mount"}_${mount.id}`, art);
     }
   }
 }
@@ -105,7 +105,7 @@ function generateBoatTextures(scene: Phaser.Scene): void {
     art.line(19, 5, 26, 15, 0xc9bb91);
     art.line(18, 17, 28, 17, 0x7d7052);
     art.pixel(12, 22, 0x665037);
-    createPixelTexture(scene, `boat_${boat.id}`, art);
+    createSmoothTexture(scene, `boat_${boat.id}`, art);
   }
 }
 
@@ -145,16 +145,6 @@ function animalArt(id: string): PixelSurface {
 
 function generateUITextures(scene: Phaser.Scene): void {
   for (const [key, width, height, color] of [
-    ["panel", 400, 200, 0x202c37], ["button", 160, 36, 0x334351], ["buttonHover", 160, 36, 0x4a5b67],
-  ] as const) {
-    const graphics = scene.add.graphics();
-    graphics.fillStyle(color, 0.96).fillRect(0, 0, width, height);
-    graphics.lineStyle(2, 0xc4ad7c).strokeRect(1, 1, width - 2, height - 2);
-    graphics.lineStyle(1, 0x665e50).strokeRect(4, 4, width - 8, height - 8);
-    graphics.generateTexture(key, width, height);
-    graphics.destroy();
-  }
-  for (const [key, width, height, color] of [
     ["rain", 3, 14, 0x9cbed2], ["snow", 8, 8, 0xeaeadd], ["sand", 5, 5, 0xcbb385],
     ["storm", 4, 18, 0xa6becf], ["fog", 20, 20, 0xb5c8c4],
     ["butterfly", 7, 7, 0xbcafca], ["snake", 8, 4, 0x97794e],
@@ -166,6 +156,6 @@ function generateUITextures(scene: Phaser.Scene): void {
     createPixelTexture(scene, `particle_${key}`, art);
   }
   for (const animal of ["chicken", "cat", "mouse", "frog", "dog", "cow", "sheep", "lizard"]) {
-    createPixelTexture(scene, `sprite_${animal}`, animalArt(animal));
+    createSmoothTexture(scene, `sprite_${animal}`, animalArt(animal));
   }
 }

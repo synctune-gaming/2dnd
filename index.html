@@ -9,18 +9,18 @@
     />
     <meta
       name="description"
-      content="Explore 2D&amp;D, a browser and desktop JRPG with classic exploration, D&amp;D-inspired combat, a full campaign, and a procedural pixel world."
+      content="Explore 2D&amp;D, a browser and desktop JRPG with pixel heroes in a lit 3D world, D&amp;D-inspired combat, 21 cities, and a full campaign."
     />
-    <meta name="theme-color" content="#07151d" />
+    <meta name="theme-color" content="#10191f" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link
       rel="preload"
       as="image"
-      href="./screenshots/showcase-battle.png"
+      href="./screenshots/showcase-battle.webp"
       fetchpriority="high"
     />
     <link rel="stylesheet" href="./src/landing.css" />
-    <title>2D&amp;D - A tabletop adventure in a pixel world</title>
+    <title>2D&amp;D - A tabletop adventure in a living 3D world</title>
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to the adventure</a>
@@ -31,7 +31,8 @@
       </a>
       <nav class="site-nav" aria-label="Showcase">
         <a href="#campaign">The campaign</a>
-        <a href="#field-notes">Field notes</a>
+        <a href="#field-notes">The world</a>
+        <a href="#towns">Towns</a>
         <a class="nav-play" href="./game.html">Play now</a>
       </nav>
     </header>
@@ -54,8 +55,8 @@
             </span>
           </h1>
           <p class="hero__lead">
-            Roll a hero. Recruit a party. Cross a living pixel world where
-            every road leads back to the table.
+            Roll a hero. Recruit a party. Send your pixel heroes into a 3D
+            world of lantern light and long shadows.
           </p>
           <p class="hero__summary">
             Classic JRPG exploration meets D&amp;D-inspired tactics in the
@@ -109,7 +110,11 @@
           <ul class="campaign-facts" aria-label="Campaign scale">
             <li>
               <span>World map</span>
-              <strong>90 chunks</strong>
+              <strong>90 regions</strong>
+            </li>
+            <li>
+              <span>Towns to visit</span>
+              <strong>21 cities</strong>
             </li>
             <li>
               <span>Hero paths</span>
@@ -123,24 +128,18 @@
         </div>
 
         <figure class="hero-frame">
-          <div class="hero-frame__bar" aria-hidden="true">
-            <span>ENCOUNTER // FOREST</span>
-            <span>TURN 01</span>
-          </div>
           <div class="hero-frame__viewport">
             <img
-              src="./screenshots/showcase-battle.png"
-              width="640"
-              height="528"
-              alt="A 2D&amp;D party facing monsters in a turn-based forest battle."
+              src="./screenshots/showcase-battle.webp"
+              width="1280"
+              height="1056"
+              alt="Four heroes face three goblins in a sunlit 3D forest while a twenty-sided die shows 13."
               fetchpriority="high"
             />
           </div>
           <figcaption>
-            <span class="coordinate">X:04 Y:07</span>
-            <span>Formation, initiative, elements, and gambits decide the fight.</span>
+            Formation, initiative, elements, and gambits decide the fight.
           </figcaption>
-          <span class="hero-frame__pin" aria-hidden="true">20</span>
         </figure>
       </section>
 
@@ -156,25 +155,48 @@
 
         <div class="campaign-ledger">
           <article>
-            <span class="ledger-glyph" aria-hidden="true">MAP</span>
+            <svg class="ledger-glyph" viewBox="-13 -13 26 26" aria-hidden="true">
+              <polygon fill="#f7edcb" points="-0.7,3.6 0.7,3.6 0.7,-9.4 -0.7,-9.4" />
+              <polygon fill="#f7edcb" points="-1.6,2 -1.6,-8 -7.4,2" />
+              <polygon fill="#a2d7dd" points="1.6,2 7.8,2 1.6,-6" />
+              <polygon fill="#edc170" points="-6.2,8.6 6.2,8.6 9.4,3.6 -9.4,3.6" />
+            </svg>
             <p class="ledger-label">Explore</p>
             <h3>Travel changes the story</h3>
             <p>
-              Cross 12 cities, connected districts, multi-level dungeons,
-              shifting weather, day and night, hidden paths, traps, and open sea.
+              Cross 21 cities, maze dungeons, shifting weather, day and night,
+              hidden paths, traps, and open sea.
             </p>
           </article>
           <article>
-            <span class="ledger-glyph" aria-hidden="true">D20</span>
+            <svg class="ledger-glyph" viewBox="-13 -13 26 26" aria-hidden="true">
+              <polygon fill="#d5e2e6" points="1.4,4.3 4,2.1 -3.5,-6.8 -6.4,-7.6 -6.1,-4.6" />
+              <polygon fill="#edc170" points="0.5,7.1 6.9,1.7 5.5,0 -0.9,5.5" />
+              <polygon fill="#edc170" points="5.1,8 7,6.4 4.4,3.4 2.6,4.9" />
+              <polygon fill="#d5e2e6" points="-4,2.1 -1.4,4.3 6.1,-4.6 6.4,-7.6 3.5,-6.8" />
+              <polygon fill="#edc170" points="-6.9,1.7 -0.5,7.1 0.9,5.5 -5.5,0" />
+              <polygon fill="#edc170" points="-7,6.4 -5.1,8 -2.6,4.9 -4.4,3.4" />
+            </svg>
             <p class="ledger-label">Fight</p>
             <h3>Every turn has weight</h3>
             <p>
               Build a four-member party, manage formations and resources, and
               combine nine elements with status effects and ranked gambits.
+              Every spell and monster move has its own animation.
             </p>
           </article>
           <article>
-            <span class="ledger-glyph" aria-hidden="true">REP</span>
+            <svg class="ledger-glyph" viewBox="-13 -13 26 26" aria-hidden="true">
+              <polygon fill="#edc170" points="-9.6,6.4 0,8.2 9.6,6.4 9.6,-5.2 -9.6,-5.2" />
+              <polygon fill="#f7edcb" points="-8.6,4.6 -0.5,6.4 -0.5,-5 -8.6,-6.8" />
+              <polygon fill="#f7edcb" points="0.5,6.4 8.6,4.6 8.6,-6.8 0.5,-5" />
+              <polygon fill="#8a6b4a" points="-7,-3.4 -2.2,-3.4 -2.2,-4.3 -7,-4.3" />
+              <polygon fill="#8a6b4a" points="2.2,-3.4 7,-3.4 7,-4.3 2.2,-4.3" />
+              <polygon fill="#8a6b4a" points="-7,-0.6 -2.2,-0.6 -2.2,-1.5 -7,-1.5" />
+              <polygon fill="#8a6b4a" points="2.2,-0.6 7,-0.6 7,-1.5 2.2,-1.5" />
+              <polygon fill="#8a6b4a" points="-7,2.2 -2.2,2.2 -2.2,1.3 -7,1.3" />
+              <polygon fill="#8a6b4a" points="2.2,2.2 7,2.2 7,1.3 2.2,1.3" />
+            </svg>
             <p class="ledger-label">Choose</p>
             <h3>The world remembers</h3>
             <p>
@@ -183,7 +205,11 @@
             </p>
           </article>
           <article>
-            <span class="ledger-glyph" aria-hidden="true">KIT</span>
+            <svg class="ledger-glyph" viewBox="-13 -13 26 26" aria-hidden="true">
+              <polygon fill="#edc170" points="-5,9 5,9 8,4.2 5.6,-1.4 2,-3.6 -2,-3.6 -5.6,-1.4 -8,4.2" />
+              <polygon fill="#f7edcb" points="-1.8,-4.2 1.8,-4.2 4.4,-8.6 -4.4,-8.6" />
+              <polygon fill="#9a5a3a" points="-2.6,-2.8 2.6,-2.8 2.6,-4.4 -2.6,-4.4" />
+            </svg>
             <p class="ledger-label">Prepare</p>
             <h3>Adventure between battles</h3>
             <p>
@@ -195,64 +221,136 @@
       </section>
 
       <section id="field-notes" class="field-notes" aria-labelledby="field-title">
-        <header class="section-heading section-heading--wide">
-          <p class="eyebrow">Field notes</p>
-          <h2 id="field-title">One campaign. Many ways across the map.</h2>
+        <header class="section-heading">
+          <p class="eyebrow">The world</p>
+          <h2 id="field-title">Pixel heroes. A solid world.</h2>
           <p>
-            The game generates its own textures and audio.
+            Trees, houses, wells, and treasure chests are real 3D objects that
+            catch the light and cast shadows. The game draws every texture and
+            plays every note itself.
           </p>
         </header>
 
-        <div class="route-gallery">
-          <span class="route-gallery__line" aria-hidden="true"></span>
-
-          <figure class="gallery-card gallery-card--world">
-            <div class="gallery-card__image">
-              <img
-                src="./screenshots/showcase-overworld.png"
-                width="640"
-                height="528"
-                alt="A hero exploring the colorful 2D&amp;D overworld."
-              />
-            </div>
+        <div class="world-gallery">
+          <figure class="gallery-card gallery-card--wide">
+            <img
+              src="./screenshots/showcase-world.webp"
+              width="1280"
+              height="1056"
+              loading="lazy"
+              alt="A party of four on a country road between leafy 3D trees, with a sandy pass to the north."
+            />
             <figcaption>
-              <span class="gallery-card__tag">OVERWORLD // DAY 06</span>
-              <strong>Find the road before the weather finds you.</strong>
+              <span class="gallery-card__tag">Heartlands</span>
+              <strong>Whatever you can see, you have discovered.</strong>
             </figcaption>
           </figure>
-
-          <figure class="gallery-card gallery-card--city">
-            <div class="gallery-card__image">
-              <img
-                src="./screenshots/showcase-city.png"
-                width="640"
-                height="528"
-                alt="A 2D&amp;D hero visiting a detailed city district."
-              />
-            </div>
+          <figure class="gallery-card">
+            <img
+              src="./screenshots/showcase-willowdale.webp"
+              width="1280"
+              height="1056"
+              loading="lazy"
+              alt="Willowdale by day, with a fountain, wells, and a two-story inn under a carved wooden sign."
+            />
             <figcaption>
-              <span class="gallery-card__tag">CITY // WILLOWDALE</span>
-              <strong>Every settlement carries another piece of the covenant.</strong>
+              <span class="gallery-card__tag">Willowdale</span>
+              <strong>A bed on the sign means an inn.</strong>
             </figcaption>
           </figure>
+          <figure class="gallery-card">
+            <img
+              src="./screenshots/showcase-labyrinth.webp"
+              width="1280"
+              height="1056"
+              loading="lazy"
+              alt="A lone hero among tall hedge walls lit by torches."
+            />
+            <figcaption>
+              <span class="gallery-card__tag">Briar Labyrinth</span>
+              <strong>Mazes by torchlight.</strong>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
 
-          <div class="route-note">
-            <span class="route-note__marker" aria-hidden="true">?</span>
-            <p>
-              <strong>Your route is not fixed.</strong>
-              Skill checks, discoveries, faction choices, and optional danger
-              zones make room for another answer.
-            </p>
-          </div>
+      <section id="towns" class="towns" aria-labelledby="towns-title">
+        <header class="section-heading">
+          <p class="eyebrow">Towns</p>
+          <h2 id="towns-title">No two towns look alike.</h2>
+          <p>
+            Each one has its own buildings, people, and carved shop signs. The
+            town map points you to shops, homes, and temples.
+          </p>
+        </header>
+
+        <div class="town-gallery">
+          <figure class="gallery-card">
+            <img
+              src="./screenshots/showcase-colossea.webp"
+              width="1280"
+              height="1056"
+              loading="lazy"
+              alt="Colossea, a sandstone town with market stalls and burning braziers."
+            />
+            <figcaption>
+              <span class="gallery-card__tag">Colossea</span>
+              <strong>Fight for cups at the Grand Coliseum.</strong>
+            </figcaption>
+          </figure>
+          <figure class="gallery-card">
+            <img
+              src="./screenshots/showcase-thalassar.webp"
+              width="1280"
+              height="1056"
+              loading="lazy"
+              alt="Thalassar, a teal undersea town with domed houses and a fountain."
+            />
+            <figcaption>
+              <span class="gallery-card__tag">Thalassar</span>
+              <strong>A sunken city of coral and pale stone.</strong>
+            </figcaption>
+          </figure>
+          <figure class="gallery-card">
+            <img
+              src="./screenshots/showcase-serenara.webp"
+              width="1280"
+              height="1056"
+              loading="lazy"
+              alt="Serenara, a canal town with wooden bridges and a moored boat."
+            />
+            <figcaption>
+              <span class="gallery-card__tag">Serenara</span>
+              <strong>Take a boat down the canals.</strong>
+            </figcaption>
+          </figure>
+          <figure class="gallery-card">
+            <img
+              src="./screenshots/showcase-gravenrest.webp"
+              width="1280"
+              height="1056"
+              loading="lazy"
+              alt="Gravenrest at night, with gravestones, iron fences, and lit windows."
+            />
+            <figcaption>
+              <span class="gallery-card__tag">Gravenrest</span>
+              <strong>The dead here are kind. Visit after dark.</strong>
+            </figcaption>
+          </figure>
         </div>
       </section>
 
       <section class="play-callout" aria-labelledby="play-title">
-        <div>
+        <img
+          src="./screenshots/showcase-boss.webp"
+          width="1280"
+          height="1056"
+          loading="lazy"
+          alt="The party faces a crowned troll in a torchlit stone hall."
+        />
+        <div class="play-callout__copy">
           <p class="eyebrow">Your character sheet is blank</p>
           <h2 id="play-title">The first roll is yours.</h2>
-        </div>
-        <div class="play-callout__actions">
           <a class="button button--primary" href="./game.html">
             <span>Start the campaign</span>
             <span class="button__detail">Play free in your browser</span>

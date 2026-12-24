@@ -1,7 +1,7 @@
 import * as Phaser from "phaser";
 import { BATTLE_DEPTH } from "../renderers/battleDepth";
 import { restoreLayoutFocus, type GridNavigationDirection } from "../systems/layout";
-import { createOverlayContainer, setOverlayViewport } from "../utils/ui";
+import { createOverlayContainer, paintPanel, setOverlayViewport } from "../utils/ui";
 import { layoutTextStack, placeBattleDecisionPanel, subscribeOverlayReflow, syncInteractiveHitArea } from "./layout";
 import { UI_COLORS } from "../systems/uiTheme";
 
@@ -212,9 +212,7 @@ export class BattleDecisionMenu {
       const { x, y } = placeBattleDecisionPanel(this.scene, {
         x: 12, y: Math.max(10, this.scene.cameras.main.height - height - 10), width, height,
       });
-      background.clear();
-      background.fillStyle(UI_COLORS.panel, 0.94).fillRoundedRect(0, 0, width, height, 6);
-      background.lineStyle(2, 0xffffff, 1).strokeRoundedRect(0, 0, width, height, 6);
+      paintPanel(background.clear(), 0, 0, width, height);
       background.setInteractive(
         new Phaser.Geom.Rectangle(0, 0, width, height), Phaser.Geom.Rectangle.Contains,
       );

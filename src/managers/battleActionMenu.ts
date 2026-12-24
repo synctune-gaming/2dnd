@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 import { paginateMeasuredItems } from "../systems/layout";
-import { createOverlayContainer, setOverlayViewport } from "../utils/ui";
+import { createOverlayContainer, paintPanel, setOverlayViewport } from "../utils/ui";
 import { BATTLE_DEPTH } from "../renderers/battleDepth";
 import { syncInteractiveHitArea } from "./layout";
 import { UI_COLORS } from "../systems/uiTheme";
@@ -110,8 +110,7 @@ export function createBattleActionMenu(
   const x = 12;
   const top = Math.max(6, bottom - height);
   container.setPosition(x, top);
-  background.fillStyle(UI_COLORS.panel, 0.94).fillRect(-5, -5, width, height + 5);
-  background.lineStyle(1, 0xc0a060, 1).strokeRect(-5, -5, width, height + 5);
+  paintPanel(background, -5, -5, width, height + 5);
   setOverlayViewport(scene, groupId, { x: x - 5, y: top - 5, width, height: height + 5 });
   return { container, page, pages: pages.map((indices) => indices.map((index) => options.entries[index]!.id)) };
 }

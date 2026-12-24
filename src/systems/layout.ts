@@ -188,17 +188,16 @@ export function findUnobscuredRect(
       - (b.x - preferred.x) ** 2 - (b.y - preferred.y) ** 2)[0];
 }
 
-/** Keep map labels near their anchor without covering labels, reserved HUD surfaces or map edges. */
+/** Keep map labels near their anchor without covering each other or the map edges. */
 export function layoutAnchoredLabels(
   items: readonly { id: string; bounds: LayoutRect }[],
   viewport: LayoutRect,
   gap = 4,
-  obstructions: readonly LayoutRect[] = [],
 ): Array<{ id: string; bounds: LayoutRect }> {
   const placed: Array<{ id: string; bounds: LayoutRect }> = [];
   for (const item of items) {
     const bounds = findUnobscuredRect(
-      item.bounds, viewport, [...obstructions, ...placed.map((other) => other.bounds)], gap,
+      item.bounds, viewport, placed.map((other) => other.bounds), gap,
     );
     if (!bounds) throw new RangeError(`Map label ${item.id} cannot fit its viewport without overlap`);
     placed.push({ id: item.id, bounds });

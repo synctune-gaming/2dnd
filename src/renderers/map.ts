@@ -27,14 +27,11 @@ import { getBlockedQuestEntranceAt } from "../systems/quests";
 import { getSecretIslands } from "../systems/islandAccess";
 import { WeatherType, WEATHER_TINT, type WeatherState } from "../systems/weather";
 import { isReducedMotionEnabled } from "../systems/accessibility";
-import { getCityServiceId, getCityShopSignLabel } from "../systems/cityServices";
-import { createCityServiceSignArt } from "../systems/cityServiceIcons";
 import { getWalkthroughRugTiles } from "../systems/citySurface";
-import { getMinimapBounds } from "../systems/minimap";
+import { renderCitySigns } from "./citySigns";
 import type { PlayerState } from "../systems/player";
 import type { CityRenderer } from "./city";
 import { TILE_SIZE } from "../config";
-import type { LayoutRect } from "../systems/layout";
 import { getOrCreateCityTerrainTexture, getOrCreateTerrainTexture, getDungeonArtGround } from "./terrainTextures";
 import { InteriorRenderer } from "./interior";
 import { getInteriorPropTexture } from "./interiorTextures";
@@ -225,7 +222,7 @@ export class MapRenderer {
     this.insideRoom = false;
     this.sheltered = false;
     this.themeLight = 0xffffff;
-    this.labels.clear(player.position.inCity ? this.getMinimapBounds(player) : null);
+    this.labels.clear();
     // Clear old tile sprites
     for (const row of this.tileSprites) {
       for (const sprite of row) sprite.destroy();
@@ -291,12 +288,6 @@ export class MapRenderer {
     }
   }
 
-  private getMinimapBounds(player: PlayerState): LayoutRect {
-    return getMinimapBounds({
-      x: 0, y: 0, width: this.scene.cameras.main.width, height: this.scene.cameras.main.height,
-    }, player.position.x, player.position.y);
-  }
-
   /**
    * Update tile sprites for newly revealed tiles without full re-render.
    */
@@ -307,7 +298,6 @@ export class MapRenderer {
     if (player.position.inDungeon) {
       this.revealDungeonTiles(player, isExplored);
     } else if (player.position.inCity) {
-      this.labels.avoid(this.getMinimapBounds(player));
       this.revealCityTiles(player, isExplored);
       this.cityDepth.update(player.position.x, player.position.y);
     } else {
@@ -664,21 +654,6 @@ export class MapRenderer {
         }
       }
     }
-    for (const shop of chunk.interior ? [] : shops) {
-      if (isExplored(shop.x, shop.y)) {
-        const service = getCityServiceId(shop);
-        const key = `city-service-${service}`;
-        if (!this.scene.textures.exists(key)) createPixelTexture(this.scene, key, createCityServiceSignArt(service));
-        const icon = this.scene.add
-          .image(shop.x * TILE_SIZE + TILE_SIZE / 2, shop.y * TILE_SIZE - 6, key)
-          .setOrigin(0.5, 1)
-          .setDepth(15)
-          .setName("city-service-sign")
-          .setData("accessibleLabel", getCityShopSignLabel(shop));
-        this.labels.add(icon, `city-shop-${shop.x}-${shop.y}`, 24, true);
-      }
-    }
-
     if (chunk.interior) {
       this.interiors.render(player, chunk, this.interactInterior);
       cityRenderer.spawnInteriorShopkeepers(city, chunk, this.interactInterior);
@@ -698,6 +673,7 @@ export class MapRenderer {
     this.surfaceSprites.push(
       ...this.cityDepth.renderTowers(buildings, isExplored, cityBiome, city.theme, (name) => this.claimBakedTexture(name)),
       ...this.cityDepth.renderProps(cityMap, isExplored),
+      ...this.cityDepth.trackSigns(renderCitySigns(this.scene, city, chunk, isExplored)),
     );
     this.cityDepth.update(player.position.x, player.position.y, true);
     this.ambience.addCityBuildings(buildings, cityBiome, isExplored, city.theme);

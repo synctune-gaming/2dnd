@@ -6,7 +6,7 @@ export interface PatchNotes {
 }
 
 export const PATCH_NOTES: PatchNotes = {
-  version: "1.3.0",
+  version: "2.0.0",
   title: "Living Cities and the Grand Coliseum",
   changes: [
     {
@@ -30,7 +30,17 @@ export const PATCH_NOTES: PatchNotes = {
         "Heroes, townsfolk and monsters are redrawn with twice the detail.",
         "Every spell, ability and monster move has its own animation, and the strongest take over the stage.",
         "The camera moves during talks and story scenes.",
+        "New orchestral music: a written theme for every region, town, dungeon and battle.",
         "Controller shortcuts, button hints and vibration.",
+      ],
+    },
+    {
+      heading: "A fuller world",
+      items: [
+        "Furniture, chests, wells, stalls and towns on the world map are solid 3D objects.",
+        "All land you can see counts as discovered, and the camera stops before a town's gate.",
+        "Shops hang carved signs in their town's style, and a town's map shows its shops and homes.",
+        "Menus, dialogs and dice are drawn at your screen's full sharpness.",
       ],
     },
     {

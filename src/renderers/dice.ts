@@ -11,73 +11,28 @@ import { createDiceThrowMotion } from "../systems/diceMotion";
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 
-const DIE_ART: Readonly<Record<number, { outline: string; facets: string }>> = {
-  4: {
-    outline: "15,2 17,2 17,6 19,6 19,10 21,10 21,14 23,14 23,18 25,18 25,22 27,22 27,26 29,26 29,29 3,29 3,26 5,26 5,22 7,22 7,18 9,18 9,14 11,14 11,10 13,10 13,6 15,6",
-    facets: "M16 6V25H6M16 25H26",
-  },
-  6: {
-    outline: "9,2 29,2 29,22 27,22 27,24 25,24 25,26 23,26 23,28 3,28 3,8 5,8 5,6 7,6 7,4 9,4",
-    facets: "M3 8H23V28M23 8H25V6H27V4H29",
-  },
-  8: {
-    outline: "14,2 18,2 18,6 22,6 22,10 26,10 26,14 30,14 30,18 26,18 26,22 22,22 22,26 18,26 18,30 14,30 14,26 10,26 10,22 6,22 6,18 2,18 2,14 6,14 6,10 10,10 10,6 14,6",
-    facets: "M16 4V8H14V12H12V16H10V24H22V16H20V12H18V8H16M4 16H28M16 24V28",
-  },
-  10: {
-    outline: "14,2 18,2 18,4 22,4 22,6 26,6 26,8 30,8 30,16 28,16 28,22 26,22 26,28 6,28 6,22 4,22 4,16 2,16 2,8 6,8 6,6 10,6 10,4 14,4",
-    facets: "M16 4V8H14V14H12V20H10V26M16 8H18V14H20V20H22V26M4 10H28",
-  },
-  12: {
-    outline: "12,2 20,2 20,4 24,4 24,6 28,6 28,10 30,10 30,22 28,22 28,26 24,26 24,28 20,28 20,30 12,30 12,28 8,28 8,26 4,26 4,22 2,22 2,10 4,10 4,6 8,6 8,4 12,4",
-    facets: "M12 8H20V10H24V22H20V26H12V22H8V10H12V8M16 4V8M4 12H8M24 12H28M4 24H8M24 24H28",
-  },
-  20: {
-    outline: "14,2 18,2 18,4 22,4 22,6 26,6 26,8 29,8 29,24 26,24 26,26 22,26 22,28 18,28 18,30 14,30 14,28 10,28 10,26 6,26 6,24 3,24 3,8 6,8 6,6 10,6 10,4 14,4",
-    facets: "M4 10H8V8H12V6H20V8H24V10H28M16 6V10H14V14H12V18H10V22H8V24H24V22H22V18H20V14H18V10H16M8 24V26H12V28H20V26H24",
-  },
-  100: {
-    outline: "14,2 18,2 18,4 22,4 22,6 26,6 26,8 30,8 30,16 28,16 28,22 26,22 26,28 6,28 6,22 4,22 4,16 2,16 2,8 6,8 6,6 10,6 10,4 14,4",
-    facets: "M16 4V8H14V14H12V20H10V26M16 8H18V14H20V20H22V26M4 10H28",
-  },
+/** Each solid seen from above: its silhouette, then the faces that catch the light. */
+const DIE_ART: Readonly<Record<number, { outline: string; faces: readonly (readonly [points: string, light: number])[]; numberY: number }>> = {
+  4: { outline: "16,2 30,28 2,28", faces: [["16,2 16,19 2,28", 0.2], ["16,2 30,28 16,19", -0.12], ["2,28 16,19 30,28", -0.26]], numberY: 20.5 },
+  6: { outline: "16,1.5 29,8.5 29,23.5 16,30.5 3,23.5 3,8.5", faces: [["16,1.5 29,8.5 16,15.5 3,8.5", 0.26], ["3,8.5 16,15.5 16,30.5 3,23.5", 0.04], ["29,8.5 29,23.5 16,30.5 16,15.5", -0.2]], numberY: 16.5 },
+  8: { outline: "16,1.5 29.5,10 29.5,22 16,30.5 2.5,22 2.5,10", faces: [["16,1.5 28,22 4,22", 0.14], ["16,1.5 4,22 2.5,22 2.5,10", 0.28], ["16,1.5 29.5,10 29.5,22 28,22", -0.14], ["4,22 28,22 16,30.5", -0.28]], numberY: 16.5 },
+  10: { outline: "16,1.5 30,12 30,19 16,30.5 2,19 2,12", faces: [["16,1.5 24,17 16,21.5 8,17", 0.16], ["16,1.5 8,17 2,19 2,12", 0.28], ["16,1.5 30,12 30,19 24,17", -0.12], ["2,19 8,17 16,21.5 16,30.5", -0.08], ["30,19 16,30.5 16,21.5 24,17", -0.28]], numberY: 14.5 },
+  12: { outline: "16,1.5 24.5,4.3 29.8,11.5 29.8,20.5 24.5,27.7 16,30.5 7.5,27.7 2.2,20.5 2.2,11.5 7.5,4.3", faces: [["16,7.5 24,13.4 21,23 11,23 8,13.4", 0.14], ["16,1.5 16,7.5 8,13.4 2.2,11.5 7.5,4.3", 0.3], ["16,1.5 24.5,4.3 29.8,11.5 24,13.4 16,7.5", 0.04], ["2.2,11.5 8,13.4 11,23 7.5,27.7 2.2,20.5", 0.02], ["29.8,11.5 29.8,20.5 24.5,27.7 21,23 24,13.4", -0.2], ["7.5,27.7 11,23 21,23 24.5,27.7 16,30.5", -0.28]], numberY: 16.5 },
+  20: { outline: "16,1.5 29,8.8 29,23.2 16,30.5 3,23.2 3,8.8", faces: [["16,8 24.5,21.5 7.5,21.5", 0.16], ["16,1.5 16,8 3,8.8", 0.32], ["16,1.5 29,8.8 16,8", 0.12], ["3,8.8 16,8 7.5,21.5", 0.24], ["29,8.8 24.5,21.5 16,8", -0.06], ["3,8.8 7.5,21.5 3,23.2", 0.06], ["29,8.8 29,23.2 24.5,21.5", -0.2], ["3,23.2 7.5,21.5 16,30.5", -0.14], ["29,23.2 16,30.5 24.5,21.5", -0.3], ["7.5,21.5 24.5,21.5 16,30.5", -0.22]], numberY: 17.2 },
 };
 
-const DIGITS: Readonly<Record<string, readonly string[]>> = {
-  "0": ["111", "101", "101", "101", "111"],
-  "1": ["010", "110", "010", "010", "111"],
-  "2": ["111", "001", "111", "100", "111"],
-  "3": ["111", "001", "111", "001", "111"],
-  "4": ["101", "101", "111", "001", "001"],
-  "5": ["111", "100", "111", "001", "111"],
-  "6": ["111", "100", "111", "101", "111"],
-  "7": ["111", "001", "010", "010", "010"],
-  "8": ["111", "101", "111", "101", "111"],
-  "9": ["111", "101", "111", "001", "111"],
-};
+function createSvgElement<K extends keyof SVGElementTagNameMap>(name: K, attributes: Readonly<Record<string, string | number>>): SVGElementTagNameMap[K] {
+  const element = document.createElementNS(SVG_NAMESPACE, name);
+  for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, String(value));
+  return element;
+}
 
-function createPixelNumber(natural: number): SVGGElement {
-  const face = document.createElementNS(SVG_NAMESPACE, "g");
-  face.classList.add("die-number");
-  face.setAttribute("data-pixel-number", String(natural));
-  const title = document.createElementNS(SVG_NAMESPACE, "title");
-  title.textContent = String(natural);
-  const digits = [...String(natural)];
-  const startX = 16 - (digits.length * 8 - 2) / 2;
-  const cells: string[] = [];
-  digits.forEach((digit, index) => {
-    DIGITS[digit].forEach((row, y) => {
-      [...row].forEach((cell, x) => {
-        if (cell === "1") cells.push(`M${startX + index * 8 + x * 2} ${12 + y * 2}h2v2h-2z`);
-      });
-    });
+function createNumber(natural: number, y: number): SVGTextElement {
+  const face = createSvgElement("text", {
+    class: "die-number", "data-number": natural, x: 16, y, "text-anchor": "middle", "dominant-baseline": "central",
+    "font-size": [11, 11, 10, 7.5][Math.min(3, String(natural).length)]!,
   });
-  const shadow = document.createElementNS(SVG_NAMESPACE, "path");
-  shadow.setAttribute("d", cells.join(""));
-  shadow.setAttribute("class", "die-number-shadow");
-  shadow.setAttribute("transform", "translate(1 1)");
-  const pixels = document.createElementNS(SVG_NAMESPACE, "path");
-  pixels.setAttribute("d", cells.join(""));
-  face.append(title, shadow, pixels);
+  face.textContent = String(natural);
   return face;
 }
 
@@ -87,24 +42,16 @@ function createDie(sides: number, natural: number, selected: boolean): HTMLDivEl
   die.dataset.natural = String(natural);
   die.dataset.sides = String(sides);
   die.dataset.selected = String(selected);
-  const svg = document.createElementNS(SVG_NAMESPACE, "svg");
-  svg.setAttribute("viewBox", "0 0 32 32");
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("shape-rendering", "crispEdges");
-  const outline = document.createElementNS(SVG_NAMESPACE, "polygon");
-  const art = DIE_ART[sides] ?? DIE_ART[20];
-  outline.setAttribute("points", art.outline);
-  outline.setAttribute("class", "die-outline");
-  outline.setAttribute("stroke-width", selected ? "2" : "1");
-  const facets = document.createElementNS(SVG_NAMESPACE, "path");
-  facets.setAttribute("d", art.facets);
-  facets.setAttribute("fill", "none");
-  facets.setAttribute("class", "die-facets");
-  facets.setAttribute("stroke-width", "1");
-  const face = createPixelNumber(natural);
+  const art = DIE_ART[sides === 100 ? 10 : sides] ?? DIE_ART[20]!;
+  const svg = createSvgElement("svg", { viewBox: "0 0 32 32", "aria-hidden": "true" });
+  const outline = createSvgElement("polygon", { points: art.outline, class: "die-outline", "stroke-width": selected ? 2 : 1 });
+  const faces = art.faces.map(([points, light]) => createSvgElement("polygon", {
+    points, class: "die-facets", fill: light > 0 ? "#ffffff" : "#000000", "fill-opacity": Math.abs(light),
+  }));
+  const face = createNumber(natural, art.numberY);
   const caption = document.createElement("span");
   caption.textContent = `d${sides}${selected ? " selected" : ""}`;
-  svg.append(outline, facets, face);
+  svg.append(outline, ...faces, face);
   die.append(svg, caption);
   return die;
 }

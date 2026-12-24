@@ -102,9 +102,14 @@ for (const textScale of [1, 1.25, 1.5] as const) {
         }
         if (scene.position.inDungeon) await expect(page.locator("#debug-state")).toContainText(`[DUNGEON:${scene.position.dungeonId}]`);
         await expect(page.locator("#debug-state")).toContainText("Fade: ready");
-        await expect(page.locator("#exploration-minimap-summary")).toHaveAttribute("aria-label", /North-up exploration minimap/);
-        await expect(page.locator("#exploration-minimap-summary")).not.toHaveAttribute("hidden", "");
-        await expect(page.locator("#layout-report")).toContainText("minimap-panel");
+        const minimap = page.locator("#exploration-minimap-summary");
+        if (scene.position.inCity) {
+          await expect(minimap).toHaveAttribute("hidden", "");
+        } else {
+          await expect(minimap).toHaveAttribute("aria-label", /North-up exploration minimap/);
+          await expect(minimap).not.toHaveAttribute("hidden", "");
+          await expect(page.locator("#layout-report")).toContainText("minimap-panel");
+        }
         await expectCleanLayout(page);
         await capture(page, `${scene.name}-${textScale * 100}`);
         errors.push(...sceneErrors);

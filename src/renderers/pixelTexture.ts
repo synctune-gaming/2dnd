@@ -1,5 +1,5 @@
 import type * as Phaser from "phaser";
-import type { PixelSurface } from "../systems/pixelArt";
+import { smoothArt, type PixelSurface } from "../systems/pixelArt";
 
 /** Phaser's linear filter mode; importing the engine here would tie painted art to a browser. */
 const LINEAR_FILTER: Phaser.Textures.FilterMode.LINEAR = 0;
@@ -25,4 +25,11 @@ export function createPixelTexture(scene: Phaser.Scene, key: string, art: PixelS
     const { data } = texture.get("__BASE") as unknown as { readonly data: { readonly sourceSize: { w: number; h: number } } };
     Object.assign(data.sourceSize, { w: width / density, h: height / density });
   }
+}
+
+const SMOOTH_DENSITY = 4;
+
+/** Uploads interface art with rounded steps at four times its painted detail; the nominal size stays the same. */
+export function createSmoothTexture(scene: Phaser.Scene, key: string, art: PixelSurface): void {
+  if (!scene.textures.exists(key)) createPixelTexture(scene, key, smoothArt(art), SMOOTH_DENSITY);
 }

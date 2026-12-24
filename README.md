@@ -13,7 +13,7 @@ and D&D 5E-inspired, turn-based combat.**
 Build a hero, recruit a party, cross a 90-chunk world, and complete
 the seven-chapter Twelvefold Covenant campaign.
 
-![A party facing a goblin raiding group in 2D&D](public/screenshots/showcase-battle.png)
+![A party facing a goblin raiding group in 2D&D](public/screenshots/showcase-battle.webp)
 
 **[Visit the showcase](https://2dnd.synctune.it/)** |
 **[Play 2D&D now](https://2dnd.synctune.it/game.html)** |
@@ -24,14 +24,14 @@ Current release: **v1.2.0**
 The browser game and Electron desktop app share the same Phaser game.
 Pixel-art textures are generated at runtime, and music and sound effects use
 Web Audio synthesis rather than external assets. Regions, cities, islands,
-and dungeons have distinct procedural scores, with night variations outdoors
+and dungeons have their own written themes, played by synthesized instruments, with night variations outdoors
 and in towns, evolving arrangements, and weather- and battle-responsive layers.
 Pixel-art combat impacts accompany resolved actions without delaying their
 outcomes. A small portrait turn timeline, decision-only commands, fading action
 feedback, collapsible portrait HP/MP cards, grounded monsters, shaded terrain,
 full-size enterable buildings, furnished interiors, clerk-run shops with
-category pictograms, 24-hour inns, unmarked one-time discoveries, and a fog-aware
-exploration minimap share the
+carved signs in each town's own style, 24-hour inns, unmarked one-time discoveries,
+town maps that pin shops, homes and temples, and a fog-aware minimap share the
 [procedural graphics pipeline](docs/graphics.md). Story and boss cutscenes have distinct illustrated settings, including
 changed aftermaths, live character portraits, and the epilogue. Distinct
 multi-tile city landmarks appear in exploration and the world atlas.

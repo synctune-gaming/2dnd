@@ -1,8 +1,9 @@
 import * as Phaser from "phaser";
 import { MAP_HEIGHT, MAP_WIDTH, Terrain, type CityBuildingData, type CityTheme } from "../../data/mapTypes";
 import { isWalkable } from "../../data/map";
-import { TILE_SIZE } from "../../config";
+import { debugLog, TILE_SIZE } from "../../config";
 import { artNoise, PixelSurface, shadePixelColor as shade } from "../../systems/pixelArt";
+import { getPropModelKey, getTerrainModelKey } from "../../systems/propModels";
 import {
   createArchwayArt, createBrickArt, createFlameArt, createRockFaceArt, createTreeArt, createTuftArt, createWaterArt,
   lightRamp, type TreeKind, type TuftKind,
@@ -10,10 +11,10 @@ import {
 import { getWallColor, groundFor, parseTerrainArtKey, WORLD_ART_COLORS, type TerrainArtSpec } from "../../systems/terrainArt";
 import { getTorchTiles } from "../dungeonLighting";
 import { getOrCreateArtTexture } from "../terrainTextures";
+import type { PlaceKind } from "../../systems/worldShot";
 import { addPixelTexture, getSoftTexture } from "./depthWorld";
 import { addHouse, type HouseModel } from "./house";
-
-export type PlaceKind = "world" | "city" | "room" | "dungeon";
+import { SolidProp } from "./propMesh";
 
 /** What the flat map renderer knows about the place it just drew. */
 export interface PlaceSource {
@@ -39,7 +40,7 @@ interface Occluder {
 
 interface TileModel {
   key: string;
-  readonly parts: Phaser.GameObjects.Mesh3D[];
+  readonly parts: Array<{ destroy(): void }>;
   occluder: Occluder | null;
 }
 
@@ -52,9 +53,14 @@ const OUTER_WALL = 1.6;
 const INNER_WALL = 0.95;
 const LOW_WALL = 0.5;
 const FADED = 0.32;
+/** Outer wall lines every furnished room is built with. */
+const ROOM = { left: 2, top: 2, right: 17, bottom: 13 } as const;
 
 const isWater = (terrain: Terrain): boolean => terrain === Terrain.Water || terrain === Terrain.River || terrain === Terrain.Gondola;
 const isWall = (terrain: Terrain): boolean => terrain === Terrain.DungeonWall || terrain === Terrain.CityWall || terrain === Terrain.GiantRoot;
+const ARCHES = new Set<Terrain>([Terrain.CityExit, Terrain.CityGate, Terrain.DungeonExit, Terrain.ArenaGate]);
+/** How far behind its front edge an archway's posts stand. */
+const ARCH_DEPTH = 0.55;
 /** Terrain whose painted tile already lies flat. */
 const WILD = new Set<Terrain>([
   Terrain.Grass, Terrain.Sand, Terrain.Tundra, Terrain.Swamp, Terrain.Volcanic, Terrain.Canyon, Terrain.Path,
@@ -80,7 +86,9 @@ function treeKind(terrain: Terrain, ground: Terrain): TreeKind {
 }
 
 /** Top, tall side and low side in one texture, so every wall of a place draws together. */
-function createWallArt(kind: "brick" | "hedge" | "root" | "plaster", color: number): PixelSurface {
+type WallStyle = "brick" | "hedge" | "root" | "plaster";
+
+function createWallArt(kind: WallStyle, color: number): PixelSurface {
   const art = new PixelSurface(64, 128);
   const side = kind === "brick" ? createBrickArt(color) : null;
   for (let y = 0; y < 128; y++) {
@@ -140,6 +148,7 @@ export class WorldTiles {
       const key = addPixelTexture(scene, "world_water", () => createWaterArt(0x2f80a4));
       this.water = world.addPlane(MAP_WIDTH / 2, WATER_LEVEL, MAP_HEIGHT / 2, 120, 120, key).setTextureRepeat(30, 30).setReflection(rich ? 0.3 : 0);
     }
+    this.addSurround();
   }
 
   private hasWater(): boolean {
@@ -228,6 +237,10 @@ export class WorldTiles {
     const inside = x >= 0 && y >= 0 && x < MAP_WIDTH && y < MAP_HEIGHT;
     const { key } = tile;
     if (key === "tile_fog" || (!inside && (kind === "dungeon" || kind === "room"))) {
+      if (kind === "room" && inside) {
+        this.addCap(x, x + 1, y, y + 1, y >= ROOM.bottom ? LOW_WALL : OUTER_WALL, tile);
+        return;
+      }
       const dark = kind === "dungeon" || kind === "room";
       this.paint(x, y, null, dark ? 0x05070a : 0x33464c);
       if (!dark) this.addMist(tile, x, y);
@@ -239,11 +252,9 @@ export class WorldTiles {
       return;
     }
     if (!spec) {
-      const standing = key === "tile_chest_open" || key === "tile_quest_barrier" ? `${key}_object` : null;
-      if (standing || key === `tile_${Terrain.MinorTreasure}`) {
+      if (key === "tile_chest_open" || key === "tile_quest_barrier" || key === `tile_${Terrain.MinorTreasure}`) {
         this.paint(x, y, getOrCreateArtTexture(this.scene, this.floorSpec(null)));
-        const sparkle: TerrainArtSpec = { terrain: Terrain.MinorTreasure, ground: this.source.ground, variant: 0, edges: 0, layer: "object" };
-        this.addStanding(tile, standing ?? getOrCreateArtTexture(this.scene, sparkle), x, y, 1);
+        this.addProp(tile, getPropModelKey(key, 1, 1), x, y);
       } else this.paint(x, y, key);
       return;
     }
@@ -251,7 +262,7 @@ export class WorldTiles {
     if (isWater(terrain)) {
       this.ground.context.clearRect((x + SKIRT.left) * TILE_SIZE, (y + SKIRT.top) * TILE_SIZE, TILE_SIZE, TILE_SIZE);
       this.addBank(tile, x, y, spec);
-      if (terrain === Terrain.Gondola) this.addStanding(tile, getOrCreateArtTexture(this.scene, { ...spec, layer: "object" }), x, y, 1.1, WATER_LEVEL);
+      if (terrain === Terrain.Gondola) this.addProp(tile, getTerrainModelKey(spec), x, y, WATER_LEVEL);
       return;
     }
     if (isWall(terrain)) {
@@ -282,8 +293,7 @@ export class WorldTiles {
       return;
     }
     this.paint(x, y, getOrCreateArtTexture(this.scene, layered ? { ...spec, layer: "ground" } : this.floorSpec(spec)));
-    this.addStanding(tile, getOrCreateArtTexture(this.scene, { ...spec, layer: "object" }), x, y,
-      terrain === Terrain.CityExit || terrain === Terrain.CityGate || terrain === Terrain.DungeonExit || terrain === Terrain.ArenaGate ? 1.5 : 1.1);
+    this.addProp(tile, getTerrainModelKey(spec), x, y);
   }
 
   /** Country beyond the city wall, and plain ground where the map edge has something built on it. */
@@ -306,11 +316,15 @@ export class WorldTiles {
       .setSize(2.5, 1.7 + seed % 5 * 0.12).setTint(0xa9bcc4).setAlpha(0.82).setLighting(false).setTransparent(true));
   }
 
-  private addStanding(tile: TileModel, key: string, x: number, y: number, size: number, base = 0): void {
-    tile.parts.push(
-      this.world.addBillboard(x + 0.5, base - 0.04, y + 0.86, key).setSize(size, size * 1.18).setCastShadow(true),
-      this.world.addPlane(x + 0.5, base + 0.015, y + 0.8, size * 0.9, 0.42, getSoftTexture(this.scene, "blob")).setTransparent(true).setLighting(false),
-    );
+  private addProp(tile: TileModel, key: string | null, x: number, y: number, base = 0): void {
+    if (!key) {
+      debugLog("[depth] no model for tile", { key: tile.key, x, y });
+      return;
+    }
+    const prop = new SolidProp(this.world, key);
+    // An archway in a side wall faces along the wall's opening.
+    const sideways = ARCHES.has(parseTerrainArtKey(tile.key)?.terrain ?? Terrain.Grass) && isWall(this.terrainAt(x, y - 1)) && isWall(this.terrainAt(x, y + 1));
+    tile.parts.push(sideways ? prop.place(x + 0.5 + ARCH_DEPTH, base, y + 0.5, Math.PI / 2) : prop.place(x + 0.5, base, y + 1));
   }
 
   private addBank(tile: TileModel, x: number, y: number, spec: TerrainArtSpec): void {
@@ -322,11 +336,40 @@ export class WorldTiles {
     tile.parts.push(this.world.addQuad(x + 0.5, WATER_LEVEL, y + 0.001, 1, 0.56, key));
   }
 
-  private addWall(tile: TileModel, x: number, y: number, spec: TerrainArtSpec): void {
+  private getWallStyle(spec: TerrainArtSpec): { readonly style: WallStyle; readonly color: number } {
     const { kind, ground } = this.source;
     const style = kind === "room" ? "plaster" : spec.terrain === Terrain.GiantRoot ? "root"
       : spec.terrain === Terrain.DungeonWall && ground === Terrain.DeepForest ? "hedge" : "brick";
     const color = style === "root" ? 0x80603e : style === "hedge" ? 0x3f6e3c : style === "plaster" ? 0x7a5a40 : getWallColor(spec);
+    return { style, color };
+  }
+
+  /** Solid wall as far as the lens reaches, where there would only be darkness. */
+  /** The flat top of a wall, for the solid rock or masonry around a place. */
+  private addCap(left: number, right: number, back: number, front: number, height: number, tile?: TileModel): void {
+    const { style, color } = this.getWallStyle({ terrain: Terrain.DungeonWall, ground: this.source.ground, variant: 0, edges: 0 });
+    const key = addPixelTexture(this.scene, `world_cap_${style}_${color.toString(16)}`, () => {
+      const wall = createWallArt(style, color);
+      const cap = new PixelSurface(64, 32);
+      cap.pixels.set(wall.pixels.subarray(0, cap.pixels.length));
+      return cap;
+    });
+    const cap = this.world.addPlane((left + right) / 2, height, (back + front) / 2, right - left, front - back, key)
+      .setTextureRepeat(right - left, front - back).setTint(0x8c8c94);
+    tile?.parts.push(cap);
+  }
+
+  private addSurround(): void {
+    if (this.source.kind !== "dungeon" && this.source.kind !== "room") return;
+    const reach = 24;
+    this.addCap(-reach, MAP_WIDTH + reach, -reach, 0, OUTER_WALL);
+    this.addCap(-reach, 0, 0, MAP_HEIGHT, OUTER_WALL);
+    this.addCap(MAP_WIDTH, MAP_WIDTH + reach, 0, MAP_HEIGHT, OUTER_WALL);
+    this.addCap(-reach, MAP_WIDTH + reach, MAP_HEIGHT, MAP_HEIGHT + SKIRT.bottom, LOW_WALL);
+  }
+
+  private addWall(tile: TileModel, x: number, y: number, spec: TerrainArtSpec): void {
+    const { style, color } = this.getWallStyle(spec);
     const key = addPixelTexture(this.scene, `world_wall_${style}_${color.toString(16)}`, () => createWallArt(style, color));
     const texture = this.scene.textures.get(key);
     if (!texture.has("top")) {
@@ -337,8 +380,9 @@ export class WorldTiles {
     // A wall in front of open floor is cut low, like a stage set, so it never hides whoever stands behind it.
     const north = this.terrainAt(x, y - 1);
     const open = y > 0 && !isWall(north);
-    const outer = y === 0 || x === 0 || x === MAP_WIDTH - 1;
-    const height = open ? LOW_WALL : outer ? OUTER_WALL : INNER_WALL;
+    const room = this.source.kind === "room";
+    const outer = room ? y <= ROOM.top || x <= ROOM.left || x >= ROOM.right : y === 0 || x === 0 || x === MAP_WIDTH - 1;
+    const height = open || (room && y >= ROOM.bottom) ? LOW_WALL : outer ? OUTER_WALL : INNER_WALL;
     tile.parts.push(this.world.addBox(x + 0.5, height / 2, y + 0.5, 1, height, 1, key, ["top", "top", open ? "low" : "side"]));
   }
 
