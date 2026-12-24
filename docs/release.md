@@ -146,36 +146,38 @@ to an older one.
 
 ### Release command
 
-After merging the release changes, use a clean `main` checkout that exactly
-matches `origin/main`, then run:
+`main` only accepts pull requests, so a release takes two runs of the same
+command. Each needs a clean `main` checkout that exactly matches `origin/main`.
 
 ```bash
-./scripts/release.sh
-# Prepare a specific higher version, including minor/major releases:
-./scripts/release.sh v1.2.0
-./scripts/release.sh --help
+# 1. Open a draft pull request that sets the version:
+./scripts/release.sh v2.1.0
+# 2. Merge it, update main, then tag and publish that version:
+git pull --ff-only
+./scripts/release.sh v2.1.0
 ```
+
+`./scripts/release.sh` without a version prepares the next patch in step 1. Step 2
+always needs the version. `--help` prints both steps.
 
 The shell entry point delegates to `hacks/release.mjs`. It requires Node.js 24+,
 Git, configured Git author identity, and authenticated GitHub CLI access to read
-Actions and push main/tags. The maintainer must have permission to push the version
-commit directly to main; the command never bypasses branch protection.
-A dirty/ahead/behind/non-main checkout, mismatched package/lock metadata, existing
-target tag/release, or disabled release workflow rejects before the bump.
+Actions, push branches and tags, and open pull requests. A
+dirty/ahead/behind/non-main checkout, mismatched package/lock metadata, existing
+target tag/release, or disabled release workflow stops either step before any
+change.
 
-Without a version argument, the command runs
-`npm version patch --no-git-tag-version`. An explicit higher SemVer version
-selects that exact version instead, so minor and major releases do not need a
-separate manual version commit. Both paths update `package.json`,
-`package-lock.json`, and the current-release references in `README.md` and
-`AGENTS.md`, stage only those four owned files, and commit with `--no-gpg-sign`.
-Unexpected file/index or commit changes stop before a branch push. The command
-pushes that exact version commit normally to `origin/main` and verifies the
-remote identity before creating an unsigned annotated `v<version>` tag at that
-commit.
-It then pushes the tag and waits for the new `release.yml` push run bound to that
-exact tag and commit. Previous runs and unrelated workflows cannot provide a
-passing result. It never merges a PR or opens local desktop windows.
+**Step 1** creates `release/v<version>` and runs `npm version` there. It updates
+`package.json`, `package-lock.json`, and the current-release references in
+`README.md` and `AGENTS.md`, stages only those four files, and commits with
+`--no-gpg-sign`. It then pushes that exact commit to the release branch, opens the
+draft pull request and returns to `main`. It never pushes `main` or merges a pull
+request. An existing `release/v<version>` branch, local or remote, stops it.
+
+**Step 2** runs when the version equals the one on `main`. It creates an unsigned
+annotated `v<version>` tag at that commit, pushes the tag and waits for the new
+`release.yml` run bound to that exact tag and commit. Previous runs and unrelated
+workflows cannot provide a passing result.
 
 A confirmed failed/cancelled/timed-out release run deletes this invocation's
 unchanged remote and local tags and exits nonzero with the workflow URL.
@@ -186,20 +188,15 @@ retains both tags because CI may still publish; inspect the reported run
 instead of treating a failed watcher as failed CI. A GitHub release or uploaded
 assets are not deleted automatically.
 
-The version commit and any prepared local version files are **not rolled back**.
-An npm, commit, or main-push failure leaves them available for inspection and
-never tags an unconfirmed version commit. Reconcile local/remote main before
-retrying. After failed CI removes the tags, pass the **current committed version**
-explicitly to retry without another npm bump, commit, or main push:
+If step 1 fails, the version commit and any prepared files stay on the release
+branch for inspection. Finish its pull request by hand, or switch back to `main`
+and delete the branch before retrying.
 
-```bash
-# If the failed release already bumped main to 1.2.3:
-./scripts/release.sh v1.2.3
-```
+If step 2 fails, the version on `main` stays. Repeat step 2 with the same version
+once the cause is fixed; it needs no other pull request.
 
-An explicit version must be valid SemVer and greater than the committed version,
-or exactly match the current version for a tag-only retry. No argument always
-selects a new patch release.
+A version must be valid SemVer and either higher than the one on `main` (step 1)
+or equal to it (step 2).
 
 ## Steam preparation
 
@@ -238,10 +235,9 @@ desktop-equivalent tests do not close the real Steam-client or hardware gates.
 15. Resolve every failure and review comment before merge.
 16. After merge, verify the Pages workflow, showcase, Play action, and deployed
     `game.html`.
-17. For a desktop release, run `./scripts/release.sh` from clean, up-to-date
-    `main` to bump/commit/push its patch version, tag, and watch the complete
-    release. Pass a specific higher version for a minor/major release, or the
-    current version explicitly to retry without another version update.
+17. For a desktop release, run `./scripts/release.sh v<version>` from clean,
+    up-to-date `main` to open the version pull request. After merging it, update
+    `main` and run the same command again to tag and watch the complete release.
 18. Wait for the release workflow and verify every expected desktop package is
     attached to the generated GitHub release.
 19. When signing credentials exist, sign/notarize in the protected release

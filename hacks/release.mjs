@@ -24,6 +24,7 @@ let repository = "";
 let hostname = "";
 let versionCommit = "";
 let versionPrepared = false;
+let releaseBranch = "";
 const versionFiles = ["package.json", "package-lock.json", "README.md", "AGENTS.md"];
 const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
 
@@ -146,9 +147,11 @@ function committedVersion(commit) {
   );
 }
 
-function assertMainCheckout(commit) {
-  if (checked("git", ["symbolic-ref", "--quiet", "--short", "HEAD"]) !== "main") {
-    throw new Error("Run the release command from a clean main checkout, not a feature branch or detached HEAD.");
+function assertCheckout(branch, commit) {
+  if (checked("git", ["symbolic-ref", "--quiet", "--short", "HEAD"]) !== branch) {
+    throw new Error(branch === "main"
+      ? "Run the release command from a clean main checkout, not a feature branch or detached HEAD."
+      : `The checkout left ${branch} during preparation; inspect it before retrying.`);
   }
   if (checked("git", ["rev-parse", "--verify", "HEAD"]) !== commit) {
     throw new Error("The release commit changed during preparation; inspect the checkout before retrying.");
@@ -179,10 +182,11 @@ async function prepareVersion(commit, currentVersion, targetVersion, requestedVe
     }
     return { path, before: content, after: content.replace(before, after) };
   }));
-  assertMainCheckout(commit);
+  assertCheckout("main", commit);
   if (checked("git", ["status", "--porcelain=v1", "--untracked-files=normal"])) {
     throw new Error("The worktree changed before npm version; no version update was started.");
   }
+  checked("git", ["switch", "--quiet", "--create", releaseBranch]);
   versionPrepared = true;
   log(`Preparing npm version: ${currentVersion} -> ${targetVersion}.`);
   checked("npm", ["version", requestedVersion ?? "patch", "--no-git-tag-version"]);
@@ -197,7 +201,7 @@ async function prepareVersion(commit, currentVersion, targetVersion, requestedVe
     }
     await writeFile(join(root, update.path), update.after);
   }
-  assertMainCheckout(commit);
+  assertCheckout(releaseBranch, commit);
   if (!matchesVersionFiles(changedPaths()) || changedPaths(true).length > 0
     || checked("git", ["ls-files", "--others", "--exclude-standard"])) {
     throw new Error("Unexpected file/index changes during the version bump; nothing was committed or pushed.");
@@ -216,15 +220,21 @@ async function prepareVersion(commit, currentVersion, targetVersion, requestedVe
     || checked("git", ["status", "--porcelain=v1", "--untracked-files=normal"])) {
     throw new Error("The version commit/worktree is not the expected single clean bump; no branch was pushed.");
   }
-  assertMainCheckout(versionCommit);
+  assertCheckout(releaseBranch, versionCommit);
   log(`Created version commit ${versionCommit}.`);
-  const push = command("git", ["push", "origin", `${versionCommit}:refs/heads/main`]);
-  if (remoteRefOid("refs/heads/main") !== versionCommit) {
-    throw new Error(`Cannot confirm the version commit on origin/main; no tag was created. ${push.stderr}`);
+  const reference = `refs/heads/${releaseBranch}`;
+  const push = command("git", ["push", "origin", `${versionCommit}:${reference}`]);
+  if (remoteRefOid(reference) !== versionCommit) {
+    throw new Error(`Cannot confirm the version commit on origin/${releaseBranch}; no pull request was opened. ${push.stderr}`);
   }
-  if (push.status !== 0) report("Main push reported an error, but the exact version commit is confirmed remotely.");
-  log("Pushed the version commit to origin/main.");
-  return versionCommit;
+  if (push.status !== 0) report("Push reported an error, but the exact version commit is confirmed remotely.");
+  const pullRequest = checked("gh", ["pr", "create", "--repo", `${hostname}/${repository}`, "--draft",
+    "--base", "main", "--head", releaseBranch, "--title", `Bump version to ${targetVersion}`,
+    "--body", `Sets the version to ${targetVersion}. After merging, run \`./scripts/release.sh ${tag}\` `
+      + "from an up-to-date `main` to tag and publish it."]);
+  log(`Opened ${pullRequest}`);
+  checked("git", ["switch", "--quiet", "main"]);
+  log(`Nothing is released yet. Merge the pull request, update main, then run ./scripts/release.sh ${tag} again.`);
 }
 
 function assertRun(run, commit, workflowId) {
@@ -257,19 +267,20 @@ function rollback() {
 async function release() {
   if (args.length === 1 && ["--help", "-h"].includes(args[0])) {
     log("Usage: scripts/release.sh [vVERSION]");
-    log("Default: npm patch. An explicit higher VERSION prepares that version; both sync references, commit unsigned, push main, tag and wait for release.yml.");
-    log("Requires clean up-to-date main, git, gh and Node.js 24+. Explicit current VERSION retries without another version update.");
+    log("Step 1: a higher VERSION, or no VERSION for the next patch, opens a draft pull request with the version bump.");
+    log("Step 2: after merging it, pass the same VERSION again to tag main and wait for release.yml.");
+    log("Requires clean up-to-date main, git, gh and Node.js 24+. Step 2 can be repeated after a failed release.");
     log("Confirmed failed CI removes only this invocation's unchanged local/remote tags.");
-    log("The version commit is retained on main; no branch history is rolled back.");
+    log("main is never pushed, and no branch history is rolled back.");
     return;
   }
   if (args.length > 1 || args[0]?.startsWith("-")) throw new Error("Usage: scripts/release.sh [vVERSION]");
   if (checked("git", ["status", "--porcelain=v1", "--untracked-files=normal"])) {
     throw new Error("The working tree must be clean before automatically preparing a release.");
   }
-  let commit = checked("git", ["rev-parse", "--verify", "HEAD"]);
+  const commit = checked("git", ["rev-parse", "--verify", "HEAD"]);
   if (!/^[a-f0-9]{40,64}$/.test(commit)) throw new Error("Cannot resolve the release commit.");
-  assertMainCheckout(commit);
+  assertCheckout("main", commit);
   const version = committedVersion(commit);
   const parts = versionPattern.exec(version);
   // npm patch promotes an existing prerelease without incrementing its patch.
@@ -331,9 +342,17 @@ async function release() {
     || checked("git", ["status", "--porcelain=v1", "--untracked-files=normal"])) {
     throw new Error("The release commit or worktree changed during preflight; no tag was created.");
   }
-  if (shouldBump) commit = await prepareVersion(commit, version, targetVersion, requested);
-  else log(`Retrying committed version ${version} without another bump or main push.`);
-  assertMainCheckout(commit);
+  if (shouldBump) {
+    releaseBranch = `release/${tag}`;
+    if (command("git", ["show-ref", "--verify", "--quiet", `refs/heads/${releaseBranch}`]).status === 0
+      || remoteRefOid(`refs/heads/${releaseBranch}`)) {
+      throw new Error(`Branch ${releaseBranch} already exists. Merge its pull request, or delete the branch to start again.`);
+    }
+    await prepareVersion(commit, version, targetVersion, requested);
+    return;
+  }
+  log(`Releasing committed version ${version}.`);
+  assertCheckout("main", commit);
   checked("git", ["-c", "tag.gpgSign=false", "tag", "--annotate",
     "--message", `2D&D release ${tag}`, tag, commit]);
   created = true;
@@ -396,9 +415,9 @@ release().catch((error) => {
     report(`Tags were retained because publication status or ownership is uncertain. ${runUrl}`);
   }
   if (versionCommit) {
-    report(`The version commit ${versionCommit} is retained; main history is never rolled back. Reconcile main before retrying ${tag}.`);
+    report(`The version commit ${versionCommit} is kept on ${releaseBranch}. Open its pull request by hand, or delete the branch before retrying.`);
   } else if (versionPrepared) {
-    report("Inspect the prepared version files and local HEAD before retrying; no release tag was created.");
+    report(`Inspect the prepared version files on ${releaseBranch} before retrying; no release tag was created.`);
   }
   report("Release failed. Existing releases, unrelated tags and branches were not changed.");
   process.exitCode = 1;

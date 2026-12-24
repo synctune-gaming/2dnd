@@ -7,10 +7,11 @@ persistent data changes.
 
 If a utility script is required, place it in `hacks/`, document it in
 `hacks/instructions.md`, and remove temporary utilities when the task is done.
-The public `scripts/release.sh` entry delegates to `hacks/release.mjs`. A maintainer
-invocation from clean, up-to-date main bumps npm patch by default, or prepares an
-explicit higher SemVer version, synchronizes release references, commits with
-`--no-gpg-sign`, pushes main, tags, and watches the exact new release run.
+The public `scripts/release.sh` entry delegates to `hacks/release.mjs`. From clean,
+up-to-date main, a higher SemVer version (npm patch by default) synchronizes
+release references on `release/v<version>`, commits with `--no-gpg-sign` and opens a
+draft pull request. After the merge, the same version again tags main and watches
+the exact new release run. It never pushes main.
 Confirmed CI failure rolls back only its unchanged local/remote tags, never the
 version commit. Explicit current-version retries skip the version update.
 Implementing/testing this command does not authorize an agent to release or push
