@@ -25,7 +25,7 @@ export class DevotionPromptRenderer {
     const camera = this.scene.cameras.main;
     if (!this.container) {
       this.container = createOverlayContainer(this.scene, "devotion-visit", 100, {
-        x: 8, y: camera.height - 72, width: camera.width - 16, height: 60,
+        x: 8, y: camera.height - 124, width: camera.width - 16, height: 60,
       });
       this.button = this.scene.add.text(0, 0, "", {
         fontFamily: "monospace", fontSize: "12px", color: "#ffffff",
@@ -39,7 +39,7 @@ export class DevotionPromptRenderer {
     if (!button) return;
     const label = getDevotionVisitPrompt(getInputPromptSource());
     if (button.text !== label) button.setText(label);
-    button.setPosition(camera.width / 2, camera.height - 16);
+    button.setPosition(camera.width / 2, camera.height - 68);
     if (button.width !== this.hitWidth || button.height !== this.hitHeight) {
       syncInteractiveHitArea(button);
       this.hitWidth = button.width;
