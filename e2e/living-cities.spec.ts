@@ -23,6 +23,19 @@ async function start(page: Page, fixture: SaveData, reducedMotion = true): Promi
   await seedMinigamePage(page, fixture, "keyboard", { reducedMotion });
 }
 
+/** The city fades in on arrival, for longer than any fixed wait on a slow machine. */
+async function captureSettled(page: Page, clip: { x: number; y: number; width: number; height: number }): Promise<Buffer> {
+  let latest = await page.screenshot({ clip });
+  let unchanged = 0;
+  await expect.poll(async () => {
+    const next = await page.screenshot({ clip });
+    unchanged = next.equals(latest) ? unchanged + 1 : 0;
+    latest = next;
+    return unchanged;
+  }, { intervals: [200] }).toBeGreaterThanOrEqual(3);
+  return latest;
+}
+
 test("a sealed alcove opens once its riddle is answered", async ({ page }) => {
   await start(page, placedFixture({ dungeonId: "gloamveil_catacombs", level: 2, x: 10, y: 1 }));
   await pressGameKey(page, "Space");
@@ -65,11 +78,10 @@ for (const reducedMotion of [false, true]) {
   test(`talking ${reducedMotion ? "keeps the map still with" : "moves the camera without"} reduced motion`, async ({ page }) => {
     await start(page, placedFixture({ cityId: "thalassar_city", level: 0, x: 6, y: 1 }), reducedMotion);
     const canvas = page.locator("#game-container canvas");
-    await page.waitForTimeout(600);
     const corner = { x: 0, y: 300, width: 60, height: 60 };
     const box = (await canvas.boundingBox())!;
     const clip = { ...corner, x: box.x + corner.x, y: box.y + corner.y };
-    const before = await page.screenshot({ clip });
+    const before = await captureSettled(page, clip);
     await pressGameKey(page, "Space");
     await page.waitForTimeout(900);
     const during = await page.screenshot({ clip });
