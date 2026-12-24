@@ -27,6 +27,9 @@ export const PATCH_NOTES: PatchNotes = {
       heading: "Look and feel",
       items: [
         "Exploration and battles now happen in a lit 3D world, with pixel heroes standing in it.",
+        "Furniture, chests, wells, fountains, stalls and every town on the world map are solid 3D objects.",
+        "All land you can see counts as discovered, and the camera stops before a town's gate.",
+        "Menus, dialogs, dice and notices are drawn at your screen's full sharpness.",
         "Heroes, townsfolk and monsters are redrawn with twice the detail.",
         "Every spell, ability and monster move has its own animation, and the strongest take over the stage.",
         "The camera moves during talks and story scenes.",

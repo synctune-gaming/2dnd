@@ -21,31 +21,6 @@ export function createBust(source: PixelSurface): PixelSurface {
   return art;
 }
 
-/** Doubles art twice while rounding its stair steps, so a face reads as drawn rather than tiled. */
-export function smoothArt(source: PixelSurface): PixelSurface {
-  return doubleArt(doubleArt(source));
-}
-
-function doubleArt(source: PixelSurface): PixelSurface {
-  const { width, height } = source;
-  const from = new Uint32Array(source.pixels.buffer);
-  const art = new PixelSurface(width * 2, height * 2);
-  const to = new Uint32Array(art.pixels.buffer);
-  const at = (x: number, y: number): number => x < 0 || y < 0 || x >= width || y >= height ? 0 : from[y * width + x]!;
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const own = at(x, y), up = at(x, y - 1), down = at(x, y + 1), left = at(x - 1, y), right = at(x + 1, y);
-      const curved = up !== down && left !== right;
-      const index = y * 2 * width * 2 + x * 2;
-      to[index] = curved && left === up ? left : own;
-      to[index + 1] = curved && up === right ? right : own;
-      to[index + width * 2] = curved && left === down ? left : own;
-      to[index + width * 2 + 1] = curved && down === right ? right : own;
-    }
-  }
-  return art;
-}
-
 export function createHeroPortraitArt(descriptor: HeroVisualDescriptor): PixelSurface {
   return createBust(createHeroArt(descriptor, "front", "standard"));
 }

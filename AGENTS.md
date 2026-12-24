@@ -178,6 +178,9 @@ headless mode; native release gates belong on isolated CI/virtual displays.
   actors there. Sprites hidden behind it get their clicks through
   `WorldView`. New tall map objects must stay readable around the hero, and
   every scene must still work without WebGL.
+- Inanimate objects are solid models from `systems/propModels.ts`; give every new
+  furniture kind, prop terrain or puzzle element a recipe there. Draw interface
+  boxes with `paintPanel` and gauges with `paintBar`, never plain rectangles.
 - City street art comes from `systems/cityArt.ts` keyed by biome and stable
   building ID; landmarks (fountain, market pavilion, shrine, windmill) keep
   their blocked tiles. Ambient life, smoke and footsteps live only in

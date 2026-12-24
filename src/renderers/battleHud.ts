@@ -11,7 +11,7 @@ import {
 import type { PortraitVisual } from "../systems/portraitArt";
 import { getScaledBounds, subscribeOverlayReflow, syncInteractiveHitArea } from "../managers/layout";
 import { createOverlayContainer, paintBar, paintPanel, setOverlayViewport } from "../utils/ui";
-import { createPixelTexture } from "./pixelTexture";
+import { createSmoothTexture } from "./pixelTexture";
 import { acquirePortraitTexture, getPortraitTextureKey } from "./portraitTextures";
 import type { HeroTextureLease } from "./heroTextures";
 import { BATTLE_DEPTH } from "./battleDepth";
@@ -44,7 +44,7 @@ export function getBattleActionIconKey(action: BattleHudActionId): string {
 
 export function generateBattleHudTextures(scene: Phaser.Scene): void {
   for (const action of BATTLE_HUD_ACTION_IDS) {
-    createPixelTexture(scene, getBattleActionIconKey(action), createBattleActionIcon(action));
+    createSmoothTexture(scene, getBattleActionIconKey(action), createBattleActionIcon(action));
   }
 }
 

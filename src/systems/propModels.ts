@@ -464,6 +464,14 @@ const OBJECTS: Readonly<Record<string, Paint>> = {
   },
 };
 
+function boat(m: ModelBuilder, sail: number): void {
+  const hull = 0x8a5f3a;
+  m.box(0, 0.02, -0.42, 0.86, 0.3, 0.42, hull, "wood", {}, 1.24).box(0, 0.3, -0.42, 1.08, 0.05, 0.54, 0xd5b67a);
+  for (const side of [-1, 1]) m.box(side * 0.52, 0.14, -0.42, 0.14, 0.42, 0.16, hull, "wood", { lean: side * -0.5 }, 0.6);
+  m.post(-0.3, 0.3, -0.56, 0.035, 1.35, DARK_OAK).box(-0.3, 1.6, -0.56, 0.2, 0.12, 0.02, 0xc9483f, "cloth");
+  m.face([[-0.27, 0.55, -0.56], [0.46, 0.6, -0.5], [-0.27, 1.55, -0.56]], sail, "cloth").face([[0.46, 0.6, -0.5], [-0.27, 0.55, -0.56], [-0.27, 1.55, -0.56]], shade(sail, -16), "cloth");
+}
+
 /** Which object a painted texture stands for; null for ground, figures and anything alive. */
 export function getPropModelKey(texture: string, widthTiles: number, heightTiles: number): string | null {
   const size = `${Math.max(1, Math.round(widthTiles))}x${Math.max(1, Math.round(heightTiles))}`;
@@ -475,8 +483,10 @@ export function getPropModelKey(texture: string, widthTiles: number, heightTiles
   if (street) return `terrain|${street[1]}||${street[2]}|1x1`;
   const pavilionArt = /^city_pavilion_(\d+)x(\d+)_(\d)$/.exec(texture);
   if (pavilionArt) return `terrain|${Terrain.Casino}||${pavilionArt[3]}|${pavilionArt[1]}x${pavilionArt[2]}`;
-  const city = /^world-city-(.+_city)$/.exec(texture);
+  const city = /^world-city-(?!ground-)(.+)$/.exec(texture);
   if (city) return `city|${city[1]}||0|1x1`;
+  const vessel = /^boat_([a-z]+)/i.exec(texture);
+  if (vessel) return `boat|${vessel[1]}||0|1x1`;
   if (texture === "prop_fountain") return `terrain|${Terrain.Fountain}||0|${size}`;
   if (texture.startsWith("tile_chest_open")) return `terrain|${Terrain.Chest}|open|0|1x1`;
   if (texture.startsWith("tile_quest_barrier")) return "object|tile_quest_barrier||0|1x1";
@@ -495,7 +505,7 @@ export function createPropModel(key: string): SolidModel {
   const [family = "", id = "", state = "", variant = "0", size = "1x1"] = key.split("|");
   if (family === "city") return createWorldCityModel(id);
   const [width = 1, height = 1] = size.split("x").map(Number);
-  const paint = family === "interior" ? INTERIOR[id as keyof typeof INTERIOR] : family === "puzzle" ? PUZZLES[id]
+  const paint: Paint | undefined = family === "boat" ? (model) => boat(model, id === "stormcutter" ? 0x8db9cc : 0xeee1b5) : family === "interior" ? INTERIOR[id as keyof typeof INTERIOR] : family === "puzzle" ? PUZZLES[id]
     : family === "terrain" ? TERRAINS[Number(id) as Terrain] : OBJECTS[id];
   if (!paint) throw new Error(`[props] No model for ${key}.`);
   const model = new ModelBuilder();

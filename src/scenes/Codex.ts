@@ -25,7 +25,8 @@ import { SceneTransitionManager } from "../managers/sceneTransition";
 import { installSceneLayoutAudit } from "../managers/layout";
 import { gamePreferences, installSceneAccessibility } from "../systems/accessibility";
 import { paginateMeasuredItems } from "../systems/layout";
-import { createOverlayContainer, paintPanel } from "../utils/ui";
+import { UI_COLORS } from "../systems/uiTheme";
+import { createOverlayContainer, createPanelGraphics, paintPanel } from "../utils/ui";
 import {
   getCodexFamilyProgress,
   getCodexKnowledgeList,
@@ -190,7 +191,7 @@ export class CodexScene extends Phaser.Scene {
     const width = this.cameras.main.width;
     const height = this.cameras.main.height;
 
-    this.cameras.main.setBackgroundColor(0x0e0e1e);
+    this.cameras.main.setBackgroundColor(UI_COLORS.backdrop);
     this.sceneTransitions.prepare(300);
     installSceneAccessibility(this, installSceneLayoutAudit);
     installDicePresentation(this);
@@ -828,9 +829,10 @@ export class CodexScene extends Phaser.Scene {
 
   private addBackButton(width: number, height: number): void {
     const container = this.add.container(width / 2, height - 28);
-    const background = this.add.image(0, 0, "button")
-      .setDisplaySize(160, 30)
-      .setInteractive({ useHandCursor: true });
+    const background = createPanelGraphics(this, -80, -15, 160, 30);
+    background.setInteractive({
+      hitArea: new Phaser.Geom.Rectangle(-80, -15, 160, 30), hitAreaCallback: Phaser.Geom.Rectangle.Contains, useHandCursor: true,
+    });
     const label = this.add.text(0, 0, formatControlPrompt("< Back (B/Esc)"), {
       fontSize: "11px",
       fontFamily: "monospace",

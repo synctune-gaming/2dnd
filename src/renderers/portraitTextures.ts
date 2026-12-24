@@ -1,12 +1,11 @@
 import type * as Phaser from "phaser";
 import { getHeroVisualTextureKey } from "../systems/heroVisuals";
 import { PixelSurface } from "../systems/pixelArt";
-import { createBust, createHeroPortraitArt, createMonsterPortraitArt, createNpcPortraitArt, smoothArt } from "../systems/portraitArt";
+import { createBust, createHeroPortraitArt, createMonsterPortraitArt, createNpcPortraitArt } from "../systems/portraitArt";
 import type { PortraitVisual } from "../systems/portraitArt";
 import { HeroTextureLeaseRegistry, type HeroTextureLease } from "./heroTextures";
-import { createPixelTexture } from "./pixelTexture";
+import { createSmoothTexture } from "./pixelTexture";
 
-const SMOOTH_SCALE = 4;
 const registries = new WeakMap<Phaser.Textures.TextureManager, HeroTextureLeaseRegistry>();
 
 export function getPortraitTextureKey(portrait: PortraitVisual): string {
@@ -25,7 +24,7 @@ export function acquirePortraitTexture(scene: Phaser.Scene, portrait: PortraitVi
   return registry.acquire(key, () => scene.textures.exists(key), () => {
     const art = portrait.kind === "hero" ? createHeroPortraitArt(portrait.visual)
       : portrait.kind === "npc" ? createNpcPortraitArt(portrait.visual) : createMonsterPortraitArt(portrait.monster);
-    createPixelTexture(scene, key, smoothArt(art), SMOOTH_SCALE);
+    createSmoothTexture(scene, key, art);
   }, () => scene.textures.remove(key));
 }
 
@@ -39,6 +38,6 @@ export function getTalkPortrait(scene: Phaser.Scene, spriteKey: string): string 
   if (!context) return spriteKey;
   const source = new PixelSurface(image.width, image.height);
   source.pixels.set(context.getImageData(0, 0, image.width, image.height).data);
-  createPixelTexture(scene, key, smoothArt(createBust(source)), SMOOTH_SCALE);
+  createSmoothTexture(scene, key, createBust(source));
   return key;
 }

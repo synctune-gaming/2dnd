@@ -4,7 +4,7 @@
   z-index: 30;
   pointer-events: none;
   color: #e8d8b0;
-  font: calc(12px * var(--dice-text-scale)) / 1.4 monospace;
+  font: calc(12px * var(--dice-text-scale)) / 1.4 "Trebuchet MS", "Lucida Grande", sans-serif;
 }
 
 .dice-presentation[hidden],
@@ -33,21 +33,28 @@
   overflow: auto;
   overflow-wrap: anywhere;
   white-space: pre-line;
-  border: 2px solid #c0a060;
-  background: #1a1a2ef2;
-  box-shadow: 2px 2px 0 #0a0a1a;
+  border: 1px solid #d9c38f;
+  border-radius: 8px;
+  background: linear-gradient(#2a3b48f2, #101a21f2);
+  box-shadow: 0 3px 10px #00000080, inset 0 1px 0 #ffffff24;
   pointer-events: auto;
 }
 
 .dice-group,
 .dice-faces { display: contents; }
 .resolved-die { text-align: center; }
-.resolved-die svg { display: block; width: 100%; image-rendering: pixelated; }
+.resolved-die svg { display: block; width: 100%; }
 .resolved-die span { display: block; }
-.die-outline { fill: #30304e; stroke: #c0a060; }
-.die-facets { stroke: #686888; }
-.die-number { fill: #fff0c0; }
-.die-number-shadow { fill: #0a0a1a; }
+.die-outline { fill: #33507f; stroke: #e3c98d; stroke-linejoin: round; }
+.die-facets { stroke: #d9c38f; stroke-width: 0.35; stroke-opacity: 0.7; stroke-linejoin: round; }
+.die-number {
+  fill: #fff6da;
+  font-family: "Palatino Linotype", Palatino, Georgia, serif;
+  font-weight: bold;
+  stroke: #0b1420;
+  stroke-width: 1.6;
+  paint-order: stroke;
+}
 .resolved-die.selected .die-outline { stroke: #ffdd44; }
 .dice-roll-stage .rolling-die.selected span { color: #ffdd44; border-color: #ffdd44; }
 
@@ -58,9 +65,10 @@
   min-height: 44px;
   max-width: calc(100% - 8px);
   padding: 5px 8px;
-  border: 2px solid #c0a060;
-  background: #1a1a2e;
-  box-shadow: 2px 2px 0 #0a0a1a;
+  border: 1px solid #d9c38f;
+  border-radius: 8px;
+  background: linear-gradient(#2f4350, #17232b);
+  box-shadow: 0 2px 8px #00000080, inset 0 1px 0 #ffffff24;
   color: #e8d8b0;
   font: inherit;
   cursor: pointer;
@@ -82,27 +90,27 @@
   position: absolute;
   z-index: 1;
   transform-style: preserve-3d;
-  filter: drop-shadow(2px 3px 0 #0a0a1a);
+  filter: drop-shadow(0 4px 5px #00000099);
   will-change: transform;
 }
 .dice-roll-stage .rolling-die span {
   color: #e8d8b0;
-  background: #1a1a2e;
-  border: 1px solid #c0a060;
+  background: #17232bd9;
+  border: 1px solid #d9c38f80;
+  border-radius: 5px;
   white-space: nowrap;
-  font: bold min(calc(12px * var(--dice-text-scale, 1)), calc(var(--rolling-die-size) * 0.16)) / 1.2 monospace;
+  font: bold min(calc(12px * var(--dice-text-scale, 1)), calc(var(--rolling-die-size) * 0.16)) / 1.2 "Trebuchet MS", "Lucida Grande", sans-serif;
 }
 .rolling-die-shadow {
   position: absolute;
   max-height: 16px;
-  clip-path: polygon(15% 0, 85% 0, 85% 20%, 100% 20%, 100% 80%, 85% 80%, 85% 100%, 15% 100%, 15% 80%, 0 80%, 0 20%, 15% 20%);
-  background: #000;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #000, #0000);
   opacity: 0.6;
   will-change: transform, opacity;
 }
 .dice-roll-stage.high-contrast .die-outline { fill: #000; stroke: #fff; }
-.dice-roll-stage.high-contrast .die-facets { stroke: #888; }
+.dice-roll-stage.high-contrast .die-facets { stroke: #888; fill: none; }
 .dice-roll-stage.high-contrast .die-number { fill: #fff; }
-.dice-roll-stage.high-contrast .die-number-shadow { fill: #000; }
 .dice-roll-stage.high-contrast .rolling-die span { color: #fff; background: #000; border-color: #fff; }
 body:has(#mobile-text-input) .dice-presentation { visibility: hidden; }

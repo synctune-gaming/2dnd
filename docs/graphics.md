@@ -77,6 +77,15 @@ are loaded. The code lives in `renderers/depth/`.
   hidden from the main camera and copied before each frame. Set
   `depthLift` data (in pixels) on a sprite that is drawn above the ground, such
   as a rider, and `worldSprite` on a map sprite above depth 15.
+- `propMesh.ts` draws solid objects. Their shapes come from
+  `systems/propModels.ts` (furniture, street objects, chests, gates, puzzles,
+  boats) and `systems/worldCityModels.ts` (the towns on the world map), built
+  with `systems/modelBuilder.ts` as one colored mesh per object. A new object
+  needs a recipe there and an entry in `getPropModelKey` or
+  `getTerrainModelKey`. People, animals and monsters stay painted figures.
+- `systems/worldShot.ts` holds the lens for each kind of place, how close it may
+  aim to the map edge, and which tiles it shows. `FogOfWar.revealView()` marks
+  those tiles as discovered, so nothing on screen is left unexplored.
 - `worldView.ts` owns the camera, light, sign positions and clicks. Clicks are
   matched against the figures on screen, then sent to the flat sprite.
 - `battleStage.ts` builds a set per biome, enclosed hall or city street. The
@@ -92,6 +101,17 @@ costs processor time. A battle stage is drawn once, so it stays sharp. On
 a local dev server, `game.html?depth=full` or `?depth=lite` forces a level. Where
 WebGL is missing the game falls back to the flat map and painted battle backdrop.
 Reduced motion stops the water, the drifting light and the camera glide.
+
+## Sharp text and menus
+
+The game keeps its 640x528 layout, but the canvas has up to three real pixels per
+layout pixel (`systems/displayDensity.ts`, `renderers/sharpDisplay.ts`), chosen
+from the size shown on screen. Text and vector shapes use all of them. Draw every
+box with `paintPanel` and every gauge with `paintBar` from `utils/ui.ts`; both
+follow high contrast. Text with a `backgroundColor` gets a rounded plate from
+`renderers/textPlates.ts`. Interface icons and portraits go through
+`createSmoothTexture`, which rounds their pixel steps. The light quality level
+stays at one pixel per layout pixel.
 
 ## World city cartography
 

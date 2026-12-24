@@ -49,7 +49,7 @@ import { createSignpostArt } from "../systems/cityArt";
 import { getSignpostTiles } from "../systems/regions";
 import { getWorldCityArtProfile } from "../systems/worldCityArt";
 import { WorldCityRenderer, getWorldCityGroundTexture } from "./worldCities";
-import { createPixelTexture } from "./pixelTexture";
+import { createPixelTexture, createSmoothTexture } from "./pixelTexture";
 import { WorldView, type MapPoint } from "./depth/worldView";
 import type { PlaceSource } from "./depth/worldTiles";
 import { MapLabels } from "./mapLabels";
@@ -668,7 +668,7 @@ export class MapRenderer {
       if (isExplored(shop.x, shop.y)) {
         const service = getCityServiceId(shop);
         const key = `city-service-${service}`;
-        if (!this.scene.textures.exists(key)) createPixelTexture(this.scene, key, createCityServiceSignArt(service));
+        createSmoothTexture(this.scene, key, createCityServiceSignArt(service));
         const icon = this.scene.add
           .image(shop.x * TILE_SIZE + TILE_SIZE / 2, shop.y * TILE_SIZE - 6, key)
           .setOrigin(0.5, 1)

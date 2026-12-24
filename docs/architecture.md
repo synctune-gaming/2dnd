@@ -72,7 +72,7 @@ large domains live in focused modules rather than one monolithic data file.
 `FogOfWar.revealCity()` reveals every district of only the entered city using
 the existing legacy-compatible keys. Overworld applies it before rendering,
 including loaded/returned city states. Overworld and dungeon fog remain
-exploration-based. Archery targets and seated dice players are non-blocking
+exploration-based: `FogOfWar.revealView()` discovers the tiles the camera shows. Archery targets and seated dice players are non-blocking
 world props with the same canonical activity IDs and interaction transactions.
 
 Building rooms append to the existing district registry through
