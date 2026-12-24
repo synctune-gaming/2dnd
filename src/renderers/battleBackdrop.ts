@@ -26,6 +26,7 @@ import {
   type BattleBackdropLayout,
   type BattleBiome,
 } from "./battleDepth";
+import { BattleStage } from "./depth/battleStage";
 
 export interface BattleBackdropConfig {
   readonly biome: string;
@@ -68,6 +69,7 @@ export class BattleBackdropRenderer {
   private frontWeather: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
   private lightningTimer: Phaser.Time.TimerEvent | null = null;
   private config: BattleBackdropConfig | null = null;
+  private stage: BattleStage | null = null;
   private destroyed = false;
   private labelsVisible = false;
 
@@ -95,13 +97,19 @@ export class BattleBackdropRenderer {
     );
     const skyVisible = this.isSkyVisible(biome, config.primaryMonster.id);
 
-    this.drawSky(layout, biome, config.timeStep, skyVisible);
-    this.drawCelestial(layout, config.timeStep, skyVisible);
-    this.drawClouds(layout, biome, config.weather, skyVisible);
-    this.drawDistantScenery(layout, biome, config.primaryMonster.id);
-    this.drawGround(layout, biome);
-    this.drawMidgroundProps(layout, biome, config.primaryMonster.id);
-    this.drawForegroundProps(layout, biome, config.primaryMonster.id);
+    this.stage?.destroy();
+    this.stage = BattleStage.create(this.scene, {
+      biome, enclosed: !skyVisible, timeStep: config.timeStep, weather: config.weather, primaryMonster: config.primaryMonster,
+    });
+    if (!this.stage) {
+      this.drawSky(layout, biome, config.timeStep, skyVisible);
+      this.drawCelestial(layout, config.timeStep, skyVisible);
+      this.drawClouds(layout, biome, config.weather, skyVisible);
+      this.drawDistantScenery(layout, biome, config.primaryMonster.id);
+      this.drawGround(layout, biome);
+      this.drawMidgroundProps(layout, biome, config.primaryMonster.id);
+      this.drawForegroundProps(layout, biome, config.primaryMonster.id);
+    }
     this.drawWeather(layout, config.weather);
     if (this.labelsVisible) this.refreshInspectionLabels();
     this.syncDebugDataset();
@@ -170,6 +178,10 @@ export class BattleBackdropRenderer {
       .join(" | ");
   }
 
+  public setActiveActor(sprite: Phaser.GameObjects.Sprite | null): void {
+    this.stage?.setActive(sprite);
+  }
+
   public destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
@@ -182,6 +194,8 @@ export class BattleBackdropRenderer {
       layer.container.destroy();
     }
     this.layers.clear();
+    this.stage?.destroy();
+    this.stage = null;
     this.config = null;
     if (isLocalDev()) {
       delete this.scene.game.canvas.dataset.battleBackdrop;
@@ -653,6 +667,22 @@ export class BattleBackdropRenderer {
     const rear = this.requireLayer("rearWeather").painter;
     if (weather === WeatherType.Clear) return;
 
+    // The lit stage already carries fog, dust and gloom in its haze.
+    if (!this.stage) this.drawWeatherVeil(rear, layout, weather);
+
+    if (isReducedMotionEnabled()) {
+      this.drawStaticWeather(rear, layout, weather);
+      return;
+    }
+    this.frontWeather = this.createWeatherEmitter(layout, weather);
+    this.frontWeather
+      ?.setName("battle-weather:front")
+      .setDepth(BATTLE_DEPTH.frontWeather)
+      .setScrollFactor(0);
+    if (weather === WeatherType.Storm) this.scheduleLightning();
+  }
+
+  private drawWeatherVeil(rear: PixelSceneryGraphics, layout: BattleBackdropLayout, weather: WeatherType): void {
     if (weather === WeatherType.Fog) {
       rear.fillStyle(0xd8e0df, 0.16);
       rear.fillRect(0, layout.horizonY - 30, layout.width, 74);
@@ -665,17 +695,6 @@ export class BattleBackdropRenderer {
       rear.fillStyle(0x18243a, 0.18);
       rear.fillRect(0, 0, layout.width, layout.skyBottom);
     }
-
-    if (isReducedMotionEnabled()) {
-      this.drawStaticWeather(rear, layout, weather);
-      return;
-    }
-    this.frontWeather = this.createWeatherEmitter(layout, weather);
-    this.frontWeather
-      ?.setName("battle-weather:front")
-      .setDepth(BATTLE_DEPTH.frontWeather)
-      .setScrollFactor(0);
-    if (weather === WeatherType.Storm) this.scheduleLightning();
   }
 
   private drawStaticWeather(

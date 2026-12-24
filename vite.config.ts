@@ -13,7 +13,7 @@ export default defineConfig(({ command, mode }) => {
       alias: {
         "@": resolve(import.meta.dirname, "src"),
         ...(isProductionBuild ? {
-          phaser: resolve(import.meta.dirname, "node_modules/phaser/src/phaser-no-physics.js"),
+          phaser: resolve(import.meta.dirname, "build/phaser-game.cjs"),
         } : {}),
       },
     },

@@ -1,26 +1,28 @@
 import type * as Phaser from "phaser";
 import type { PixelSurface } from "../systems/pixelArt";
 
-export function createPixelTexture(
-  scene: Phaser.Scene,
-  key: string,
-  art: PixelSurface,
-  scale = 1,
-): void {
+/** Phaser's linear filter mode; importing the engine here would tie painted art to a browser. */
+const LINEAR_FILTER: Phaser.Textures.FilterMode.LINEAR = 0;
+/** Second frame of a dense texture, sized in real pixels for billboards, which ignore density. */
+export const DENSE_FRAME = "dense";
+
+/** Uploads painted art. Density packs more real pixels into each unit of the sprite's nominal size. */
+export function createPixelTexture(scene: Phaser.Scene, key: string, art: PixelSurface, density = 1): void {
   if (scene.textures.exists(key)) return;
-  const texture = scene.textures.createCanvas(key, art.width * scale, art.height * scale);
+  const { width, height } = art;
+  const texture = scene.textures.createCanvas(key, width, height);
   if (!texture) throw new Error(`[art] Cannot create procedural texture ${key}.`);
-  const image = texture.context.createImageData(art.width * scale, art.height * scale);
-  for (let y = 0; y < image.height; y++) {
-    for (let x = 0; x < image.width; x++) {
-      const source = (Math.floor(y / scale) * art.width + Math.floor(x / scale)) * 4;
-      const target = (y * image.width + x) * 4;
-      image.data[target] = art.pixels[source]!;
-      image.data[target + 1] = art.pixels[source + 1]!;
-      image.data[target + 2] = art.pixels[source + 2]!;
-      image.data[target + 3] = art.pixels[source + 3]!;
-    }
-  }
+  const image = texture.context.createImageData(width, height);
+  image.data.set(art.pixels);
   texture.context.putImageData(image, 0, 0);
   texture.refresh();
+  if (density !== 1) {
+    texture.add(DENSE_FRAME, 0, 0, 0, width, height);
+    texture.firstFrame = "__BASE";
+    // Dense art is often shown slightly shrunk, where hard sampling would drop whole eyes.
+    texture.setFilter(LINEAR_FILTER);
+    texture.source[0]!.resolution = density;
+    const { data } = texture.get("__BASE") as unknown as { readonly data: { readonly sourceSize: { w: number; h: number } } };
+    Object.assign(data.sourceSize, { w: width / density, h: height / density });
+  }
 }

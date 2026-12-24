@@ -10,6 +10,8 @@ function createWindowState(native: boolean, simple: boolean) {
     isSimpleFullScreen: vi.fn(() => simple),
     setFullScreen: vi.fn(),
     setSimpleFullScreen: vi.fn(),
+    focus: vi.fn(),
+    webContents: { focus: vi.fn() },
   };
 }
 
@@ -41,6 +43,16 @@ describe("Electron fullscreen policy", () => {
 
     expect(window.setSimpleFullScreen).toHaveBeenCalledWith(false);
     expect(window.setFullScreen).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])("gives the keyboard back to the game after a macOS switch to %s", (fullscreen) => {
+    const window = createWindowState(false, !fullscreen);
+
+    setWindowFullscreen(window, fullscreen, "darwin");
+
+    const switched = window.setSimpleFullScreen.mock.invocationCallOrder[0]!;
+    expect(window.focus.mock.invocationCallOrder[0]).toBeGreaterThan(switched);
+    expect(window.webContents.focus.mock.invocationCallOrder[0]).toBeGreaterThan(switched);
   });
 
   it("uses native fullscreen on Windows and Linux", () => {

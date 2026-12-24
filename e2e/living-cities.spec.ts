@@ -80,7 +80,6 @@ for (const reducedMotion of [false, true]) {
       await page.waitForTimeout(150);
       if ((await page.locator("#dialogue-status").count()) === 0) break;
     }
-    await page.waitForTimeout(600);
-    expect((await page.screenshot({ clip })).equals(before)).toBe(true);
+    await expect.poll(async () => (await page.screenshot({ clip })).equals(before)).toBe(true);
   });
 }

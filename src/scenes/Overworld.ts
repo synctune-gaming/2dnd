@@ -406,7 +406,10 @@ export class OverworldScene extends Phaser.Scene {
       showMessage: (text, color) => this.showMessage(text, color),
       autoSave: () => this.autoSave(),
     });
-    this.mapRenderer = new MapRenderer(this, (id) => this.interactInterior(id));
+    this.mapRenderer = new MapRenderer(this, (id) => this.interactInterior(id), () => {
+      const hero = this.playerRenderer?.playerSprite;
+      return hero?.active ? hero : null;
+    });
     this.cityRenderer = new CityRenderer(this);
     this.playerRenderer = new PlayerRenderer(this);
     this.worldPresentation = new WorldPresentationDirector(this);
@@ -414,7 +417,7 @@ export class OverworldScene extends Phaser.Scene {
       this,
       this.worldPresentation,
     );
-    this.dialogueCamera = new DialogueCamera(this, () => this.getDialogueSubjects());
+    this.dialogueCamera = new DialogueCamera(this, () => this.getDialogueSubjects(), () => this.mapRenderer.world);
     this.dialogueSystem = new DialogueSystem(this, this.dialogueCamera);
     this.specialNpcManager = new SpecialNpcManager(this);
     this.questJournal = new QuestJournalManager(

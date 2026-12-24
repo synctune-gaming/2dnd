@@ -25,7 +25,10 @@ test(`${journeyCase.selection.profileId} NG+ ${journeyCase.parentCycle + 1} play
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
   await page.addInitScript((raw) => {
     let seed = 0x172ca;
+    const engineRandom = Math.random.bind(Math);
     Math.random = () => {
+      // Phaser names every texture and tween at random; new art must not reroll the campaign.
+      if (/\bUUID\b/.test(new Error().stack ?? "")) return engineRandom();
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
       return seed / 0x1_0000_0000;
     };

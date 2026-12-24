@@ -26,7 +26,7 @@ import { getTimePeriod, TimePeriod, PERIOD_TINT } from "../systems/daynight";
 import { getBlockedQuestEntranceAt } from "../systems/quests";
 import { getSecretIslands } from "../systems/islandAccess";
 import { WeatherType, WEATHER_TINT, type WeatherState } from "../systems/weather";
-import { getAccessibilityPreferences, isReducedMotionEnabled } from "../systems/accessibility";
+import { isReducedMotionEnabled } from "../systems/accessibility";
 import { getCityServiceId, getCityShopSignLabel } from "../systems/cityServices";
 import { createCityServiceSignArt } from "../systems/cityServiceIcons";
 import { getWalkthroughRugTiles } from "../systems/citySurface";
@@ -34,10 +34,7 @@ import { getMinimapBounds } from "../systems/minimap";
 import type { PlayerState } from "../systems/player";
 import type { CityRenderer } from "./city";
 import { TILE_SIZE } from "../config";
-import { layoutAnchoredLabels } from "../systems/layout";
 import type { LayoutRect } from "../systems/layout";
-import { getScaledBounds, subscribeOverlayReflow } from "../managers/layout";
-import { createOverlayContainer } from "../utils/ui";
 import { getOrCreateCityTerrainTexture, getOrCreateTerrainTexture, getDungeonArtGround } from "./terrainTextures";
 import { InteriorRenderer } from "./interior";
 import { getInteriorPropTexture } from "./interiorTextures";
@@ -53,6 +50,9 @@ import { getSignpostTiles } from "../systems/regions";
 import { getWorldCityArtProfile } from "../systems/worldCityArt";
 import { WorldCityRenderer, getWorldCityGroundTexture } from "./worldCities";
 import { createPixelTexture } from "./pixelTexture";
+import { WorldView, type MapPoint } from "./depth/worldView";
+import type { PlaceSource } from "./depth/worldTiles";
+import { MapLabels } from "./mapLabels";
 
 const STREET_LIGHTS: ReadonlyMap<Terrain, number> = new Map([
   [Terrain.GasLamp, 0xffe39a], [Terrain.Brazier, 0xff9a4a], [Terrain.Crystal, 0x9fe6ef],
@@ -154,12 +154,7 @@ export class MapRenderer {
   tileSprites: Phaser.GameObjects.Sprite[][] = [];
   private weatherParticles: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
   private stormLightningTimer: Phaser.Time.TimerEvent | null = null;
-  private labelLayer: Phaser.GameObjects.Container | null = null;
-  private labelRows: Array<{
-    object: Phaser.GameObjects.Text | Phaser.GameObjects.Image; id: string; x: number; y: number; maxWidth: number;
-    banner: Phaser.GameObjects.Graphics | null;
-  }> = [];
-  private labelObstructions: readonly LayoutRect[] = [];
+  private readonly labels: MapLabels;
   private readonly interiors: InteriorRenderer;
   private readonly dungeonLighting: DungeonLightingRenderer;
   private readonly worldCities: WorldCityRenderer;
@@ -183,8 +178,15 @@ export class MapRenderer {
   private placedSignposts = new Set<string>();
   private lastTint = 0xffffff;
 
-  constructor(scene: Phaser.Scene, private readonly interactInterior: (id: string) => void) {
+  /** The lit 3D view of this map, or null where only the flat one can be drawn. */
+  world: WorldView | null = null;
+
+  constructor(
+    scene: Phaser.Scene, private readonly interactInterior: (id: string) => void,
+    private readonly getHero: () => MapPoint | null = () => null,
+  ) {
     this.scene = scene;
+    this.labels = new MapLabels(scene, () => this.world);
     this.interiors = new InteriorRenderer(scene);
     this.dungeonLighting = new DungeonLightingRenderer(scene);
     this.worldCities = new WorldCityRenderer(scene);
@@ -210,8 +212,10 @@ export class MapRenderer {
       this.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
         this.clearSurfaces();
         this.ambience.destroy();
+        this.closeWorld();
       });
     }
+    this.closeWorld();
     this.clearSurfaces();
     this.placedSignposts.clear();
     this.lifeMap = null;
@@ -221,10 +225,7 @@ export class MapRenderer {
     this.insideRoom = false;
     this.sheltered = false;
     this.themeLight = 0xffffff;
-    this.labelLayer?.destroy(true);
-    this.labelLayer = null;
-    this.labelRows = [];
-    this.labelObstructions = player.position.inCity ? [this.getMinimapBounds(player)] : [];
+    this.labels.clear(player.position.inCity ? this.getMinimapBounds(player) : null);
     // Clear old tile sprites
     for (const row of this.tileSprites) {
       for (const sprite of row) sprite.destroy();
@@ -250,6 +251,15 @@ export class MapRenderer {
 
     // ── Overworld ──
     this.renderOverworld(player, defeatedBosses, isExplored);
+  }
+
+  private openWorld(source: PlaceSource): void {
+    this.world = WorldView.create(this.scene, source, () => this.tileSprites, this.getHero, () => this.labels.reflow());
+  }
+
+  private closeWorld(): void {
+    this.world?.destroy();
+    this.world = null;
   }
 
   private clearSurfaces(): void {
@@ -281,60 +291,6 @@ export class MapRenderer {
     }
   }
 
-  private addMapLabel(
-    object: Phaser.GameObjects.Text | Phaser.GameObjects.Image, id: string, maxWidth = 160, serviceBanner = false,
-  ): void {
-    if (!this.labelLayer) {
-      this.labelLayer = createOverlayContainer(this.scene, "map-labels", 15, {
-        x: 0, y: 0, width: MAP_WIDTH * TILE_SIZE, height: MAP_HEIGHT * TILE_SIZE,
-      });
-      const unsubscribe = subscribeOverlayReflow(this.scene, () => this.reflowMapLabels());
-      this.labelLayer.once(Phaser.GameObjects.Events.DESTROY, unsubscribe);
-    }
-    object.setData("layoutId", id);
-    const banner = serviceBanner ? this.scene.add.graphics()
-      .setData("layoutId", `${id}-banner`).setData("layoutAllowOverlapWith", [id]) : null;
-    if (banner) {
-      object.setData("layoutAllowOverlapWith", [`${id}-banner`]);
-      this.labelLayer.add(banner);
-    }
-    this.labelRows.push({ object, id, x: object.x, y: object.y, maxWidth, banner });
-    this.labelLayer.add(object);
-    this.reflowMapLabels();
-  }
-
-  private reflowMapLabels(): void {
-    const viewport = { x: 0, y: 0, width: MAP_WIDTH * TILE_SIZE, height: MAP_HEIGHT * TILE_SIZE };
-    this.labelRows.forEach(({ object, x, y, maxWidth }) => {
-      object.setPosition(x, y);
-      if (object instanceof Phaser.GameObjects.Text) {
-        object.setWordWrapWidth(
-          maxWidth - (object.padding.left ?? 0) - (object.padding.right ?? 0) - object.style.strokeThickness, true,
-        );
-      }
-    });
-    const layout = layoutAnchoredLabels(this.labelRows.map(({ object, id }) => ({
-      id, bounds: getScaledBounds(object),
-    })), viewport, 4, this.labelObstructions);
-    layout.forEach((item, index) => {
-      const object = this.labelRows[index]!.object;
-      const bounds = getScaledBounds(object);
-      object.setPosition(object.x + item.bounds.x - bounds.x, object.y + item.bounds.y - bounds.y);
-      if (object instanceof Phaser.GameObjects.Image) object.setData("layoutBounds", getScaledBounds(object));
-      const banner = this.labelRows[index]!.banner;
-      if (banner) {
-        const placed = getScaledBounds(object);
-        const contrast = getAccessibilityPreferences().highContrast;
-        banner.setData("layoutBounds", placed).clear()
-          .fillStyle(contrast ? 0x000000 : 0x253d3b).fillRect(placed.x, placed.y, placed.width, placed.height)
-          .lineStyle(1, contrast ? 0xffffff : 0xd1b780)
-          .strokeRect(placed.x + 1, placed.y + 1, placed.width - 2, placed.height - 2)
-          .fillStyle(0xd1b780).fillRect(placed.x + 4, placed.y + 2, 2, 2)
-          .fillRect(placed.x + placed.width - 6, placed.y + 2, 2, 2);
-      }
-    });
-  }
-
   private getMinimapBounds(player: PlayerState): LayoutRect {
     return getMinimapBounds({
       x: 0, y: 0, width: this.scene.cameras.main.width, height: this.scene.cameras.main.height,
@@ -351,11 +307,7 @@ export class MapRenderer {
     if (player.position.inDungeon) {
       this.revealDungeonTiles(player, isExplored);
     } else if (player.position.inCity) {
-      const bounds = this.getMinimapBounds(player);
-      if (bounds.x !== this.labelObstructions[0]?.x) {
-        this.labelObstructions = [bounds];
-        this.reflowMapLabels();
-      }
+      this.labels.avoid(this.getMinimapBounds(player));
       this.revealCityTiles(player, isExplored);
       this.cityDepth.update(player.position.x, player.position.y);
     } else {
@@ -377,6 +329,7 @@ export class MapRenderer {
     }
     for (const sprite of this.surfaceSprites) sprite.setTint(tint);
     this.lastTint = tint;
+    this.world?.setLight(period, weatherState.current, this.sheltered, this.themeLight === 0xffffff ? undefined : this.themeLight);
     this.ambience.applyPeriod(this.insideRoom ? TimePeriod.Day : period);
     const key = `${this.lifeSeed}|${period}|${weatherState.current}`;
     if (this.lifeMap && key !== this.lifeKey) {
@@ -559,6 +512,9 @@ export class MapRenderer {
     }
 
     this.dungeonLighting.render(levelMap, player.position.dungeonLevel, isExplored);
+    this.openWorld({
+      kind: "dungeon", map: levelMap, ground: getDungeonArtGround(dungeon), level: player.position.dungeonLevel, buildings: [], explored: isExplored,
+    });
 
     // Dungeon name label
     const levelLabel = (dungeon.levels?.length ?? 0) > 0 ? ` (${dungeon.ascending ? "Floor" : "Level"} ${player.position.dungeonLevel + 1})` : "";
@@ -571,7 +527,7 @@ export class MapRenderer {
         strokeThickness: 2,
       })
       .setOrigin(0.5, 0);
-    this.addMapLabel(title, "dungeon-location-name", MAP_WIDTH * TILE_SIZE - 32);
+    this.labels.add(title, "dungeon-location-name", MAP_WIDTH * TILE_SIZE - 32);
 
     // Exit and stairs labels
     for (let y = 0; y < MAP_HEIGHT; y++) {
@@ -641,7 +597,7 @@ export class MapRenderer {
         stroke: "#000000", strokeThickness: 2, backgroundColor: "#00000088",
         padding: { x: 4, y: 2 }, align: "center",
       }).setOrigin(0.5, 0);
-    this.addMapLabel(cityTitle, "city-location-name", MAP_WIDTH * TILE_SIZE - 32);
+    this.labels.add(cityTitle, "city-location-name", MAP_WIDTH * TILE_SIZE - 32);
     const shops = chunk.shops;
 
     const cityBiome = getCityGround(city);
@@ -671,6 +627,11 @@ export class MapRenderer {
         this.tileSprites[y][x] = sprite;
       }
     }
+
+    this.openWorld({
+      kind: chunk.interior ? "room" : "city", map: cityMap, ground: cityBiome, theme: city.theme, level: 0,
+      buildings: chunk.buildings ?? [], explored: isExplored,
+    });
 
     // Shop labels and exit label
     for (let y = 0; y < MAP_HEIGHT; y++) {
@@ -714,7 +675,7 @@ export class MapRenderer {
           .setDepth(15)
           .setName("city-service-sign")
           .setData("accessibleLabel", getCityShopSignLabel(shop));
-        this.addMapLabel(icon, `city-shop-${shop.x}-${shop.y}`, 24, true);
+        this.labels.add(icon, `city-shop-${shop.x}-${shop.y}`, 24, true);
       }
     }
 
@@ -824,6 +785,7 @@ export class MapRenderer {
       }
     }
 
+    this.openWorld({ kind: "world", map: chunk.mapData, ground: Terrain.Grass, level: 0, buildings: [], explored: isExplored });
     this.renderWorldCityLandmarks(player, isExplored);
 
     // Boss markers (if not defeated)
@@ -843,7 +805,7 @@ export class MapRenderer {
             },
           )
           .setOrigin(0.5, 1);
-        this.addMapLabel(label, `boss-location-${boss.monsterId}`);
+        this.labels.add(label, `boss-location-${boss.monsterId}`);
       }
     }
 
@@ -982,13 +944,13 @@ export class MapRenderer {
     for (const city of this.worldCities.render(player, isExplored)) {
       const island = getSecretIslands(player.newGamePlus).find((candidate) => candidate.cityId === city.id);
       const id = island ? `island-name-${island.id}` : `town-name-${city.tileX}-${city.tileY}`;
-      if (this.labelRows.some((row) => row.id === id)) continue;
+      if (this.labels.has(id)) continue;
       const top = city.tileY - getWorldCityArtProfile(city.id).rows + 1;
       const label = this.scene.add.text(
         city.tileX * TILE_SIZE + TILE_SIZE / 2, Math.max(12, top * TILE_SIZE - 4), city.name,
         { fontSize: "9px", fontFamily: "monospace", color: "#fff", stroke: "#000", strokeThickness: 2 },
       ).setOrigin(0.5, 1);
-      this.addMapLabel(label, id);
+      this.labels.add(label, id);
     }
   }
 }

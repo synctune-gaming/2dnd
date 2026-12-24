@@ -37,7 +37,7 @@ export class BattlePartyRenderer {
         (candidate) => candidate.combatant.id === combatant.id,
       );
       if (!source) throw new Error(`[battle-party] Missing visual source ${combatant.id}.`);
-      const lease = acquireHeroTexture(this.scene, resolveHeroVisualDescriptor(source.state));
+      const lease = acquireHeroTexture(this.scene, resolveHeroVisualDescriptor(source.state), "side");
       this.leases.set(combatant.id, lease);
       const placement = getBattlePartyPlacement(getBattleBackdropLayout(width, height), `companion-${index % 3}` as BattlePartySlot);
       const x = placement.x;
@@ -75,8 +75,8 @@ export class BattlePartyRenderer {
       );
       if (!sprite || !label || !source) continue;
       const descriptor = resolveHeroVisualDescriptor(source.state);
-      if (this.leases.get(combatant.id)?.key !== getHeroVisualTextureKey(descriptor, "front")) {
-        const lease = acquireHeroTexture(this.scene, descriptor);
+      if (this.leases.get(combatant.id)?.key !== getHeroVisualTextureKey(descriptor, "side")) {
+        const lease = acquireHeroTexture(this.scene, descriptor, "side");
         sprite.setTexture(lease.key);
         this.leases.get(combatant.id)?.release();
         this.leases.set(combatant.id, lease);

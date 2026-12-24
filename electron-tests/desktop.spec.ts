@@ -262,6 +262,8 @@ test("secure desktop shell persists a campaign across launches", async () => {
     await expect(page.locator("#desktop-fullscreen")).toHaveText(
       "Windowed (F11)",
     );
+    await expect.poll(() => desktop!.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.webContents.isFocused())).toBe(true);
+    expect(await page.evaluate(() => document.activeElement?.id)).not.toBe("desktop-fullscreen");
     await page.keyboard.press("F11");
     await expect.poll(() => page.evaluate(
       () => window.desktop?.getState().then((state) => state.isFullscreen),

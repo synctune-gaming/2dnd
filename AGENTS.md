@@ -48,7 +48,7 @@ future work until merged.
 | Accessibility/input | tutorial/feature definitions | `accessibility.ts`, `input.ts`, `featureDiscovery.ts` | input/tutorial/layout managers | accessibility/input/layout/feature E2E |
 | Audio | `music.ts`, typed data cues | `music.ts`, `musicPlayback.ts`, `audio.ts`, `trapAudio.ts` | location-aware callers, read-only party pressure | audio/music/arrangement/playback/lifecycle + browser flows |
 | UI/layout | stable IDs/content definitions | `systems/layout.ts` | `managers/layout.ts`, owning manager/renderer | layout unit + clean-layout E2E |
-| Raster art/buildings | `cityInteriors.ts`, `interiorBooks.ts`, dungeon visual themes | `pixelArt.ts`, `terrainArt.ts`, `humanoidArt.ts`, `monsterArt.ts`, guarded interior claims/study | focused texture, room, landmark, minimap and shop renderers | raster/footprint/recovery suites and actual graphics journeys |
+| Raster art/buildings | `cityInteriors.ts`, `interiorBooks.ts`, dungeon visual themes | `pixelArt.ts`, `terrainArt.ts`, `sculptArt.ts`, `humanoidArt.ts`, `monsterArt.ts`, `monsterBodies.ts`, `actionEffects.ts` (one recipe per move), guarded interior claims/study | focused texture, room, landmark, minimap and shop renderers | raster/footprint/recovery suites and actual graphics journeys |
 | Desktop shell | typed preload contracts | `electron/security.ts` | `electron/main.ts`, `preload.cts` | security Vitest + Electron Playwright |
 | Steam preparation | `steam/config.ts`, placeholder VDFs, emulation recipe | preparation/upload utilities, `hacks/lib/steam-payload.mjs` | existing Electron shell, shared `textEntry.ts` | Steam contracts + Deck/install-lifecycle equivalents |
 | Release command | npm patch or explicit SemVer, manifest/lock/release references, `release.yml` | `hacks/release.mjs` | `scripts/release.sh` entry point | mocked version/commit/main-push/tag/CI/rollback integration |
@@ -173,6 +173,11 @@ headless mode; native release gates belong on isolated CI/virtual displays.
   `getBattlePartyPlacement`; never hand-place actors. Hit cues come from
   `describeBattleCue` after resolution; flashes and shakes respect reduced
   motion and high contrast.
+- The 3D view in `renderers/depth/` only mirrors the flat map. Game code keeps
+  creating and moving flat sprites; never store state in the 3D world or place
+  actors there. Sprites hidden behind it get their clicks through
+  `WorldView`. New tall map objects must stay readable around the hero, and
+  every scene must still work without WebGL.
 - City street art comes from `systems/cityArt.ts` keyed by biome and stable
   building ID; landmarks (fountain, market pavilion, shrine, windmill) keep
   their blocked tiles. Ambient life, smoke and footsteps live only in

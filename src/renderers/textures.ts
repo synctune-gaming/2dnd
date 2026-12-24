@@ -6,7 +6,7 @@ import { MOUNTS } from "../data/mounts";
 import { BOATS } from "../data/nautical";
 import type { WeaponSpriteType } from "../data/items";
 import { PixelSurface, shadePixelColor as shade } from "../systems/pixelArt";
-import { createHumanoidArt } from "../systems/humanoidArt";
+import { CHARACTER_ART_DENSITY, createHumanoidArt } from "../systems/humanoidArt";
 import { generateTrapTextures } from "./trapTextures";
 import { generateMonsterTextures } from "./monsterTextures";
 import { generateTerrainTextures } from "./terrainTextures";
@@ -35,7 +35,7 @@ export function generateAllTextures(scene: Phaser.Scene): void {
       bodyColor: template.bodyColor, skinColor: 0xd6a079, legColor: 0x625443,
       hairColor: 0x544337, hairStyle: template.ageGroup === "female" ? 3 : 1,
       clothingStyle: template.id.startsWith("guard") ? "heavy" : "leather",
-    }));
+    }), CHARACTER_ART_DENSITY);
   }
   generateTrapTextures(scene);
 }
@@ -57,7 +57,7 @@ export function generatePlayerTextureWithHair(
   createPixelTexture(scene, key, createHumanoidArt({
     bodyColor, skinColor, legColor, hairStyle, hairColor,
     clothingStyle, weapon: weaponSprite, shield: hasShield,
-  }));
+  }), CHARACTER_ART_DENSITY);
 }
 
 function generateMountTextures(scene: Phaser.Scene): void {

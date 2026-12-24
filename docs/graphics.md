@@ -38,6 +38,15 @@ anatomy, shaded contours, real idle/action/faint frames and richer boss forms.
 Hydras retain five separately aimable heads; the part IDs, defenses and shared
 HP rules do not change.
 
+Figures and creatures are drawn on a `SculptSurface` (`systems/sculptArt.ts`):
+shapes are given in drawing units, lit as rounded forms with hue-shifted tones
+and a selective outline, then stored at twice the density or more.
+`createPixelTexture` takes that density so sprite sizes, hit areas and scales
+stay the same, and adds a `DENSE_FRAME` in real pixels for 3D billboards.
+`humanoidHead.ts` and `humanoidGear.ts` paint faces, hair, headwear and held
+equipment; `monsterBodies.ts` holds one anatomy per creature family. Party
+members use the `side` facing in battle so they look at their enemies.
+
 Actor directors switch explicit frames and own movement, reactions, trails and
 cleanup. Blade arcs, arrows, elemental spell travel and healing effects consume
 resolved scalar outcomes only. Reduced motion removes travel and settles poses
@@ -50,6 +59,39 @@ texture padding. Idle breathing, attacks, casting, reactions and fainting keep
 that anchor planted; horizontal motion carries the contact shadow with it.
 Body targeting and effects use actual sprite bounds rather than assuming a
 center-origin sprite.
+
+## The 3D world behind the pixels
+
+Exploration and battles are drawn as pixel-art figures inside a real 3D scene:
+perspective camera, sunlight and lamps, haze, shadows, glow and a shallow depth
+of field. Everything is still painted by the game itself; no models or images
+are loaded. The code lives in `renderers/depth/`.
+
+- `depthWorld.ts` owns one Phaser `World3D` per scene. It is rendered to an image
+  behind the interface and only drawn again when something in it changed.
+- `worldTiles.ts` turns the painted map tiles into ground, water, banks, walls,
+  peaks, trees and houses (`house.ts`). Walls with open floor behind them are cut
+  low, and a house or tree that covers the hero turns see-through.
+- `worldMirror.ts` keeps one 3D stand-in per live map sprite. The flat sprites
+  remain the only game objects that managers, tweens and tests know; they are
+  hidden from the main camera and copied before each frame. Set
+  `depthLift` data (in pixels) on a sprite that is drawn above the ground, such
+  as a rider, and `worldSprite` on a map sprite above depth 15.
+- `worldView.ts` owns the camera, light, sign positions and clicks. Clicks are
+  matched against the figures on screen, then sent to the flat sprite.
+- `battleStage.ts` builds a set per biome, enclosed hall or city street. The
+  fighters stay in screen space, so formations and hit effects do not change.
+- `systems/sceneLight.ts` decides sun, shade, haze and lamps for each hour and
+  weather. `systems/standingArt.ts` and `systems/houseArt.ts` paint the surfaces.
+
+There are two quality levels. The full one adds shadows, glow, depth of field and
+denser plants. Machines that render without a graphics card get the light one:
+the explored world is drawn at half size, less often when drawing is slow, and the
+vignette and blurred framing are left out, because every layer of pixels there
+costs processor time. A battle stage is drawn once, so it stays sharp. On
+a local dev server, `game.html?depth=full` or `?depth=lite` forces a level. Where
+WebGL is missing the game falls back to the flat map and painted battle backdrop.
+Reduced motion stops the water, the drifting light and the camera glide.
 
 ## World city cartography
 
@@ -140,6 +182,24 @@ number with an optional caption (CRITICAL!, WEAK!, RESIST, IMMUNE). Cues stack
 per actor, a brief white hit flash marks damage, and crits or heavy hits on the
 party shake the camera. Reduced motion shows cues statically and skips flash and
 shake; high contrast skips the flash.
+
+### One animation per move
+
+`systems/actionEffects.ts` gives every spell, class ability, monster ability,
+weapon type and creature family its own recipe: how it travels, what lands (up
+to two layers), palette, piece count and power. `systems/effectMotifs.ts` draws
+those motifs through a small `EffectBrush`, from coordinates and time only, so
+gameplay dice are never touched. `renderers/actionEffects.ts` plays a recipe on
+two Graphics objects with one tween: gathering light, flight, impact. Physical
+abilities set `lunge`, so the actor runs in and hits on the melee contact frame.
+
+Power 1 and 2 are quick. Power 3 and 4 also show the move's name, slowly dim the
+stage, throw pixel confetti and shake the camera; no move lasts two seconds.
+Damage numbers, reactions and fainting wait for contact. High contrast draws in
+white and black without dimming, and reduced motion skips effects entirely.
+
+A new move needs a recipe: `tests/actionEffects.test.ts` fails when a move has
+none, or when two moves would look the same.
 
 ## Dialogue portraits
 
@@ -359,7 +419,10 @@ line is read; an authored `camera` cue always wins and holds still once it
 arrives. `renderers/cutscene.ts` moves
 a rig around the stage, so shakes and camera moves do not fight.
 
-`managers/dialogueCamera.ts` frames exploration dialogue. It zooms the main
+While exploring, the 3D camera follows the hero and stops short of the map edge.
+
+`managers/dialogueCamera.ts` frames exploration dialogue. In the 3D world it
+moves the lens itself. On the flat map it zooms the main
 camera toward the hero and the nearest character, and swaps the lean on each
 page. A second camera draws everything at depth 18 and above at normal size, and
 exists only while the map is away from its resting frame. Reduced motion skips

@@ -24,7 +24,7 @@ export function generateMonsterTextures(scene: Phaser.Scene): void {
       if (!scene.textures.exists(key) || groundOrigins[key] === undefined) {
         const art = createMonsterArt(monster, pose);
         groundOrigins[key] = getPixelArtGroundOrigin(art);
-        if (!scene.textures.exists(key)) createPixelTexture(scene, key, art, 2);
+        if (!scene.textures.exists(key)) createPixelTexture(scene, key, art);
       }
     }
   }

@@ -5,7 +5,7 @@ import { isReducedMotionEnabled } from "../systems/accessibility";
 import { STOREY_HEIGHT } from "../systems/cityArt";
 import { isStreetPropTerrain } from "../systems/citySurface";
 import { artNoise } from "../systems/pixelArt";
-import { STREET_PROP_HEIGHT, createStreetPropArt } from "../systems/terrainArt";
+import { createStreetPropArt } from "../systems/terrainArt";
 import { getCityBuildingBounds, renderTallBuildings } from "./buildings";
 import { createPixelTexture } from "./pixelTexture";
 

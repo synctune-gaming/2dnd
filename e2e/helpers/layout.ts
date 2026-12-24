@@ -69,10 +69,22 @@ export async function readLayoutReport(page: Page): Promise<LayoutReport> {
   );
 }
 
-export async function layoutItemCenter(
-  page: Page,
-  id: string,
-): Promise<{ x: number; y: number }> {
+/** Figures on the map travel across the screen while the camera follows the hero. */
+const MAP_FIGURE = /^(interior:|city-shopkeeper|minigame-venue-)/;
+
+export async function layoutItemCenter(page: Page, id: string): Promise<{ x: number; y: number }> {
+  let point = await readLayoutItemCenter(page, id);
+  if (!MAP_FIGURE.test(id)) return point;
+  for (let attempt = 0; attempt < 30; attempt++) {
+    await page.waitForTimeout(200);
+    const next = await readLayoutItemCenter(page, id);
+    if (Math.abs(next.x - point.x) < 0.5 && Math.abs(next.y - point.y) < 0.5) return next;
+    point = next;
+  }
+  throw new Error(`Layout item never came to rest: ${id}`);
+}
+
+async function readLayoutItemCenter(page: Page, id: string): Promise<{ x: number; y: number }> {
   const handle = await page.waitForFunction((layoutId) => {
     const content = document.getElementById("layout-report")?.textContent;
     if (!content) return null;

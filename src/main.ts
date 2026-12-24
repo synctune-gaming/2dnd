@@ -116,6 +116,8 @@ if (window.desktop && desktopFullscreen) {
       debugLog("[desktop] Failed to read window state", error);
     });
   const toggleFullscreen = (): void => {
+    // A focused button would swallow the next Space or Enter and leave fullscreen again.
+    desktopFullscreen.blur();
     window.desktop?.toggleFullscreen()
       .then(updateFullscreenLabel)
       .catch((error: unknown) => {

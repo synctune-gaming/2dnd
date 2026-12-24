@@ -171,7 +171,7 @@ export const BATTLE_MONSTER_SIZE_SCALES: Readonly<Record<MonsterSize, number>> =
   gargantuan: 1.8,
 };
 
-/** Unscaled monster texture width (48 art pixels uploaded at 2x). */
+/** Unscaled monster texture width (48 drawing units at double density). */
 export const BATTLE_MONSTER_TEXTURE_WIDTH = 96;
 /** Painted bodies occupy roughly this share of their padded texture width. */
 const MONSTER_FOOTPRINT_SHARE = 0.68;
