@@ -34,7 +34,6 @@ describe("procedural audio resource ownership", () => {
       WeatherType.Snow, WeatherType.Sandstorm, WeatherType.Storm, WeatherType.Fog, WeatherType.Clear,
     ]) audioEngine.playWeatherSFX(weather);
     expect(context.buffers).toHaveLength(buffers);
-    expect(buffers).toBe(1);
   });
 
   it("disconnects ambient loops and in-flight thunder exactly once", () => {
@@ -75,10 +74,11 @@ describe("procedural audio resource ownership", () => {
 
   it("releases every trap oscillator, noise source and envelope after playback", () => {
     const offset = context.nodes.length;
+    const buffers = context.buffers.length;
     for (const type of TRAP_TYPES) audioEngine.playTrapSFX(type);
     vi.advanceTimersByTime(3000);
     expect(context.nodes.slice(offset).every((node) => node.disconnect.mock.calls.length === 1)).toBe(true);
-    expect(context.buffers).toHaveLength(1);
+    expect(context.buffers).toHaveLength(buffers);
   });
 
   it("keeps outdoor ambience out of title/ending and dungeon arrangements", () => {

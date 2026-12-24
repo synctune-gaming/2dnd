@@ -1315,7 +1315,7 @@ When persistent data changes:
 ## Audio
 
 All music and SFX use Web Audio synthesis. Initialize from a user gesture.
-Immutable scores, scale-degree motifs and area aliases live in `data/music.ts`;
+Written scores live in `data/music.ts`, `data/musicTowns.ts` and `data/musicDungeons.ts`;
 pure profile/bar/pressure resolution lives in `systems/music.ts`.
 `musicPlayback.ts` owns audio-clock lookahead, bounded voices, independent
 crossfades and hidden/suspended cleanup. Develop deterministic statement,

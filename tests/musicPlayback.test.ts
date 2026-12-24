@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BATTLE_PROFILE, BIOME_PROFILES } from "../src/data/music";
+import { InstrumentBank } from "../src/systems/instrumentBank";
 import { ProceduralMusicPlayer } from "../src/systems/musicPlayback";
 import { WeatherType } from "../src/systems/weather";
 import { MockAudioContext } from "./helpers/audioContext";
@@ -17,7 +18,7 @@ beforeEach(() => {
   const nativeContext = new AudioContext();
   context = MockAudioContext.instances[MockAudioContext.instances.length - 1]!;
   player = new ProceduralMusicPlayer(
-    nativeContext, nativeContext.createGain(), nativeContext.createBuffer(1, 64, 64),
+    nativeContext, nativeContext.createGain(),
   );
 });
 
@@ -31,13 +32,13 @@ describe("audio-clock music playback", () => {
   it("schedules exact beat times ahead of the audio clock instead of playing on timer ticks", () => {
     player.play(BIOME_PROFILES.Rolling, DAY);
     vi.advanceTimersByTime(2700);
-    const lead = context.started.filter((note) => note.wave === "sine" && note.frequency > 300);
-    const first = lead[0]!;
-    expect(first.time).toBeCloseTo(0.02);
-    const nextBeat = context.started.find((note) =>
-      Math.abs(note.time - (0.02 + 60 / BIOME_PROFILES.Rolling.bpm)) < 0.00001,
-    );
-    expect(nextBeat).toBeDefined();
+    const first = context.started[0].time;
+    expect(first).toBeCloseTo(0.05);
+    const beat = 60 / BIOME_PROFILES.Rolling.bpm;
+    // The melody's second and third notes, exactly on the audio clock.
+    for (const offset of [1.5, 2]) {
+      expect(context.started.some((note) => Math.abs(note.time - first - offset * beat) < 0.00001)).toBe(true);
+    }
     expect(player.snapshot.scheduling).toBe(true);
     expect(player.snapshot.bar).toBeGreaterThanOrEqual(1);
   });
@@ -46,12 +47,13 @@ describe("audio-clock music playback", () => {
     player.play(BATTLE_PROFILE, { ...DAY, kind: "boss", pressure: 1 });
     for (let second = 0; second < 180; second++) {
       vi.advanceTimersByTime(1000);
-      expect(player.snapshot.activeVoices).toBeLessThanOrEqual(24);
+      expect(player.snapshot.activeVoices).toBeLessThanOrEqual(56);
       expect(player.snapshot.activeTracks).toBe(1);
     }
     expect(context.started.every((note) => note.source.onended === null)).toBe(true);
     player.stop();
     expect(player.snapshot).toMatchObject({ activeVoices: 0, activeTracks: 0, scheduling: false });
+    player.destroy();
     expect(context.nodes.slice(1).every((node) => node.disconnect.mock.calls.length === 1)).toBe(true);
     expect(context.started.every((note) => note.source.onended === null)).toBe(true);
   });
@@ -61,7 +63,7 @@ describe("audio-clock music playback", () => {
     const firstSources = context.started.map((note) => note.source);
     player.play(BIOME_PROFILES.Arid, DAY);
     expect(player.snapshot.activeTracks).toBe(2);
-    vi.advanceTimersByTime(700);
+    vi.advanceTimersByTime(1000);
     expect(player.snapshot.activeTracks).toBe(1);
     expect(firstSources.every((source) => source.disconnect.mock.calls.length === 1)).toBe(true);
   });
@@ -78,7 +80,40 @@ describe("audio-clock music playback", () => {
     vi.advanceTimersByTime(5000);
     expect(context.started).toHaveLength(noteCount);
     expect(player.snapshot.activeTracks).toBe(0);
+    player.destroy();
     expect(context.nodes.slice(1).every((node) => node.disconnect.mock.calls.length === 1)).toBe(true);
+  });
+
+  it("fades the old score instead of cutting it, and lets the fanfare ring into the next one", () => {
+    player.play(BIOME_PROFILES.Rolling, DAY);
+    vi.advanceTimersByTime(1500);
+    const sounding = context.started[context.started.length - 1].source;
+    player.playVictory();
+    expect(sounding.disconnect).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1000);
+    expect(player.snapshot.activeTracks).toBe(1);
+    const fanfare = context.started[context.started.length - 1].source;
+    player.play(BIOME_PROFILES.Arid, DAY);
+    expect(fanfare.disconnect).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1000);
+    expect(fanfare.disconnect).toHaveBeenCalledOnce();
+    expect(player.snapshot).toMatchObject({ activeTracks: 1, scheduling: true });
+  });
+
+  it("shares samples between neighbouring notes and forgets the oldest ones", () => {
+    const bank = new InstrumentBank(new AudioContext());
+    const first = bank.get("harp", 60);
+    expect(first).toMatchObject({ rate: 1, loops: false });
+    expect(bank.get("harp", 62).buffer).not.toBe(bank.get("harp", 59).buffer);
+    expect(bank.get("harp", 61).buffer).toBe(first.buffer);
+    expect(bank.get("harp", 61).rate).toBeCloseTo(2 ** (1 / 12));
+    for (let pitch = 30; pitch < 100; pitch++) {
+      for (const instrument of ["marimba", "pizzicato", "timpani", "kalimba", "spiccato", "bells"] as const) {
+        bank.get(instrument, pitch);
+      }
+    }
+    expect(bank.size).toBeLessThanOrEqual(96);
+    expect(bank.has("harp", 60)).toBe(false);
   });
 
   it("skips a stalled clock without synthesizing missed beats in a burst", () => {
@@ -86,7 +121,7 @@ describe("audio-clock music playback", () => {
     const before = context.started.length;
     context.clockOffset = 120;
     vi.advanceTimersByTime(25);
-    expect(context.started.length - before).toBeLessThanOrEqual(8);
+    expect(context.started.length - before).toBeLessThanOrEqual(24);
     expect(context.started.slice(before).every((note) => note.time >= context.currentTime - 0.025)).toBe(true);
   });
 

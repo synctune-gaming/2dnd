@@ -46,7 +46,7 @@ future work until merged.
 | Tavern/festival games | `minigames.ts`, focused lore/event data | `minigame*.ts`, nautical/weather helpers | minigame manager/renderers | rules/economy/recovery/layout + web/Electron multi-input |
 | Saves | owning interfaces/defaults | `save.ts`, `saveActor.ts`, `saveSlots.ts`, `saveStorage.ts`, plus focused state normalizers | `managers/saveSlots.ts`, Boot/load/recovery callers | save/slot/validation/availability/domain migration suites |
 | Accessibility/input | tutorial/feature definitions | `accessibility.ts`, `input.ts`, `featureDiscovery.ts` | input/tutorial/layout managers | accessibility/input/layout/feature E2E |
-| Audio | `music.ts`, typed data cues | `music.ts`, `musicPlayback.ts`, `audio.ts`, `trapAudio.ts` | location-aware callers, read-only party pressure | audio/music/arrangement/playback/lifecycle + browser flows |
+| Audio | `music*.ts`, `instruments.ts`, typed data cues | `music.ts`, `musicNotation.ts`, `instrumentSynthesis.ts`, `musicPlayback.ts`, `audio.ts`, `trapAudio.ts` | location-aware callers, read-only party pressure | audio/music/arrangement/playback/lifecycle + browser flows |
 | UI/layout | stable IDs/content definitions | `systems/layout.ts` | `managers/layout.ts`, owning manager/renderer | layout unit + clean-layout E2E |
 | Raster art/buildings | `cityInteriors.ts`, `interiorBooks.ts`, dungeon visual themes | `pixelArt.ts`, `terrainArt.ts`, `sculptArt.ts`, `humanoidArt.ts`, `monsterArt.ts`, `monsterBodies.ts`, `actionEffects.ts` (one recipe per move), guarded interior claims/study | focused texture, room, landmark, minimap and shop renderers | raster/footprint/recovery suites and actual graphics journeys |
 | Desktop shell | typed preload contracts | `electron/security.ts` | `electron/main.ts`, `preload.cts` | security Vitest + Electron Playwright |
@@ -204,7 +204,7 @@ headless mode; native release gates belong on isolated CI/virtual displays.
 - World animation preserves externally owned positions and facing textures.
   Remove idle tweens on unbind and settle live reduced motion immediately.
   Pixel impacts use one owned Graphics/tween per actor, at most eight active.
-- Music uses deterministic evolving bars, audio-clock lookahead, isolated audio
+- Music plays written scores through synthesized instruments: deterministic bars, audio-clock lookahead, isolated audio
   RNG and owned voices/track gains. Weather and party pressure adapt layers at
   bar boundaries without restarting tempo or serializing presentation state.
   Retire voices on that clock without per-note EventTarget listeners.

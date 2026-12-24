@@ -3,14 +3,17 @@ import {
   BATTLE_PROFILE,
   BIOME_PROFILES,
   DEFEAT_PROFILE,
-  DUNGEON_PROFILES,
   ENDING_PROFILE,
   TITLE_PROFILE,
 } from "../src/data/music";
+import { DUNGEON_PROFILES } from "../src/data/musicDungeons";
+import { CITY_PROFILES } from "../src/data/musicTowns";
+import { METERS } from "../src/data/musicTypes";
 import {
   buildMusicBar,
   buildMusicPhrase,
   getMusicPressure,
+  getMusicTempo,
   type MusicContext,
 } from "../src/systems/music";
 import { WeatherType } from "../src/systems/weather";
@@ -23,12 +26,12 @@ const DAY: MusicContext = {
 };
 
 describe("procedural music arrangement", () => {
-  it("preserves the recognizable opening motif before developing it", () => {
+  it("states the written melody plainly before developing it", () => {
     const profile = BIOME_PROFILES.Rolling;
-    const opening = [0, 1, 2, 3].flatMap((bar) =>
+    const opening = [0, 1, 2, 3, 4, 5, 6, 7].flatMap((bar) =>
       buildMusicBar(profile, bar, DAY).notes
-        .filter((note) => note.instrument === "lead")
-        .map((note) => note.frequency),
+        .filter((note) => note.role === "lead")
+        .map((note) => note.pitch),
     );
     expect(opening).toEqual(buildMusicPhrase(profile, false));
     const signatures = [0, 4, 8, 12].map((bar) =>
@@ -45,11 +48,11 @@ describe("procedural music arrangement", () => {
     const day = buildMusicBar(profile, 12, DAY);
     const night = buildMusicBar(profile, 12, { ...DAY, isNight: true });
     expect(night.notes.length).toBeLessThan(day.notes.length);
-    expect(night.notes.filter((note) => note.instrument === "kick")).toEqual([]);
-    expect(night.notes.filter((note) => note.instrument === "lead")[0]?.volume)
-      .toBeLessThan(day.notes.filter((note) => note.instrument === "lead")[0]!.volume);
-    expect(night.notes.filter((note) => note.instrument === "lead")[0]?.frequency)
-      .not.toBe(day.notes.filter((note) => note.instrument === "lead")[0]?.frequency);
+    expect(night.notes.some((note) => note.role === "percussion")).toBe(false);
+    const [dayLead, nightLead] = [day, night].map((bar) => bar.notes.find((note) => note.role === "lead")!);
+    expect(nightLead.velocity).toBeLessThan(dayLead.velocity);
+    expect(nightLead.pitch).toBeLessThan(dayLead.pitch);
+    expect(getMusicTempo(profile, true)).toBeLessThan(getMusicTempo(profile, false));
   });
 
   it("responds to weather and party danger without changing the score tempo", () => {
@@ -57,7 +60,7 @@ describe("procedural music arrangement", () => {
     const calm = buildMusicBar(profile, 0, DAY);
     const storm = buildMusicBar(profile, 0, { ...DAY, weather: WeatherType.Storm });
     const percussionCount = (bar: ReturnType<typeof buildMusicBar>): number =>
-      bar.notes.filter((note) => note.instrument === "kick" || note.instrument === "hat").length;
+      bar.notes.filter((note) => note.role === "percussion").length;
     expect(percussionCount(storm)).toBeGreaterThan(percussionCount(calm));
     const combat = { ...DAY, kind: "battle" } as const;
     const steady = buildMusicBar(BATTLE_PROFILE, 0, combat);
@@ -66,7 +69,6 @@ describe("procedural music arrangement", () => {
     expect(danger.beats).toBe(steady.beats);
     expect(buildMusicBar(BATTLE_PROFILE, 0, { ...combat, pressure: 0.65 }).notes.length)
       .toBeGreaterThan(buildMusicBar(BATTLE_PROFILE, 0, { ...combat, pressure: 0.64 }).notes.length);
-    expect(profile.bpm).toBe(76);
   });
 
   it("keeps solemn result themes free of combat drums even during a storm", () => {
@@ -78,7 +80,7 @@ describe("procedural music arrangement", () => {
       for (let bar = 0; bar < 16; bar++) {
         expect(buildMusicBar(profile, bar, {
           ...DAY, kind, pressure: 1, weather: WeatherType.Storm,
-        }).notes.some((note) => note.instrument === "kick" || note.instrument === "hat"))
+        }).notes.some((note) => note.role === "percussion"))
           .toBe(false);
       }
     }
@@ -88,6 +90,7 @@ describe("procedural music arrangement", () => {
     const profiles = [
       ...Object.values(BIOME_PROFILES),
       ...Object.values(DUNGEON_PROFILES),
+      ...Object.values(CITY_PROFILES),
       BATTLE_PROFILE, TITLE_PROFILE, ENDING_PROFILE, DEFEAT_PROFILE,
     ];
     for (const profile of profiles) {
@@ -96,19 +99,36 @@ describe("procedural music arrangement", () => {
           const bar = buildMusicBar(profile, index, {
             ...DAY, kind: "boss", isNight, pressure: 1, weather: WeatherType.Storm,
           });
-          expect(bar.beats).toBe(4);
-          expect(bar.notes.length).toBeLessThanOrEqual(32);
+          expect(bar.beats).toBe(METERS[profile.meter]);
+          expect(bar.notes.length).toBeLessThanOrEqual(80);
+          let previous = 0;
           for (const note of bar.notes) {
-            expect(note.frequency).toBeGreaterThan(0);
-            expect(Number.isFinite(note.frequency)).toBe(true);
-            expect(note.volume).toBeGreaterThan(0);
-            expect(note.volume).toBeLessThanOrEqual(0.18);
-            expect(note.offsetBeats).toBeGreaterThanOrEqual(0);
-            expect(note.offsetBeats).toBeLessThan(4);
+            expect(note.pitch).toBeGreaterThanOrEqual(28);
+            expect(note.pitch).toBeLessThanOrEqual(100);
+            expect(note.velocity).toBeGreaterThan(0);
+            expect(note.velocity).toBeLessThanOrEqual(1);
+            expect(note.offsetBeats).toBeGreaterThanOrEqual(previous);
+            expect(note.offsetBeats).toBeLessThan(bar.beats);
             expect(note.durationBeats).toBeGreaterThan(0);
             expect(note.durationBeats).toBeLessThanOrEqual(4);
+            previous = note.offsetBeats;
           }
         }
+      }
+    }
+  });
+
+  it("keeps the melody above its accompaniment and in the hands of two soloists", () => {
+    const profile = BIOME_PROFILES.Rolling;
+    const soloists = [0, 4, 16, 20].map((bar) =>
+      buildMusicBar(profile, bar, DAY).notes.find((note) => note.role === "lead")!.instrument);
+    expect(soloists).toEqual([profile.lead, profile.partner, profile.partner, profile.lead]);
+    for (let index = 0; index < 32; index++) {
+      const { notes } = buildMusicBar(profile, index, DAY);
+      for (const counter of notes.filter((note) => note.role === "counter")) {
+        const melody = notes.find((note) => note.role === "lead" && note.offsetBeats === counter.offsetBeats)!;
+        expect(melody.pitch - counter.pitch).toBeGreaterThanOrEqual(3);
+        expect(melody.pitch - counter.pitch).toBeLessThanOrEqual(9);
       }
     }
   });

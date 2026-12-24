@@ -8,8 +8,10 @@ license: MIT
 
 All audio in 2D&D is synthesized at runtime via the Web Audio API — no external audio files.
 The main engine lives in `src/systems/audio.ts`; immutable scores and motifs
-live in `src/data/music.ts`, pure resolution in `src/systems/music.ts`, and
-audio-clock scheduling/owned voices in `src/systems/musicPlayback.ts`.
+live in `src/data/music*.ts`, notation in `src/systems/musicNotation.ts`,
+arrangement in `src/systems/music.ts`, instruments in `src/data/instruments.ts`
+and `src/systems/instrumentSynthesis.ts`, and audio-clock scheduling/owned
+voices in `src/systems/musicPlayback.ts`.
 Focused trap synthesis lives in `src/systems/trapAudio.ts`. See
 [`docs/audio.md`](../../../docs/audio.md).
 
@@ -48,71 +50,21 @@ audioEngine.setDialogVolume(0.5);  // Dialog blips
 audioEngine.toggleMute();          // All persisted to localStorage
 ```
 
-## Musical Scales
+## Scores
 
-Six scales define the musical character of each location:
+Each `MusicProfile` is a written piece: mode, meter, `theme` (8 bars),
+`harmony` (8), `bridge` (4), `bridgeHarmony` (4), plus key (MIDI), bpm and the
+players (`lead`, `partner`, `pad`, `figure`, `bass`, accompaniment, bass and
+percussion styles, `hall`). The notation is described in `docs/audio.md`.
 
-| Scale | Mood | Used For |
-|-------|------|----------|
-| `MAJOR_PENTA` | Happy, bright | Grasslands, villages, highlands, campaign ending |
-| `MINOR_PENTA` | Melancholic | Frozen, ancient, mystical areas |
-| `HARMONIC_MINOR` | Exotic, desert | Arid, canyon, title screen |
-| `DIMINISHED` | Eerie, unsettling | Swamp, murky areas |
-| `NATURAL_MINOR` | Dark, moody | Scorched, volcanic, industrial |
-| `PHRYGIAN_DOM` | Tense, intense | Boss fights, battle theme |
+- Regions, battles and story moments: `src/data/music.ts`.
+- Towns by canonical city name: `src/data/musicTowns.ts`.
+- Dungeons by canonical ID: `src/data/musicDungeons.ts`.
+- Bosses: `BOSS_OVERRIDES` spreads one of four themes, then sets key, bpm and players.
 
-## BiomeProfile Interface
-
-Every music track is driven by a `BiomeProfile`:
-
-```typescript
-interface BiomeProfile {
-  baseNote: number;       // Semitone offset from A4 (440Hz)
-  scale: Scale;           // Readonly semitone intervals
-  bpm: number;            // Beats per minute
-  wave: OscillatorType;   // Lead oscillator: "sine" | "square" | "sawtooth" | "triangle"
-  padWave: OscillatorType; // Bass/pad oscillator type
-  motif?: readonly number[]; // Fixed scale degrees across octaves
-}
-```
-
-### Adding a New Biome Profile
-Add to `BIOME_PROFILES` in `data/music.ts`. The key matches the first word of
-chunk names; `BIOME_ALIASES` resolves the original named regions:
-
-```typescript
-export const BIOME_PROFILES: Record<string, BiomeProfile> = {
-  // ...existing entries...
-  Mystic: {
-    baseNote: 3, scale: HARMONIC_MINOR, bpm: 74, wave: "triangle", padWave: "sine",
-    motif: [0, 2, 4, 1, 3, 2, 0, 1, 7, 5, 6, 3, 4, 2, 1, 0],
-  },
-};
-```
-
-### Adding a New Boss Music Override
-Add to `BOSS_OVERRIDES` in `data/music.ts` with the boss monster's ID as key:
-
-```typescript
-const BOSS_OVERRIDES: Record<string, Partial<BiomeProfile>> = {
-  // ...existing entries...
-  ancientLich: { baseNote: -12, bpm: 130, scale: DIMINISHED, wave: "square", padWave: "sawtooth" },
-};
-```
-
-### Adding a New City Music Override
-Add to `CITY_OVERRIDES` in `data/music.ts` with the canonical city name as key.
-Give it a distinct 16-note motif as well as tempo/timbre:
-
-```typescript
-const CITY_OVERRIDES: Record<string, Partial<BiomeProfile>> = {
-  // ...existing entries...
-  Starhaven: {
-    baseNote: 7, bpm: 110, scale: MAJOR_PENTA, wave: "sine", padWave: "triangle",
-    motif: [0, 3, 2, 4, 1, 3, 5, 2, 7, 4, 6, 3, 2, 4, 1, 0],
-  },
-};
-```
+Write a singable melody with a repeated rhythm, end bar 4 open and bar 8 on the
+tonic chord, and run `tests/musicNotation.test.ts`: it reports wrong bar
+lengths and held notes a semitone above a chord tone.
 
 ### Area routing
 
@@ -129,34 +81,30 @@ through normal Overworld creation. Music selection never mutates campaign state.
 
 ## Orchestral Layers
 
-`buildMusicBar()` develops four four-bar phrases: statement, answer, breath
-and lift. Preserve the recognizable opening motif, then use an octave answer,
-rests and a countermelody. Layers are deterministic and never consume gameplay RNG:
-
-1. **Lead**: the profile waveform and phrase rhythm
-2. **Bass**: low scale-degree anchors on alternate beats
-3. **Harmony**: quiet sustained sine voicings
-4. **Bell**: offbeat countermelody in lift/danger phrases
-5. **Kick/hihat**: bounded percussion, denser in combat and outdoor storms
+`buildMusicBar()` arranges a sixteen-bar verse: statement, answer, breath
+(bridge) and lift. State the written theme plainly first. Every note has a role
+(`lead`, `counter`, `pad`, `figure`, `bass`, `percussion`), and `STAGE` in
+`musicPlayback.ts` sets that role's level, pan and hall share. Keep the melody
+loudest. Layers are deterministic and never consume gameplay RNG.
 
 Night/snow/fog reduce layers. Title, ending and defeat stay drum-free.
 Battle derives pressure from the actual combined party HP, including KO actors;
 damage/healing refresh context, and 35% HP or less adds urgency at the next bar.
 Never restart the track or change tempo for an arrangement update.
 
-`ProceduralMusicPlayer` uses 120-ms lookahead against the audio clock.
-Skip missed beats after stalls, pause scheduling for hidden/suspended audio,
+`ProceduralMusicPlayer` uses 150-ms lookahead against the audio clock.
+Rejoin at the current bar after stalls, pause scheduling for hidden/suspended audio,
 and resume only one scheduler. Own every voice/envelope/filter and independently
 gained crossfade; disconnect ended/cancelled nodes, cap outgoing tracks at one,
-and cancel fanfare voices too. Reuse the engine noise buffer for hats, weather
-and traps. Audio variation uses the existing seeded helper with its own stream.
+and cancel fanfare voices too. Reuse the engine noise buffer for weather
+and traps. Set a voice's gain to 0 before scheduling its envelope, or the note
+can open with a full-volume click. Audio variation uses the existing seeded helper with its own stream.
 Retire music voices on the existing audio-clock tick, not per-note EventTarget
 handlers, so strict DOM-listener cleanup assertions do not depend on musical phase.
 Do not persist any arrangement/clock/voice/pressure state.
 
 ### Night Mode
-Major scales automatically shift to their relative minor at dusk/night.
-Already-minor scales drop the root by two semitones. Dungeon themes ignore
+Dusk/night plays the same score two semitones lower and 12% slower, without drums. Dungeon themes ignore
 outdoor time. `buildMusicPhrase()` is deterministic and consumes no shared RNG.
 
 ## Campaign ending music

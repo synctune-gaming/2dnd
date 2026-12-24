@@ -21,7 +21,7 @@ and changes spanning scenes, systems, data, renderers, or managers.
    `src/systems/`.
 3. Generate reusable textures in `src/renderers/textures.ts`; scene-sized
    procedural Battle scenery belongs in `battleBackdrop.ts`. Synthesize audio
-   in `src/systems/audio.ts`; keep area scores/motifs in `data/music.ts` and
+   in `src/systems/audio.ts`; keep written scores in `data/music*.ts` and
    deterministic bar/profile/party-pressure resolution in `systems/music.ts`.
    `systems/musicPlayback.ts` owns audio-clock lookahead, bounded voices and
    independent crossfades; audio variation never consumes gameplay RNG.

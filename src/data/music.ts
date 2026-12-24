@@ -1,76 +1,86 @@
-export type Scale = readonly number[];
+import type { MusicProfile, MusicTheme } from "./musicTypes";
 
-export type MusicTrackKind =
-  | "biome" | "dungeon" | "battle" | "boss" | "city" | "title" | "ending" | "defeat";
-
-export const MUSIC_SECTIONS = ["statement", "answer", "breath", "lift"] as const;
-export type MusicSection = typeof MUSIC_SECTIONS[number];
-export const MUSIC_MELODY_VARIATIONS = [0, -1, 1] as const;
-
-export const MUSIC_LEAD_RHYTHMS: Readonly<Record<MusicSection, readonly number[]>> = {
-  statement: [0, 1, 2, 3],
-  answer: [0, 1, 2.5, 3],
-  breath: [0, 2],
-  lift: [0, 1, 2, 3],
-};
-
-export interface BiomeProfile {
-  readonly baseNote: number;
-  readonly scale: Scale;
-  readonly bpm: number;
-  readonly wave: OscillatorType;
-  readonly padWave: OscillatorType;
-  /** Scale degrees across octaves; omitted tracks retain the original phrase. */
-  readonly motif?: readonly number[];
-}
-
-export const MAJOR_PENTA: Scale = [0, 2, 4, 7, 9];
-export const MINOR_PENTA: Scale = [0, 3, 5, 7, 10];
-const HARMONIC_MINOR: Scale = [0, 2, 3, 5, 7, 8, 11];
-const DIMINISHED: Scale = [0, 1, 3, 4, 6, 7, 9, 10];
-const NATURAL_MINOR: Scale = [0, 2, 3, 5, 7, 8, 10];
-const PHRYGIAN_DOM: Scale = [0, 1, 4, 5, 7, 8, 10];
-
-export const BIOME_PROFILES: Readonly<Record<string, BiomeProfile>> = {
-  Frozen: {
-    baseNote: 4, scale: MINOR_PENTA, bpm: 72, wave: "triangle", padWave: "sine",
-    motif: [4, 2, 3, 1, 0, 1, 2, 4, 7, 6, 4, 2, 3, 1, 2, 0],
-  },
-  Murky: {
-    baseNote: -5, scale: DIMINISHED, bpm: 66, wave: "sawtooth", padWave: "triangle",
-    motif: [0, 1, 0, 3, 2, 1, 4, 3, 8, 7, 5, 3, 4, 2, 1, 0],
-  },
-  Ancient: {
-    baseNote: 0, scale: MINOR_PENTA, bpm: 80, wave: "triangle", padWave: "sine",
-    motif: [0, 2, 4, 3, 2, 0, 1, 3, 5, 7, 6, 4, 3, 1, 2, 0],
-  },
-  Scorched: {
-    baseNote: -3, scale: NATURAL_MINOR, bpm: 96, wave: "sawtooth", padWave: "square",
-    motif: [0, 0, 3, 2, 0, 4, 3, 1, 7, 6, 4, 3, 2, 1, 3, 0],
-  },
-  Rocky: {
-    baseNote: -2, scale: HARMONIC_MINOR, bpm: 84, wave: "square", padWave: "triangle",
-    motif: [0, 3, 1, 4, 2, 3, 0, 2, 6, 4, 7, 5, 3, 2, 1, 0],
-  },
-  Arid: {
-    baseNote: 2, scale: HARMONIC_MINOR, bpm: 78, wave: "triangle", padWave: "sine",
-    motif: [0, 1, 3, 4, 2, 1, 5, 4, 7, 8, 6, 4, 3, 2, 1, 0],
+/** Scores for regions, battles and story moments; towns and dungeons have their own files. */
+export const BIOME_PROFILES: Readonly<Record<string, MusicProfile>> = {
+  Rolling: {
+    key: 74, mode: "major", meter: "4/4", bpm: 92,
+    theme: "5,q. 1e 2q 3 | 5h 3 | 4q. 3e 2q 1 | 2h. 5,q | 5,q. 1e 2q 3 | 5h 1' | 6q. 5e 4q 2 | 1h. 0q",
+    harmony: "1 | 3 | 4 | 5 | 1 | 6 | 2+5 | 1",
+    bridge: "6h 5q 4 | 5h 3 | 4h 3q 2 | 5h. 0q", bridgeHarmony: "4 | 1 | 2 | 5",
+    lead: "flute", partner: "violin", pad: "strings", figure: "harp", bass: "lowStrings",
+    accompaniment: "arpeggio", bassStyle: "walk", percussion: "folk", hall: 0.3,
   },
   Woodland: {
-    baseNote: 0, scale: MAJOR_PENTA, bpm: 88, wave: "triangle", padWave: "sine",
-    motif: [0, 2, 1, 3, 2, 4, 3, 1, 5, 6, 4, 7, 3, 2, 1, 0],
+    key: 67, mode: "major", meter: "6/8", bpm: 126,
+    theme: "5,e 1 2 3q 5e | 4e 3 2 1q. | 2e 3 4 5q 3e | 2q. 5,q. | 5,e 1 2 3q 5e | 6e 5 4 3q. | 4e 3 2 2q 3e | 1h.",
+    harmony: "1 | 4 | 5 | 5 | 1 | 4+1 | 2+5 | 1",
+    bridge: "6e 5 6 1'q 6e | 5e 4 3 5q. | 4e 3 4 6q 4e | 2h.", bridgeHarmony: "4 | 1 | 2 | 5",
+    lead: "oboe", partner: "flute", pad: "strings", figure: "lute", bass: "pizzicato",
+    accompaniment: "strum", bassStyle: "walk", percussion: "folk", hall: 0.28,
   },
   Highland: {
-    baseNote: 2, scale: MAJOR_PENTA, bpm: 82, wave: "sine", padWave: "triangle",
-    motif: [0, 3, 2, 4, 3, 5, 4, 2, 7, 6, 8, 5, 4, 2, 1, 0],
+    key: 65, mode: "major", meter: "3/4", bpm: 100,
+    theme: "1q 5, 1 | 3h 2q | 1q 3 5 | 2h. | 5q 3 5 | 6h 5q | 4q 3 2 | 1h.",
+    harmony: "1 | 3 | 6 | 5 | 1 | 4 | 5 | 1",
+    bridge: "6h 1'q | 7h 5q | 6h 4q | 5h.", bridgeHarmony: "4 | 3 | 2 | 5",
+    lead: "horn", partner: "violin", pad: "strings", figure: "harp", bass: "lowStrings",
+    accompaniment: "arpeggio", bassStyle: "hold", percussion: "none", hall: 0.42,
   },
-  Rolling: {
-    baseNote: 0, scale: MAJOR_PENTA, bpm: 90, wave: "sine", padWave: "sine",
-    motif: [0, 1, 2, 4, 3, 2, 1, 3, 5, 4, 6, 3, 2, 4, 1, 0],
+  Frozen: {
+    key: 71, mode: "minor", meter: "4/4", bpm: 66,
+    theme: "5h. 4q | 3h. 2q | 1h 2q 3 | 2w | 5h. 4q | 3h 6 | 5q. 4e 4q 2 | 1w",
+    harmony: "1 | 6 | 4 | 5 | 1 | 6 | 3+7 | 1",
+    bridge: "1'h 7 | 5h. 3q | 4h 6 | 5w", bridgeHarmony: "6 | 3 | 4 | 5",
+    lead: "celesta", partner: "flute", pad: "glass", figure: "harp", bass: "lowStrings",
+    accompaniment: "sparse", bassStyle: "hold", percussion: "none", hall: 0.5,
+  },
+  Murky: {
+    key: 58, mode: "phrygian", meter: "4/4", bpm: 62,
+    theme: "1q. 2e 1h | 5,h 1 | 1q. 2e 4q 3 | 2w | 1q. 2e 1h | 3q 4 5h | 4q 3 2q. 1e | 1w",
+    harmony: "1 | 1 | 4 | 2 | 1 | 3 | 2 | 1",
+    bridge: "6h 5q 4 | 5h. 3q | 4q 5 4 3 | 2h. 0q", bridgeHarmony: "4 | 1 | 7 | 2",
+    lead: "clarinet", partner: "cello", pad: "choir", figure: "marimba", bass: "lowStrings",
+    accompaniment: "sparse", bassStyle: "hold", percussion: "ritual", hall: 0.42,
+  },
+  Ancient: {
+    key: 69, mode: "dorian", meter: "3/4", bpm: 84,
+    theme: "1q 5 4 | 5h 3q | 4q 3 2 | 2h. | 1q 5 6 | 7h 5q | 6q 4 2 | 1h.",
+    harmony: "1 | 3 | 7 | 5 | 1 | 3 | 4 | 1",
+    bridge: "1'h 7q | 6h 5q | 4q 5 6 | 5h.", bridgeHarmony: "1 | 4 | 7 | 5",
+    lead: "flute", partner: "cello", pad: "choir", figure: "harp", bass: "lowStrings",
+    accompaniment: "arpeggio", bassStyle: "hold", percussion: "ritual", hall: 0.45,
+  },
+  Scorched: {
+    key: 64, mode: "minor", meter: "4/4", bpm: 100,
+    theme: "1q. 1e 3q 2 | 1h 5, | 6,q. 1e 3q 4 | 5q. 4e 2h | 1q. 1e 3q 4 | 5h 3 | 6q 5 4 2 | 1w",
+    harmony: "1 | 1 | 6 | 5 | 1 | 3 | 4+7 | 1",
+    bridge: "6q. 6e 5h | 4q. 4e 3h | 2q 3 4 6 | 5h. 0q", bridgeHarmony: "6+3 | 4+1 | 7 | 5M",
+    lead: "horn", partner: "cello", pad: "strings", figure: "spiccato", bass: "lowStrings",
+    accompaniment: "pulse", bassStyle: "walk", percussion: "ritual", hall: 0.36,
+  },
+  Rocky: {
+    key: 67, mode: "minor", meter: "4/4", bpm: 88,
+    theme: "5,q 1 2 3 | 5q. 4e 3h | 4q 3 2 1 | 2h. 0q | 5,q 1 2 3 | 5h 7 | 6q 4 2 #7, | 1w",
+    harmony: "1 | 3 | 4 | 5M | 1 | 3 | 4+5M | 1",
+    bridge: "1'h 7q 6 | 5h. 3q | 6h 5q 4 | 5w", bridgeHarmony: "6 | 3 | 4 | 5M",
+    lead: "oboe", partner: "horn", pad: "strings", figure: "lute", bass: "lowStrings",
+    accompaniment: "arpeggio", bassStyle: "walk", percussion: "folk", hall: 0.36,
+  },
+  Arid: {
+    key: 66, mode: "hijaz", meter: "4/4", bpm: 88,
+    theme: "5q. 4e 3e 4 3 2 | 1h. 0q | 1e 2 3 4 5q 3 | 4h. 0q | 6q. 5e 4e 5 4 3 | 2h 4 | 3e 4 3 2 2q 7, | 1w",
+    harmony: "1 | 1 | 1 | 4 | 4 | 2 | 1+7 | 1",
+    bridge: "1'q. 7e 6h | 7q. 6e 5h | 6q 5 4 3 | 2h. 0q", bridgeHarmony: "4 | 1 | 4 | 2",
+    lead: "oboe", partner: "violin", pad: "strings", figure: "lute", bass: "lowStrings",
+    accompaniment: "strum", bassStyle: "hold", percussion: "desert", hall: 0.26,
   },
   Sea: {
-    baseNote: -2, scale: MINOR_PENTA, bpm: 76, wave: "sine", padWave: "triangle",
-    motif: [0, 2, 3, 2, 0, 1, 2, 4, 5, 4, 2, 3, 1, 2, 1, 0],
+    key: 67, mode: "dorian", meter: "6/8", bpm: 122,
+    theme: "1q 1e 5q 5e | 4e 3 2 1q. | 7,q 7,e 2q 3e | 1q. 5,q. | 1q 1e 5q 5e | 6q 5e 4q. | 3e 2 1 7,q 2e | 1h.",
+    harmony: "1 | 4 | 7 | 1 | 1 | 4 | 1+7 | 1",
+    bridge: "7q 6e 5q. | 6q 5e 4q. | 3e 4 5 7q 5e | 4q. 2q.", bridgeHarmony: "3 | 4 | 3 | 7",
+    lead: "violin", partner: "reed", pad: "strings", figure: "dulcimer", bass: "lowStrings",
+    accompaniment: "waltz", bassStyle: "walk", percussion: "folk", hall: 0.26,
   },
 };
 
@@ -87,170 +97,93 @@ export const BIOME_ALIASES: Readonly<Record<string, string>> = {
   "Dragon's": "Scorched",
 };
 
-export const DEFAULT_PROFILE: BiomeProfile = {
-  baseNote: 0, scale: MAJOR_PENTA, bpm: 90, wave: "sine", padWave: "sine",
+export const DEFAULT_PROFILE: MusicProfile = { ...BIOME_PROFILES.Rolling, key: 72, partner: "clarinet" };
+
+export const TITLE_PROFILE: MusicProfile = {
+  key: 62, mode: "minor", meter: "4/4", bpm: 72,
+  theme: "1h 5 | 4q. 3e 2q 3 | 1h 6, | 7,h. 5,q | 1h 5 | 6q. 5e 4q 3 | 4h 2 | 1w",
+  harmony: "1 | 7 | 6 | 5 | 1 | 4 | 7 | 1",
+  bridge: "3'h 2'q 1' | 7h 5 | 6h 5q 4 | 5w", bridgeHarmony: "3 | 5 | 6 | 5M",
+  lead: "horn", partner: "violin", pad: "strings", figure: "harp", bass: "lowStrings",
+  accompaniment: "arpeggio", bassStyle: "hold", percussion: "none", hall: 0.5,
 };
 
-export const BOSS_PROFILE: BiomeProfile = {
-  baseNote: -7, scale: PHRYGIAN_DOM, bpm: 140, wave: "sawtooth", padWave: "square",
+export const ENDING_PROFILE: MusicProfile = {
+  key: 65, mode: "major", meter: "4/4", bpm: 66,
+  theme: "3h. 2q | 1h 5 | 6h 5q 3 | 2h. 0q | 3h. 2q | 1h 6 | 5q 4 3 2 | 1w",
+  harmony: "1 | 6 | 4+1 | 5 | 1 | 4 | 1+5 | 1",
+  bridge: "1'h. 7q | 6h 5 | 4h 6 | 5w", bridgeHarmony: "6 | 4+1 | 2 | 5",
+  lead: "violin", partner: "horn", pad: "choir", figure: "harp", bass: "lowStrings",
+  accompaniment: "arpeggio", bassStyle: "hold", percussion: "none", hall: 0.5,
 };
 
-export const BATTLE_PROFILE: BiomeProfile = {
-  baseNote: -5, scale: PHRYGIAN_DOM, bpm: 138, wave: "sawtooth", padWave: "square",
+export const DEFEAT_PROFILE: MusicProfile = {
+  key: 57, mode: "minor", meter: "4/4", bpm: 54,
+  theme: "5h 3 | 4h 2 | 3h 1 | 2w | 5h 6 | 5h 3 | 2h #7, | 1w",
+  harmony: "1 | 7 | 6 | 5M | 1+4 | 1 | 5M | 1",
+  bridge: "1h 7, | 6,w | 1h 4 | 2w", bridgeHarmony: "6 | 4 | 4 | 5M",
+  lead: "cello", partner: "oboe", pad: "strings", figure: "piano", bass: "lowStrings",
+  accompaniment: "sparse", bassStyle: "hold", percussion: "none", hall: 0.5,
 };
 
-export const CITY_PROFILE: BiomeProfile = {
-  baseNote: 4, scale: MAJOR_PENTA, bpm: 100, wave: "triangle", padWave: "sine",
+export const BATTLE_PROFILE: MusicProfile = {
+  key: 62, mode: "minor", meter: "4/4", bpm: 138,
+  theme: "1q. 5,e 1q 2 | 3q. 2e 1h | 6,q. 1e 3q 4 | 5h 2 | 1'q. 7e 5h | 6q. 5e 3h | 4q 3 2 #7, | 1h. 0q",
+  harmony: "1 | 1 | 6 | 5M | 3 | 6 | 4+5M | 1",
+  bridge: "4e 4 4 5 6h | 3e 3 3 4 5h | 2e 2 2 3 4q 6 | 5h #7", bridgeHarmony: "4 | 1 | 2 | 5M",
+  lead: "brass", partner: "violin", pad: "strings", figure: "spiccato", bass: "lowStrings",
+  accompaniment: "ostinato", bassStyle: "drive", percussion: "battle", hall: 0.24,
 };
 
-export const TITLE_PROFILE: BiomeProfile = {
-  baseNote: -2, scale: HARMONIC_MINOR, bpm: 68, wave: "triangle", padWave: "sine",
+const BOSS_SOUND = {
+  lead: "brass", partner: "choir", pad: "choir", figure: "spiccato", bass: "lowStrings",
+  accompaniment: "ostinato", bassStyle: "drive", percussion: "boss", hall: 0.32,
+} as const satisfies Partial<MusicProfile>;
+
+/** Relentless, chromatic: the general mark of a boss. */
+const DOOM_THEME: MusicTheme = {
+  mode: "phrygian", meter: "4/4",
+  theme: "1h. 2q | 1h 5, | 1q 2 4 3 | 2w | 5h. 6q | 5h 4q 3 | 4q 3 2 2 | 1w",
+  harmony: "1 | 1 | 4 | 2 | 1 | 3 | 2 | 1",
+  bridge: "6e 5 6 5 4h | 5e 4 5 4 3h | 4e 3 4 3 2h | 5h 4q 2", bridgeHarmony: "4 | 3 | 2 | 7",
 };
 
-export const ENDING_PROFILE: BiomeProfile = {
-  baseNote: -5, scale: MAJOR_PENTA, bpm: 62, wave: "triangle", padWave: "sine",
+/** Galloping flight, for everything with wings. */
+const DRAGON_THEME: MusicTheme = {
+  mode: "minor", meter: "6/8",
+  theme: "1e 5 5 5q. | 6e 5 4 5q. | 4e 3 2 3 2 1 | 2q. 5,q. | 1e 5 5 5q. | 1'e 7 6 5q. | 4e 3 2 2 1 #7, | 1h.",
+  harmony: "1 | 4+1 | 7+1 | 5M | 1 | 6+3 | 4+5M | 1",
+  bridge: "3'e 2' 1' 7q. | 1'e 7 6 5q. | 6e 5 4 3q. | 2q. #7q.", bridgeHarmony: "6+3 | 4+1 | 4+1 | 5M",
 };
 
-export const DEFEAT_PROFILE: BiomeProfile = {
-  baseNote: -5, scale: NATURAL_MINOR, bpm: 52, wave: "sine", padWave: "sine",
+/** Slow footfalls, for giants and brutes. */
+const GIANT_THEME: MusicTheme = {
+  mode: "minor", meter: "4/4",
+  theme: "1h 1q. 1e | 3h 2 | 1h 6, | 5,w | 1h 1q. 3e | 5h 4 | 3q 2 1 7, | 1w",
+  harmony: "1 | 1+5 | 6 | 5 | 1 | 3+4 | 6+7 | 1",
+  bridge: "6,q 1 3h | 7,q 2 4h | 1q 3 5h | 5h #7,", bridgeHarmony: "6 | 7 | 1 | 5M",
 };
 
-export const BOSS_OVERRIDES: Readonly<Record<string, Partial<BiomeProfile>>> = {
-  troll: { baseNote: -10, bpm: 120, scale: NATURAL_MINOR, wave: "square", padWave: "sawtooth" },
-  dragon: { baseNote: -12, bpm: 155, scale: PHRYGIAN_DOM, wave: "sawtooth", padWave: "square" },
-  frostGiant: { baseNote: -5, bpm: 110, scale: MINOR_PENTA, wave: "triangle", padWave: "sine" },
-  swampHydra: { baseNote: -8, bpm: 135, scale: DIMINISHED, wave: "sawtooth", padWave: "triangle" },
-  volcanicWyrm: { baseNote: -14, bpm: 160, scale: HARMONIC_MINOR, wave: "square", padWave: "sawtooth" },
-  canyonDrake: { baseNote: -7, bpm: 145, scale: HARMONIC_MINOR, wave: "sawtooth", padWave: "triangle" },
-  thornMinotaur: { baseNote: -9, bpm: 130, scale: MINOR_PENTA, wave: "square", padWave: "triangle" },
-  sunscarSphinx: { baseNote: -6, bpm: 126, scale: PHRYGIAN_DOM, wave: "triangle", padWave: "sawtooth" },
-  gloamveilRevenant: { baseNote: -13, bpm: 118, scale: HARMONIC_MINOR, wave: "sine", padWave: "square" },
-  stormspireDrake: { baseNote: -7, bpm: 158, scale: NATURAL_MINOR, wave: "sawtooth", padWave: "square" },
-  kraken: { baseNote: -15, bpm: 148, scale: DIMINISHED, wave: "sawtooth", padWave: "square" },
+/** Whispers and bells, for spirits, sphinxes and things from the deep. */
+const SPIRIT_THEME: MusicTheme = {
+  mode: "phrygian", meter: "4/4",
+  theme: "1q 2 1 5, | 1q 2 4 3 | 2q 3 2 7, | 1h. 0q | 5q 6 5 1 | 5q 4 3 1 | 2q 4 3 2 | 1w",
+  harmony: "1 | 4 | 7 | 1 | 1 | 1 | 2 | 1",
+  bridge: "6h 5 | 4h 3 | 2h 4 | 5w", bridgeHarmony: "4+1 | 2+1 | 2 | 1",
 };
 
-export const CITY_OVERRIDES: Readonly<Record<string, Partial<BiomeProfile>>> = {
-  Willowdale: {
-    baseNote: 4, bpm: 92, scale: MAJOR_PENTA, wave: "sine", padWave: "triangle",
-    motif: [0, 2, 1, 0, 3, 4, 2, 1, 5, 4, 3, 2, 1, 3, 1, 0],
-  },
-  Ironhold: {
-    baseNote: -1, bpm: 108, scale: NATURAL_MINOR, wave: "square", padWave: "sawtooth",
-    motif: [0, 0, 4, 3, 2, 0, 3, 4, 7, 4, 5, 3, 2, 1, 2, 0],
-  },
-  Frostheim: {
-    baseNote: 2, bpm: 76, scale: MINOR_PENTA, wave: "triangle", padWave: "sine",
-    motif: [2, 4, 3, 1, 2, 0, 1, 3, 5, 4, 6, 3, 2, 1, 2, 0],
-  },
-  Deeproot: {
-    baseNote: -2, bpm: 84, scale: MINOR_PENTA, wave: "triangle", padWave: "triangle",
-    motif: [0, 3, 2, 4, 1, 2, 0, 3, 5, 7, 4, 6, 2, 3, 1, 0],
-  },
-  Sandport: {
-    baseNote: 5, bpm: 104, scale: HARMONIC_MINOR, wave: "sawtooth", padWave: "sine",
-    motif: [0, 2, 3, 1, 4, 3, 5, 4, 7, 6, 8, 4, 3, 2, 1, 0],
-  },
-  Canyonwatch: {
-    baseNote: 3, bpm: 96, scale: HARMONIC_MINOR, wave: "triangle", padWave: "square",
-    motif: [0, 4, 2, 3, 1, 4, 3, 2, 7, 5, 8, 6, 4, 3, 1, 0],
-  },
-  Ashfall: {
-    baseNote: -4, bpm: 88, scale: PHRYGIAN_DOM, wave: "sawtooth", padWave: "square",
-    motif: [0, 1, 3, 1, 0, 4, 2, 1, 7, 6, 4, 5, 3, 2, 1, 0],
-  },
-  Dunerest: {
-    baseNote: 5, bpm: 90, scale: MAJOR_PENTA, wave: "sine", padWave: "sine",
-    motif: [0, 1, 3, 2, 4, 2, 1, 0, 5, 3, 4, 2, 3, 1, 2, 0],
-  },
-  Thornvale: {
-    baseNote: 0, bpm: 94, scale: NATURAL_MINOR, wave: "triangle", padWave: "sawtooth",
-    motif: [0, 2, 1, 4, 3, 2, 0, 1, 7, 5, 6, 4, 2, 3, 1, 0],
-  },
-  Bogtown: {
-    baseNote: -3, bpm: 72, scale: DIMINISHED, wave: "sawtooth", padWave: "triangle",
-    motif: [0, 1, 2, 0, 3, 1, 4, 2, 8, 5, 7, 3, 4, 2, 1, 0],
-  },
-  Shadowfen: {
-    baseNote: -5, bpm: 68, scale: DIMINISHED, wave: "square", padWave: "sawtooth",
-    motif: [0, 3, 1, 0, 4, 2, 1, 3, 8, 6, 4, 7, 3, 2, 1, 0],
-  },
-  Ridgewatch: {
-    baseNote: 2, bpm: 100, scale: MAJOR_PENTA, wave: "triangle", padWave: "sine",
-    motif: [0, 3, 4, 2, 1, 3, 5, 4, 7, 5, 6, 4, 3, 2, 1, 0],
-  },
-  Tidehaven: {
-    baseNote: 0, bpm: 98, scale: MAJOR_PENTA, wave: "square", padWave: "triangle",
-    motif: [0, 2, 3, 2, 1, 0, 2, 4, 5, 3, 4, 2, 1, 3, 1, 0],
-  },
-  "Starfall Atoll": {
-    baseNote: 7, bpm: 64, scale: MINOR_PENTA, wave: "sine", padWave: "triangle",
-    motif: [4, 2, 0, 3, 1, 4, 2, 0, 7, 5, 3, 6, 4, 2, 1, 0],
-  },
-  Colossea: {
-    baseNote: 0, bpm: 116, scale: MAJOR_PENTA, wave: "square", padWave: "sawtooth",
-    motif: [0, 0, 2, 0, 3, 3, 4, 2, 5, 5, 7, 5, 4, 3, 2, 0],
-  },
-  Serenara: {
-    baseNote: 3, bpm: 84, scale: HARMONIC_MINOR, wave: "sine", padWave: "triangle",
-    motif: [4, 3, 2, 4, 3, 2, 1, 3, 7, 6, 4, 5, 4, 2, 1, 0],
-  },
-  Fogmere: {
-    baseNote: -4, bpm: 80, scale: HARMONIC_MINOR, wave: "triangle", padWave: "sine",
-    motif: [0, 4, 0, 5, 0, 4, 3, 2, 7, 4, 6, 4, 5, 2, 1, 0],
-  },
-  Elderhollow: {
-    baseNote: -1, bpm: 74, scale: MAJOR_PENTA, wave: "triangle", padWave: "sine",
-    motif: [0, 1, 0, 2, 1, 3, 2, 4, 3, 5, 4, 3, 2, 1, 2, 0],
-  },
-  Deepvein: {
-    baseNote: -6, bpm: 110, scale: MINOR_PENTA, wave: "square", padWave: "triangle",
-    motif: [0, 2, 0, 2, 3, 2, 0, 1, 4, 2, 4, 2, 5, 3, 1, 0],
-  },
-  Gravenrest: {
-    baseNote: -2, bpm: 66, scale: NATURAL_MINOR, wave: "sine", padWave: "sine",
-    motif: [4, 3, 2, 0, 2, 3, 4, 2, 6, 5, 4, 2, 3, 2, 1, 0],
-  },
-  Thalassar: {
-    baseNote: 6, bpm: 62, scale: MAJOR_PENTA, wave: "sine", padWave: "sine",
-    motif: [0, 4, 3, 5, 2, 4, 1, 3, 7, 6, 8, 5, 4, 3, 1, 0],
-  },
-};
+export const BOSS_PROFILE: MusicProfile = { ...BOSS_SOUND, ...DOOM_THEME, key: 62, bpm: 140 };
 
-export const DUNGEON_PROFILE: BiomeProfile = {
-  baseNote: -12, scale: NATURAL_MINOR, bpm: 60, wave: "triangle", padWave: "sine",
-};
-
-export const DUNGEON_PROFILES: Readonly<Record<string, BiomeProfile>> = {
-  heartlands_dungeon: {
-    ...DUNGEON_PROFILE,
-    motif: [0, 2, 1, 0, 4, 3, 1, 2, 7, 5, 3, 4, 2, 1, 2, 0],
-  },
-  frost_cavern: {
-    baseNote: -5, scale: MINOR_PENTA, bpm: 64, wave: "sine", padWave: "triangle",
-    motif: [4, 3, 1, 2, 0, 2, 1, 3, 7, 4, 6, 2, 3, 1, 2, 0],
-  },
-  volcanic_forge: {
-    baseNote: -10, scale: PHRYGIAN_DOM, bpm: 104, wave: "square", padWave: "sawtooth",
-    motif: [0, 0, 3, 1, 4, 2, 0, 3, 7, 4, 6, 3, 2, 1, 3, 0],
-  },
-  tideglass_grotto: {
-    baseNote: -8, scale: MINOR_PENTA, bpm: 70, wave: "triangle", padWave: "sine",
-    motif: [0, 3, 4, 2, 0, 1, 3, 2, 5, 7, 4, 6, 3, 2, 1, 0],
-  },
-  briar_labyrinth: {
-    baseNote: -7, scale: DIMINISHED, bpm: 78, wave: "triangle", padWave: "triangle",
-    motif: [0, 2, 3, 1, 2, 4, 3, 5, 6, 4, 5, 3, 4, 2, 1, 0],
-  },
-  sunscar_labyrinth: {
-    baseNote: -4, scale: PHRYGIAN_DOM, bpm: 74, wave: "sawtooth", padWave: "sine",
-    motif: [0, 1, 2, 1, 4, 3, 2, 1, 7, 8, 6, 4, 3, 2, 1, 0],
-  },
-  gloamveil_catacombs: {
-    baseNote: -11, scale: HARMONIC_MINOR, bpm: 56, wave: "sine", padWave: "triangle",
-    motif: [0, 1, 0, 2, 0, 3, 2, 6, 7, 6, 4, 2, 3, 1, 1, 0],
-  },
-  stormspire_tower: {
-    baseNote: -3, scale: NATURAL_MINOR, bpm: 98, wave: "square", padWave: "sine",
-    motif: [0, 1, 2, 3, 2, 3, 4, 5, 4, 5, 6, 7, 6, 4, 2, 0],
-  },
+export const BOSS_OVERRIDES: Readonly<Record<string, Partial<MusicProfile>>> = {
+  troll: { ...GIANT_THEME, key: 60, bpm: 118, lead: "horn", partner: "brass", figure: "marimba" },
+  frostGiant: { ...GIANT_THEME, key: 64, bpm: 108, lead: "horn", partner: "bells", pad: "glass", hall: 0.45 },
+  thornMinotaur: { ...GIANT_THEME, key: 62, bpm: 132, partner: "oboe" },
+  dragon: { ...DRAGON_THEME, key: 62, bpm: 196 },
+  volcanicWyrm: { ...DRAGON_THEME, key: 60, bpm: 206, lead: "horn", partner: "brass", figure: "piano" },
+  canyonDrake: { ...DRAGON_THEME, key: 64, bpm: 186, lead: "violin", partner: "brass", pad: "strings" },
+  stormspireDrake: { ...DRAGON_THEME, key: 65, bpm: 204, partner: "violin" },
+  swampHydra: { ...DOOM_THEME, key: 59, bpm: 134, lead: "horn", partner: "clarinet", figure: "marimba" },
+  sunscarSphinx: { ...SPIRIT_THEME, mode: "phrygian", key: 64, bpm: 124, lead: "oboe", partner: "violin", figure: "lute" },
+  gloamveilRevenant: { ...SPIRIT_THEME, key: 62, bpm: 116, lead: "choir", partner: "bells", figure: "piano", hall: 0.5 },
+  kraken: { ...SPIRIT_THEME, key: 57, bpm: 146, partner: "horn", pad: "strings", hall: 0.42 },
 };

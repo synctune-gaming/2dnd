@@ -30,6 +30,7 @@ export const PATCH_NOTES: PatchNotes = {
         "Heroes, townsfolk and monsters are redrawn with twice the detail.",
         "Every spell, ability and monster move has its own animation, and the strongest take over the stage.",
         "The camera moves during talks and story scenes.",
+        "New orchestral music: a written theme for every region, town, dungeon and battle.",
         "Controller shortcuts, button hints and vibration.",
       ],
     },

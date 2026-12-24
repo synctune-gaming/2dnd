@@ -28,8 +28,9 @@ The game loads no external image or audio assets and makes no gameplay network
 calls. Textures are generated procedurally; music and sound effects use Web
 Audio synthesis.
 
-Immutable area scores, motifs and phrase rhythms live in `data/music.ts`;
-`systems/music.ts` resolves deterministic arrangements and read-only battle
+Written scores live in `data/music.ts`, `data/musicTowns.ts` and
+`data/musicDungeons.ts`; `systems/instrumentSynthesis.ts` renders the
+instruments from `data/instruments.ts`; `systems/music.ts` resolves deterministic arrangements and read-only battle
 pressure. `systems/musicPlayback.ts` owns audio-clock scheduling, bounded
 voices and independent track crossfades; `systems/audio.ts` routes synthesis
 through shared channels and isolated audio randomness. Overworld selects city, dungeon,

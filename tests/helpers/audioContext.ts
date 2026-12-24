@@ -5,7 +5,9 @@ class MockAudioParam {
   readonly setValueAtTime = vi.fn((value: number, _time: number): void => { this.value = value; });
   readonly linearRampToValueAtTime = vi.fn();
   readonly exponentialRampToValueAtTime = vi.fn();
-  readonly cancelAndHoldAtTime = vi.fn();
+  readonly setTargetAtTime = vi.fn();
+  readonly setValueCurveAtTime = vi.fn();
+  readonly cancelScheduledValues = vi.fn();
 }
 
 class MockAudioNode {
@@ -16,6 +18,7 @@ class MockAudioNode {
 class MockAudioSource extends MockAudioNode {
   type: OscillatorType = "sine";
   readonly frequency = new MockAudioParam();
+  readonly playbackRate = new MockAudioParam();
   buffer: { duration: number } | null = null;
   loop = false;
   onended: (() => void) | null = null;
@@ -64,10 +67,34 @@ export class MockAudioContext {
   }
 
   createBiquadFilter(): MockAudioNode & {
-    frequency: MockAudioParam; Q: MockAudioParam; type: BiquadFilterType;
+    frequency: MockAudioParam; Q: MockAudioParam; gain: MockAudioParam; type: BiquadFilterType;
   } {
     const node = Object.assign(new MockAudioNode(), {
-      frequency: new MockAudioParam(), Q: new MockAudioParam(), type: "lowpass" as BiquadFilterType,
+      frequency: new MockAudioParam(), Q: new MockAudioParam(), gain: new MockAudioParam(),
+      type: "lowpass" as BiquadFilterType,
+    });
+    this.nodes.push(node);
+    return node;
+  }
+
+  createStereoPanner(): MockAudioNode & { pan: MockAudioParam } {
+    const node = Object.assign(new MockAudioNode(), { pan: new MockAudioParam() });
+    this.nodes.push(node);
+    return node;
+  }
+
+  createConvolver(): MockAudioNode & { normalize: boolean; buffer: object | null } {
+    const node = Object.assign(new MockAudioNode(), { normalize: true, buffer: null });
+    this.nodes.push(node);
+    return node;
+  }
+
+  createDynamicsCompressor(): MockAudioNode & Record<
+    "threshold" | "knee" | "ratio" | "attack" | "release", MockAudioParam
+  > {
+    const node = Object.assign(new MockAudioNode(), {
+      threshold: new MockAudioParam(), knee: new MockAudioParam(), ratio: new MockAudioParam(),
+      attack: new MockAudioParam(), release: new MockAudioParam(),
     });
     this.nodes.push(node);
     return node;
@@ -81,11 +108,11 @@ export class MockAudioContext {
 
   createBufferSource(): MockAudioSource { return this.createOscillator(); }
 
-  createBuffer(_channels: number, length: number, sampleRate: number): {
-    duration: number; getChannelData: () => Float32Array;
+  createBuffer(channels: number, length: number, sampleRate: number): {
+    duration: number; getChannelData: (channel: number) => Float32Array;
   } {
-    const samples = new Float32Array(length);
-    const buffer = { duration: length / sampleRate, getChannelData: () => samples };
+    const samples = Array.from({ length: channels }, () => new Float32Array(length));
+    const buffer = { duration: length / sampleRate, getChannelData: (channel: number) => samples[channel] };
     this.buffers.push(buffer);
     return buffer;
   }

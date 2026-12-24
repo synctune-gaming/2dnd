@@ -198,7 +198,7 @@ test("the area motif develops while weather changes without restarting or leakin
   for (let sample = 0; sample < 8; sample++) {
     const playback = await readPlayback(page);
     expect(playback.activeTracks).toBe(1);
-    expect(playback.activeVoices).toBeLessThanOrEqual(24);
+    expect(playback.activeVoices).toBeLessThanOrEqual(56);
     expect(playback.scheduling).toBe(true);
     await waitForGameInputFrame(page);
   }
