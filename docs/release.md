@@ -22,7 +22,8 @@ v1.0.0 release predates that publishing workflow.
 
 ## GitHub Pages
 
-`.github/workflows/deploy.yml` runs on pushes to `main`:
+`.github/workflows/deploy.yml` runs on pushes to `main` that change more than
+Markdown:
 
 1. Check out the repository.
 2. Use the Node.js version pinned in [`.nvmrc`](../.nvmrc).
