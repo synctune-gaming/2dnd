@@ -4,9 +4,9 @@
 [Release](release.md)
 
 2D&D uses Vitest for deterministic logic/contracts and Playwright for
-high-value browser integration. Documentation-only changes still run the release
-gate before delivery because stale commands, paths, and integration assumptions
-can break the public workflow.
+high-value browser integration. CI skips changes that touch only Markdown, so run
+the release gate locally when they change commands, paths, or integration
+assumptions.
 
 ## Commands
 
