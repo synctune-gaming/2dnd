@@ -161,17 +161,18 @@ versions and the reviewed `electron-winstaller` setup script. `.npmrc` omits
 the unused Squirrel peer from installation, while exact ASAR, URI, and
 glob/minimatch/brace-expansion/tar/rimraf overrides pin reviewed transitive releases.
 
-Scoped glob 14.0.7 and minimatch 11.0.10 overrides address
-GHSA-3g3m-2fjr-6pw4, GHSA-g3hv-75wg-m249, GHSA-qxr8-q827-836c and
-GHSA-cf2h-pxjq-68xw without downgrading the builder. A scoped tar 8.0.5
+Scoped glob 14.0.7 and minimatch 11.0.31 overrides address
+GHSA-3g3m-2fjr-6pw4, GHSA-g3hv-75wg-m249, GHSA-qxr8-q827-836c,
+GHSA-cf2h-pxjq-68xw and GHSA-p9q2-3w37-w9wr without downgrading the builder. A scoped tar 8.2.3
 override replaces the vulnerable tar 7.5.22+ line (GHSA-25mm-r35j-6hgm) used
-by the builder and node-gyp, since no patched 7.x release exists.
+by the builder and node-gyp, since no patched 7.x release exists, and includes
+the 8.x fixes for GHSA-q6pp-gp3x-fc7h and GHSA-4fq2-59rh-c7cw.
 A rimraf 6.1.4 override under `temp` removes the lockfile's last glob 7 copy
 (GHSA-c6wh-w8c3-cv3g), which has no patched 7.x release. It is reachable only
 through the omitted Squirrel peer. `temp` keeps working for the synchronous
 exit cleanup that `electron-winstaller` uses, but its asynchronous `cleanup()`
 does not support rimraf 6; recheck this before enabling a Squirrel target.
-Other legacy minimatch consumers retain their existing APIs. Keep the brace-expansion 5.0.12 pin
+Other legacy minimatch consumers retain their existing APIs. Keep the brace-expansion 5.1.6 pin
 for the modern matcher and verify ASAR/archive behavior in the platform matrix.
 
 The `@electron/get` 5.1.0 override shares Electron's native fetch-based
