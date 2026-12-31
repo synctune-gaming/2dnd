@@ -161,9 +161,12 @@ versions and the reviewed `electron-winstaller` setup script. `.npmrc` omits
 the unused Squirrel peer from installation, while exact ASAR, URI, and
 glob/minimatch/brace-expansion/tar/rimraf overrides pin reviewed transitive releases.
 
-Scoped glob 14.0.7 and minimatch 11.0.31 overrides address
+Scoped glob 15.0.20 and minimatch 11.0.31 overrides address
 GHSA-3g3m-2fjr-6pw4, GHSA-g3hv-75wg-m249, GHSA-qxr8-q827-836c,
-GHSA-cf2h-pxjq-68xw and GHSA-p9q2-3w37-w9wr without downgrading the builder. A scoped tar 8.2.3
+GHSA-cf2h-pxjq-68xw, GHSA-p9q2-3w37-w9wr, GHSA-c2rc-mfgr-7g6v,
+GHSA-hp5p-9wvv-f553, GHSA-ph72-6qx5-m2gq and GHSA-w4g8-mp59-hhc3 without
+downgrading the builder. The last two have no patched glob 14 release. Glob 15
+drops the streaming API, which neither ASAR nor rimraf uses. A scoped tar 8.2.3
 override replaces the vulnerable tar 7.5.22+ line (GHSA-25mm-r35j-6hgm) used
 by the builder and node-gyp, since no patched 7.x release exists, and includes
 the 8.x fixes for GHSA-q6pp-gp3x-fc7h and GHSA-4fq2-59rh-c7cw.
